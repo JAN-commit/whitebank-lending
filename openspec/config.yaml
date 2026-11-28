@@ -1,0 +1,28 @@
+schema: spec-driven
+
+context: |
+  WhiteBank Lending MVP: personal loan from application to booking (challenge build, due 1 Dec 2026 12:00).
+  Web only. Synthetic data only. Every external service (bureau, KYC/AML, core banking, disbursement)
+  is simulated behind its own interface with a failure toggle; never call a real provider.
+  Money is integer centavos end to end. Business rules, roles, maker-checker and authority limits
+  are enforced in the API, never only in the UI.
+  docs/build-plan.md is the source for lifecycle, data model and acceptance criteria.
+  Stack: NestJS 11 + TypeORM 0.3 + PostgreSQL API (Jest), Next.js 16 + React 19 + Tailwind 4 + shadcn/ui
+  apps (Vitest), pnpm 9 workspaces + Turborepo (ADR-003).
+  Layout: apps/ (api, backoffice, web) and packages/ (base, decision, shared, contracts, core,
+  ui, fixtures, config); the "Where to edit" table in AGENTS.md says which change goes where (ADR-002).
+  Pointers: AGENTS.md (rules and loop), docs/adr/ (numbered rules), docs/design-notes.md.
+
+rules:
+  proposal:
+    - Reference the ticket or flow key in the first line (for example F2 from docs/build-plan.md or a PRD id such as LND-PLT-001).
+    - Name every module that changes (path from the "Where to edit" table) and why.
+    - State what is out of scope.
+    - Keep under 400 words.
+  specs:
+    - Use "### Requirement:" blocks, each with at least one "#### Scenario:" in GIVEN/WHEN/THEN form.
+    - Cover the invalid and unauthorized cases, not only the happy path.
+    - Describe behavior (inputs, outcomes, errors, who may do it), not implementation (no class, table or library names).
+  tasks:
+    - Order - interfaces and contracts (ports, DTOs, types) first, then implementation, then tests, then docs.
+    - Every Scenario gets a task that tests it, naming the Scenario.

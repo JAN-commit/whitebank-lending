@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#2D2D3D">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52526A"/></marker>
+  </defs>
+  <style>
+    .box{fill:#fff;stroke:#9A9AAE;stroke-width:1}
+    .grp{fill:#F5F5F9;stroke:#C4C4D2;stroke-width:1}
+    .sim{fill:#EEF1F9;stroke:#435289;stroke-width:1;stroke-dasharray:5 3}
+    .t{font-weight:700;font-size:12.5px}
+    .s{font-size:11px;fill:#52526A}
+    .ln{stroke:#52526A;stroke-width:1.3;fill:none;marker-end:url(#a)}
+  </style>
+
+  <!-- Browser -->
+  <rect class="grp" x="10" y="40" width="170" height="130" rx="10"/>
+  <text class="t" x="22" y="62">Browser</text>
+  <rect class="box" x="22" y="74" width="146" height="84" rx="8"/>
+  <text class="t" x="32" y="94">Next.js 16 staff apps</text>
+  <text class="s" x="32" y="112">back office (simulators inside)</text>
+  <text class="s" x="32" y="128">hides actions by role,</text>
+  <text class="s" x="32" y="144">but holds no rules</text>
+
+  <!-- API -->
+  <rect class="grp" x="230" y="10" width="330" height="230" rx="10"/>
+  <text class="t" x="242" y="32">NestJS 11 API (every rule enforced here)</text>
+  <rect class="box" x="242" y="44" width="306" height="38" rx="8"/>
+  <text class="t" x="252" y="60">AuthGuard</text>
+  <text class="s" x="252" y="75">JWT, reload user and role from DB, @Roles per route</text>
+  <rect class="box" x="242" y="92" width="306" height="38" rx="8"/>
+  <text class="t" x="252" y="108">Applications and Review</text>
+  <text class="s" x="252" y="123">validation, state machine, maker-checker, authority limit</text>
+  <rect class="box" x="242" y="140" width="148" height="44" rx="8"/>
+  <text class="t" x="252" y="158">Decision engine</text>
+  <text class="s" x="252" y="174">pure, versioned</text>
+  <rect class="box" x="400" y="140" width="148" height="44" rx="8"/>
+  <text class="t" x="410" y="158">Booking</text>
+  <text class="s" x="410" y="174">lock, idempotency</text>
+  <rect class="box" x="242" y="194" width="306" height="34" rx="8"/>
+  <text class="t" x="252" y="215">Ports (one interface per external service)</text>
+
+  <!-- Simulated providers -->
+  <rect class="sim" x="610" y="10" width="280" height="272" rx="10"/>
+  <text class="t" x="622" y="32" fill="#435289">Simulated providers</text>
+  <text class="s" x="622" y="48">synthetic data; normal / outage / timeout</text>
+  <rect class="box" x="622" y="60" width="256" height="34" rx="8"/><text class="t" x="632" y="82">Credit bureau</text>
+  <rect class="box" x="622" y="102" width="256" height="34" rx="8"/><text class="t" x="632" y="124">Core banking</text><text class="s" x="740" y="124">quote, createLoan</text>
+  <rect class="box" x="622" y="144" width="256" height="34" rx="8"/><text class="t" x="632" y="166">Disbursement</text>
+  <rect class="box" x="622" y="186" width="256" height="34" rx="8"/><text class="t" x="632" y="208">E-signature</text>
+  <rect class="box" x="622" y="228" width="256" height="34" rx="8"/><text class="t" x="632" y="250">KYC and AML screening</text>
+
+  <!-- DB -->
+  <ellipse cx="450" cy="272" rx="150" ry="10" fill="#fff" stroke="#9A9AAE"/>
+  <path d="M300,272 v46 a150,10 0 0 0 300,0 v-46" fill="#fff" stroke="#9A9AAE"/>
+  <text class="t" x="360" y="297">PostgreSQL</text>
+  <text class="s" x="440" y="297">cases, decisions, history,</text>
+  <text class="s" x="360" y="313">loan accounts, schedules, idempotency keys, sim tables</text>
+
+  <!-- arrows -->
+  <path class="ln" d="M180,105 H240"/>
+  <text class="s" x="183" y="96">REST, token</text>
+  <path class="ln" d="M548,211 H620"/>
+  <path class="ln" d="M480,240 V260"/>
+  <path class="ln" d="M750,282 V300 H602"/>
+</svg>
