@@ -1,6 +1,5 @@
 import { canOpen, type ScreenKey } from '@whitebank/ui/can';
 import type { Role } from '@whitebank/ui/types';
-import { ADMIN_URL } from './admin-link';
 
 /**
  * Sidebar per role, as plain data so it can be unit tested (lib/nav.test.ts). Shell.tsx turns it into links with icons.
@@ -35,15 +34,14 @@ const BASE: Record<Role, NavGroupDef[]> = {
   LOAN_OPS_SUPERVISOR: LOAN_OPS_NAV, // same screens as loan ops; only the supervisor can confirm (checked in the API)
 };
 
-/** The admin console link (simulator toggles), shown to every role at the end of the sidebar. */
-const INTEGRATIONS: NavGroupDef = { group: 'Integrations', items: [{ href: `${ADMIN_URL}/simulators`, label: 'Simulated services', icon: 'plug' }] };
+/** The simulator toggles, a back office screen (PRD 5.1), shown to every role at the end of the sidebar. */
+const INTEGRATIONS: NavGroupDef = { group: 'Integrations', items: [{ href: '/simulators', label: 'Simulated services', icon: 'plug' }] };
 
-/** The full sidebar for a role, ending with the admin console link (simulator toggles) for every role. */
+/** The full sidebar for a role, ending with the simulator toggles for every role. */
 export function navFor(role: Role): NavGroupDef[] {
   // Every link also passes the shared screen rule (spec permission-aware-actions), so a link a role cannot use is never shown.
   return [...BASE[role], INTEGRATIONS]
-    .map((g) => ({ ...g, items: g.items.filter((i) => canOpen(role, screenOf(i.href))) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => canOpen(role, i.href as ScreenKey)) }))
     .filter((g) => g.items.length > 0);
 }
 
-const screenOf = (href: string): ScreenKey => (/^https?:\/\//.test(href) ? 'simulators' : (href as ScreenKey));

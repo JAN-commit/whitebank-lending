@@ -18,7 +18,7 @@ describe('loan ops work queues', () => {
   });
 });
 
-describe('spec staff-sign-in "Redirect by role after sign-in" (revamp-ui: every back office role lands on Home)', () => {
+describe('spec staff-sign-in "Every role lands on Home after sign-in" (revamp-ui: every back office role lands on Home)', () => {
   it('Scenario "Approver signs in": Rina Aquino lands on Home', () => {
     expect(LANDING.APPROVER).toBe('/home');
   });

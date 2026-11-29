@@ -20,7 +20,7 @@ export const NEXT_LIMIT = 5;
 
 const SHORTCUT_LABEL: Record<ScreenKey, string> = {
   '/home': 'Home', '/queues': 'Work queues', '/sla': 'SLA watch', '/applications': 'All applications', '/applications/new': 'New application',
-  '/approvals': 'Approvals', '/booking': 'Booking', '/disbursements': 'Disbursements', '/exceptions': 'Booking exceptions', simulators: 'Simulated services',
+  '/approvals': 'Approvals', '/booking': 'Booking', '/disbursements': 'Disbursements', '/exceptions': 'Booking exceptions', '/simulators': 'Simulated services',
 };
 
 /** The name of a screen, as the sidebar and the Home shortcuts show it. */

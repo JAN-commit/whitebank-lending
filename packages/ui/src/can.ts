@@ -29,7 +29,7 @@ export interface PermissionCase {
 }
 
 /** Back office screens, by the path the sidebar links to. */
-export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/applications/new' | '/approvals' | '/booking' | '/disbursements' | '/exceptions' | 'simulators';
+export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/applications/new' | '/approvals' | '/booking' | '/disbursements' | '/exceptions' | '/simulators';
 
 export const NOTE = {
   makerApproval: 'You prepared this case. Another approver must decide.',
@@ -108,7 +108,7 @@ const SCREENS: Record<ScreenKey, Role[]> = {
   '/booking': LOAN_OPS,
   '/disbursements': LOAN_OPS,
   '/exceptions': LOAN_OPS,
-  simulators: ALL, // every role may open the simulator toggles (demo control; the API already lets any staff user change them)
+  '/simulators': ALL, // every role may open the simulator toggles (demo control; the API already lets any staff user change them)
 };
 
 export function canOpen(role: Role, screen: ScreenKey): boolean {

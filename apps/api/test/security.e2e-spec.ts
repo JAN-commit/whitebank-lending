@@ -21,6 +21,12 @@ describe('authentication', () => {
     expect(r.status).toBe(404);
     expect(JSON.stringify(r.body)).not.toContain('@whitebank.test');
   });
+  it('a simulator mode change without a session is refused and changes nothing', async () => {
+    const r = await h.http().put('/api/simulators/credit_bureau').send({ mode: 'outage' });
+    expect(r.status).toBe(401);
+    const modes = await h.as('paolo', 'get', '/simulators');
+    expect(modes.body.find((m: { service: string }) => m.service === 'credit_bureau')?.mode).toBe('normal');
+  });
 });
 
 describe('role boundaries (enforced by the API)', () => {

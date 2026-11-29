@@ -2,7 +2,7 @@
 // One row per workspace: the internal packages it may import. Everything else internal is a lint error.
 
 /** Every workspace except `config`, by folder name. The package name is `@whitebank/<name>`. */
-export const INTERNAL = ['shared', 'contracts', 'decision', 'fixtures', 'core', 'base', 'ui', 'api', 'backoffice', 'admin', 'web'];
+export const INTERNAL = ['shared', 'contracts', 'decision', 'fixtures', 'core', 'base', 'ui', 'api', 'backoffice', 'web'];
 
 /** ADR-002 R2. Next apps reach `shared` only through `ui` (John, 28 Nov 2026). */
 export const ALLOWED = {
@@ -15,7 +15,6 @@ export const ALLOWED = {
   ui: ['shared'],
   api: ['shared', 'contracts', 'decision', 'fixtures', 'core', 'base'],
   backoffice: ['ui'],
-  admin: ['ui'],
   web: ['ui'],
 };
 

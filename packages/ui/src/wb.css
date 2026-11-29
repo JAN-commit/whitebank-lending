@@ -238,7 +238,7 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-
 .ini{width:32px;height:32px;border-radius:50%;background:var(--sunken);border:1px solid var(--border);color:var(--text);font:600 var(--fs-xs) var(--font);display:grid;place-items:center;flex:none}
 .cl-wrap{container-type:inline-size}
 /* The table scrolls inside its card, so its header stays in view on a long list (D7). */
-.cl-table{overflow:auto;max-height:max(360px,calc(100dvh - 200px));overscroll-behavior:contain;scrollbar-width:thin;border-radius:0 0 var(--r-md) var(--r-md)}
+.cl-table{overflow:auto;max-height:max(360px,calc(100dvh - 200px));scrollbar-width:thin;border-radius:0 0 var(--r-md) var(--r-md)}
 .cl-table .t thead th{position:sticky;top:0;z-index:2}
 .cl-cards{display:none;list-style:none;margin:0;padding:0}
 .cl-cards li+li{border-top:1px solid var(--border)}
@@ -398,7 +398,7 @@ dl.kv.tight{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));
 .sim-info{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
 .sim-info:hover{background:var(--hover);color:var(--text-strong)}
 .sim-info svg{width:18px;height:18px}
-/* Admin console summary (spec staff-screen-layout "Admin console says which services are not normal"). */
+/* Simulators screen summary (spec staff-screen-layout "Simulators screen says which services are not normal"). */
 .sim-sum{align-items:center;flex-wrap:wrap}
 .sim-sum>div{flex:1 1 280px}
 /* Next action: one look for every next-action card; the approval decision top to bottom. */
@@ -630,7 +630,7 @@ a.home-tile:hover{border-color:var(--tint-line);box-shadow:var(--shadow-pop)}
   .stepper .step-i{min-height:52px}
 }
 
-/* Segmented control (admin simulators): the chosen option is a raised chip on the sunken track. Outside the layers so it
+/* Segmented control (simulators): the chosen option is a raised chip on the sunken track. Outside the layers so it
    wins over the ghost Button utilities; 44 px tall at every width. */
 .seg>button{flex:1 1 0;min-height:44px;color:var(--muted);font-weight:500}
 .seg>button:hover:not(:disabled){color:var(--text-strong);background:color-mix(in srgb,var(--surface) 60%,transparent)}

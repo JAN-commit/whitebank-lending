@@ -78,7 +78,7 @@ export function CaseActions({ detail, reload }: Props) {
       {show('recommend') && <Launch label="Recommend decision" title="Recommend a decision"><RecommendForm detail={detail} reload={reload} /></Launch>}
       {show('simulateUpload') && <SimpleAction compact detail={detail} reload={reload} action="simulateUpload" title="" path="simulate-borrower-upload" button="Simulate borrower upload"
         text="There is no borrower app in this release. This stands in for the borrower uploading the requested documents; bank statements are then analysed and the case returns to review." />}
-      {show('recordAcceptance') && <Launch label="Record acceptance" title="Borrower acceptance and e-signature"><AcceptanceAction detail={detail} reload={reload} /></Launch>}
+      {show('recordAcceptance') && <AcceptanceAction compact detail={detail} reload={reload} />}
       {approval.some(show) && <Launch label="Review and decide" title="Your decision"><ApprovalForm detail={detail} reload={reload} user={user} allowed={approval.filter(show)} /></Launch>}
       {show('prepareBooking') && <SimpleAction compact detail={detail} reload={reload} action="prepareBooking" title="" path="booking/prepare" button="Prepare booking"
         text={`Pre-booking check: approved terms ${php(app.approvedAmountCentavos)}, ${app.approvedTenorMonths} months, ${rateOf(app)}; borrower has signed. A loan operations supervisor who did not prepare it must confirm before the loan is booked.`} />}
@@ -455,7 +455,7 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
 }
 
 /** LND-CMP-002: show the disclosure (from core) before the borrower's acceptance and signature are recorded. */
-function AcceptanceAction({ detail, reload }: Props) {
+function AcceptanceAction({ detail, reload, compact }: Props & { compact?: boolean }) {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -483,16 +483,30 @@ function AcceptanceAction({ detail, reload }: Props) {
   const table = (
     <Kv tight items={rows} />
   );
+  // One dialog only: the confirm dialog already carries the disclosure, so the header button opens it directly
+  // instead of stacking it on top of a panel dialog that shows the same table.
+  const confirmDialog = (
+    <ConfirmDialog open={open} title="Record acceptance and e-signature?" confirmLabel="Record acceptance" summary={confirmSummary('recordAcceptance', detail).rows} busy={busy} onConfirm={run} onCancel={() => setOpen(false)}>
+      <p className="m-0 mb-3">Confirm the borrower reviewed the disclosure below, accepted the offer and signed. Figures come from core banking (simulated); e-signature is simulated.</p>
+      <div className="sim"><h4>Disclosure statement</h4>{table}</div>
+      {error ? <div className="mt-2.5"><ErrorBanner error={error} /></div> : null}
+    </ConfirmDialog>
+  );
+  if (compact) {
+    return (
+      <>
+        <Button disabled={!quote} onClick={() => { setError(null); setOpen(true); }}>Record acceptance</Button>
+        {confirmDialog}
+      </>
+    );
+  }
   return (
     <Card className="next-card" title="Next action" tag="Borrower acceptance">
       <p className="mt-0">Show the borrower this disclosure statement, then record that they accepted and signed. Figures come from core banking (simulated); e-signature is simulated.</p>
       {quote ? <div className="sim mb-2.5"><h4>Disclosure statement</h4>{table}</div> : !error && <p className="muted">Loading disclosure...</p>}
       <ErrorBanner error={error} />
       <div className="acts mt-2.5"><Button disabled={!quote} onClick={() => { setError(null); setOpen(true); }}>Record acceptance and e-signature</Button></div>
-      <ConfirmDialog open={open} title="Record acceptance and e-signature?" confirmLabel="Record acceptance" summary={confirmSummary('recordAcceptance', detail).rows} busy={busy} onConfirm={run} onCancel={() => setOpen(false)}>
-        <p className="mt-0">Confirm the borrower reviewed the disclosure below, accepted the offer and signed.</p>
-        {table}
-      </ConfirmDialog>
+      {confirmDialog}
     </Card>
   );
 }
