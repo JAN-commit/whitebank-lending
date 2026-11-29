@@ -173,7 +173,7 @@ describe('fileDepthText (bureau file depth never shown as a code)', () => {
 
 describe('demo shortcuts in the customer picker (restore-demo-shortcuts)', () => {
   const maria = { fullName: 'Maria Santos', firstName: 'Maria', middleName: 'Villanueva', lastName: 'Santos',
-    demoHint: { purpose: 'Home improvement', amountCentavos: 15_000_000, tenorMonths: 24, outcome: 'Auto-approve' as const, reason: 'score 742 (A)', expected: 'F1: auto-approve, score 742 (A)' } };
+    demoHint: { purpose: 'Home improvement', amountCentavos: 15_000_000, tenorMonths: 24, outcome: 'Auto-approve' as const, reason: 'score 742 (A)', expected: 'Auto-approve, score 742 (A)' } };
   const plain = { fullName: 'Lito Garcia', firstName: 'Lito', middleName: 'Mendoza', lastName: 'Garcia', demoHint: null };
 
   it('spec "Choose a customer": name, planned outcome and the short reason', () => {
