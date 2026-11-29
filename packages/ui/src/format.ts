@@ -96,6 +96,9 @@ export const CLOSED: Status[] = ['DISBURSED', 'DECLINED'];
 export const CHANNEL_LABEL: Record<Channel, string> = { BRANCH: 'Branch' };
 
 // Labels for codes the API returns, so screens never show a raw code (review rule: no raw codes in user-facing text).
+/** Bureau file depth in staff words. Engine strings keep the code (so decision replay matches); screens translate. */
+export const FILE_DEPTH_LABEL: Record<string, string> = { FULL: 'Full file', THIN: 'Thin file', NO_HIT: 'No hit' };
+export const fileDepthText = (v: string) => v.replace(/\b(FULL|THIN|NO_HIT)\b/, (code) => FILE_DEPTH_LABEL[code]);
 export const DECISION_OUTCOME_LABEL: Record<string, string> = { APPROVE: 'Auto-approved', REFER: 'Referred', DECLINE: 'Declined', PENDING_MANUAL_REVIEW: 'Pending manual review' };
 export const OVERRIDE_REASON_LABEL: Record<string, string> = {
   OVR_INCOME_VERIFIED: 'Income verified from documents',

@@ -60,6 +60,12 @@ export function buildSchedule(
   return { totalInterestCentavos: interest, rows };
 }
 
+/** Regular installment (every row but the last): floor of principal and of interest per month. Shown as the capture estimate. */
+export function regularInstallment(principalCentavos: number, rateBpMonthly: number, tenorMonths: number): number {
+  const interest = addOnInterest(principalCentavos, rateBpMonthly, tenorMonths);
+  return Math.floor(principalCentavos / tenorMonths) + Math.floor(interest / tenorMonths);
+}
+
 /** Largest single installment (the last one carries the remainders). Used for affordability (DTI). */
 export function maxInstallment(principalCentavos: number, rateBpMonthly: number, tenorMonths: number): number {
   const interest = addOnInterest(principalCentavos, rateBpMonthly, tenorMonths);
