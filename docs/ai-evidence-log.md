@@ -112,3 +112,33 @@ Commits: `fix: limit the customer catalog and quote to branch and loan officers`
 | `pnpm turbo lint test --force` after the sign-in change and all review fixes | 30 of 30 tasks, 0 cached; api e2e 91 pass |
 
 **Not verified.** No spec Scenario covers who may read the customer catalog (spec gap). The catalog role fix and the JWT guard change API behavior without an OpenSpec change. Review nits left open: the `asOfDate` comment versus `manilaToday()`, the engine "limit" text built with `/ 100`, e-signature then core quote inside the acceptance lock, em dashes in the Next-generated `apps/*/AGENTS.md`.
+
+---
+
+## E6 - UI/UX enhancement in reviewable steps (Sun 29 Nov 2026)
+
+Commits (PR #2): `feat: revamp the staff screens with a guided application and case tabs`, `feat: polish the staff screens for production use`, `feat: move the case actions into dialogs`, `feat: add a searchable customer picker and paged case lists`, `refactor: fold the simulator toggles into the back office and remove the admin console`, then the UI fixes from E5: `fix: show bureau file depth in plain words on the decision panel`, `fix: compute the capture form estimate with the shared rounding and the API rate`, `fix: name no single service in the manual review activity label`, `fix: move the installment split into shared and test the plain-word labels`, `test: cover the indicative rate on the product catalog`.
+
+**Task.** John asked for the UI/UX work as its own PR after PR #1, split into several commits so each step can be reviewed.
+
+**Context given.** The staff screen specs from E2 (changes `revamp-ui`, `polish-ui-production`, `confirm-over-panel`, `searchable-customer-picker`, `table-paging`), ADR-003 R5 and R6, the prototype layouts, PRD 5.1 for the simulator toggles.
+
+**What the AI produced.** One commit per step: guided application stepper and case tabs; one token stylesheet with light and dark themes; case actions in confirm dialogs; a searchable customer picker and paged case lists; the simulator toggles as a back office screen, with `apps/admin` removed. No step brings back the demo shortcuts removed in E4.
+
+**Corrections.**
+1. Bureau file depth showed raw codes (`THIN`, `NO_HIT`) on the decision panel. Now plain words; the stored engine strings keep the code, so decision replay still matches.
+2. The capture form computed its estimate with its own rate (160 basis points) and its own rounding, which could drift from the API. Now the rate comes from `GET /catalog/products` and the estimate from `regularInstallment`. The AI first put that function in `packages/ui`; it was then moved into `packages/shared/src/money.ts` so all money rounding stays in one place (ADR-001 R4). Tests: the estimate equals the first row of the booked schedule, and an e2e test checks it against the core quote.
+3. The manual review activity label said "Bureau unavailable" even when KYC and AML was the service that failed. Now "Routed to manual review: a service was unavailable", with a unit test.
+
+**What John decided.** One PR at a time; UI fixes in this PR, backend fixes in PR #1; more, smaller commits.
+
+**Verification.**
+| Check | Result |
+|---|---|
+| Revamp commit | tests pass; lint fails with 2 errors (a raw `<button>` in the admin simulators page, a React hooks rule in `ConfirmDialog`), fixed in the polish commit |
+| Polish commit | `pnpm turbo lint test --force`: 30 of 30 tasks |
+| Case dialogs commit | 30 of 30 tasks |
+| Picker and paging commit | 30 of 30 tasks (api e2e 114) |
+| Admin console fold and the five fix commits (`apps/admin` removed, so 28 tasks) | `pnpm turbo lint test --force`: 28 of 28 tasks, 0 cached (api e2e 116) |
+
+**Not verified.** No browser walk of each step. The revamp commit does not pass lint on its own (see above). Intermediate commits were not reviewed one by one; the house review covers the branch diff.
