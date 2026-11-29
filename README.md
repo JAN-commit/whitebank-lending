@@ -69,7 +69,7 @@ A wrong email or password always shows "Email or password is incorrect"; too man
 
 Workbook users sign in as `<username>@whitebank.test`: `paolo.tan`, `rina.aquino`, `miguel.torres`, `marco.bautista`,
 `ella.reyes`. Grace Lim (`grace.branch`) and Andrea Lim (`andrea.officer`) are kept from the prototype. Lorna Pineda
-(`lorna.pineda`) is a second supervisor, to confirm a booking Ella prepared. The demo hint lists them all. Rowena Dizon (loan officer and approver) from the test workbook is not seeded: a user has one role.
+(`lorna.pineda`) is a second supervisor, to confirm a booking Ella prepared. Rowena Dizon (loan officer and approver) from the test workbook is not seeded: a user has one role.
 `pnpm --filter @whitebank/api seed -- --reset` wipes case data and removes users and applicants no longer in the seed. Roles, maker-checker and authority limits are enforced by the API; the UI only hides what a user cannot do (one
 shared rule, `packages/ui/src/can.ts`): actions for the wrong role or status are not shown, the maker sees a note
 instead of the checker step, and an approver sees "Above your approval limit. Needs a higher approver." instead of
@@ -198,7 +198,7 @@ is no longer used: delete it by hand in the Render dashboard (Render does not re
    with `node apps/api/scripts/demo-cases.mjs https://wb-lending-api.onrender.com/api`.
 
 Free plan limits: each service sleeps after 15 minutes idle and takes about a minute to wake, so the first page load
-after a quiet spell is slow (open the three URLs a few minutes before a demo). The free database expires 30 days after
+after a quiet spell is slow (open both service URLs a few minutes before a demo). The free database expires 30 days after
 it is created. A sleeping API also resets the in-memory rate-limit counters.
 
 ## Tests

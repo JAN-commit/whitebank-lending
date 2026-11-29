@@ -66,10 +66,10 @@ Roles in order: loan officer (capture, recommend, record acceptance), system (de
 
 ![System view: browser UI, NestJS API with guard, workflow, decision engine and booking, ports to simulated providers, PostgreSQL](system-view.svg)
 
-- The UI hides actions a role cannot take; the API re-checks every rule. For two demo cases (approver above limit, maker confirming own booking) the UI lets the user try, so the server's refusal is visible.
+- The UI hides actions a role cannot take; the API re-checks every rule. For the approver above their limit and the maker confirming their own booking, the UI hides the action and shows a note; the API refusal is shown by e2e tests and a direct API call (section 5).
 - Each external service has its own interface (`packages/contracts/src/ports.ts`) bound to a simulated adapter in one module (`apps/api/src/simulators/`); a real provider replaces one binding. The feature modules (`packages/base`) cannot import a fake: the package dependencies forbid it (ADR-002). Each has `normal`, `outage` and `timeout` modes, switchable on screen, and simulated values are labelled in the UI.
 - Simulated core and disbursement remember what they did per booking key, like real external systems. Per PRD principle P2, core calculates the schedule and quote; lending keeps a read-only snapshot taken at booking.
-- Errors are RFC 9457 problem details with a stable `code`, shown as-is in the UI.
+- Errors are RFC 9457 problem details with a stable `code`; the UI shows a plain-language title and the `detail`, never the code.
 
 ---
 

@@ -1765,12 +1765,15 @@ Tasks ticked with these notes: `adopt-reference-stack` 6.2, `revamp-ui` 5.6, 9.1
 
 **What Andrei decided.** One PR at a time; UI fixes in this PR, backend fixes in PR 1; more commits in this PR; do not open it yet.
 
+**Review.** `/code-review` in a separate agent over the branch diff found no code issue: the demo rules and PR 1's fixes hold. It requested 5 doc fixes (one was an AI error: the demo strip script edited only the first sentence of the seed-data comment, so it still claimed the form auto-fills the loan request) and 5 nits. Andrei chose to fix all 10: the seed-data comment, design notes on the hidden over-limit and own-booking actions and on how errors are shown, the stale README demo hint and service count, the build-plan test numbers, these E68 rows, the `splitName` comment, a test name, and the seed runner no longer printing API details.
+
 | Check | Result |
 |---|---|
 | Revamp step | tests pass; lint fails with 2 errors that were in the original revamp-ui merge (raw `<button>` in the admin simulators page, a React hooks rule in `ConfirmDialog`); fixed by the polish step |
 | Polish step | `pnpm turbo lint test --force`: 30 of 30 tasks |
 | Case modals step | 30 of 30 tasks |
 | Picker and paging step | 30 of 30 tasks (api e2e 114) |
-| Final commit | see the PR body |
+| Admin fold step (final code; `apps/admin` removed, so 28 tasks instead of 30) and the five review-fix commits | `pnpm turbo lint test --force`: 28 of 28 tasks, 0 cached (api e2e 116) |
+| After the `/code-review` doc fixes (29 Nov 2026) | `pnpm turbo lint test --force`: 28 of 28 tasks, 0 cached; 452 tests (api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 176, backoffice 68, web 4, config 18) |
 
 **Not verified.** No browser walk of any step. The revamp commit does not pass lint on its own (see above). Intermediate commits are not reviewed one by one; the review covers the branch diff.

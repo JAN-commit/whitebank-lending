@@ -166,8 +166,8 @@ export function newIdempotencyKey() {
 const SURNAME_PARTICLES = new Set(['de', 'del', 'dela', 'delos', 'los', 'la', 'san', 'santa', 'sta', 'sta.', 'sto', 'sto.', 'van', 'von']);
 
 /**
- * Splits the one `fullName` core returns into last and first name for display: the last word plus any particles
- * before it is the last name. Core does not return a middle name, so it is null. Display only, never stored.
+ * Fallback for rows without the name parts (older rows): splits `fullName` into last and first name for display. The
+ * last word plus any particles before it is the last name; the middle name is unknown, so it is null. Display only.
  */
 export function splitName(fullName: string): { last: string; first: string; middle: string | null } {
   const words = fullName.trim().split(/\s+/).filter(Boolean);

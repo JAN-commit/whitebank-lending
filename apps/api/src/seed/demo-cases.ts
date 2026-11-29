@@ -33,7 +33,8 @@ export async function seedDemoCases(): Promise<void> {
       method, headers: { authorization: `Bearer ${tokens[who]}`, 'content-type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined,
     });
     const json = (await r.json().catch(() => ({}))) as Json;
-    if (!r.ok) throw new Error(`${method} ${path} as ${who}: ${r.status} ${json.code ?? ''} ${json.detail ?? json.message ?? ''}`.trim());
+    // Status and code only: an API detail can name the customer (for example a duplicate application).
+    if (!r.ok) throw new Error(`${method} ${path} as ${who}: ${r.status} ${json.code ?? ''}`.trim());
     return json;
   };
   const simulate = (service: string, mode: 'normal' | 'outage') => call('paolo.tan', 'PUT', `/simulators/${service}`, { mode });
@@ -102,6 +103,7 @@ export async function seedDemoCases(): Promise<void> {
         const got = await run(c);
         const ok = got === c.stage || c.stage === 'DECIDED';
         if (!ok) failed++;
+        // Customer refs (CUST-0xx) are synthetic seed keys, not names or contact details.
         console.log(`${ok ? 'ok  ' : 'DIFF'} ${c.ref} ${got.padEnd(22)} ${c.shows}${ok ? '' : ` (planned ${c.stage})`}`);
       } catch (e) {
         failed++;
