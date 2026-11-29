@@ -30,28 +30,34 @@ describe('authentication', () => {
 });
 
 describe('role boundaries (enforced by the API)', () => {
-  it('the seeded demo hint (expected outcome) is in no response: catalog, case list or case detail', async () => {
+  it('spec assisted-application-stepper "Demo hint stays out of cases": only the customer catalog carries it', async () => {
     const { id } = await h.submitted('CUST-002', 200_000, 36);
     const detail = await h.as('paolo', 'get', `/applications/${id}`);
     expect(detail.status).toBe(200);
     const list = await h.as('paolo', 'get', '/applications');
     expect(list.status).toBe(200);
-    const catalog = await h.as('paolo', 'get', '/catalog/applicants');
-    for (const body of [detail.body, list.body, catalog.body]) expect(JSON.stringify(body)).not.toMatch(/demoHint|demo_hint/);
+    for (const body of [detail.body, list.body]) expect(JSON.stringify(body)).not.toMatch(/demoHint|demo_hint/);
+    for (const who of ['grace', 'paolo'] as const) {
+      const catalog = await h.as(who, 'get', '/catalog/applicants');
+      expect(catalog.status).toBe(200);
+      const maria = catalog.body.find((a: { ref: string }) => a.ref === 'CUST-001');
+      expect(maria.demoHint).toMatchObject({ outcome: 'Auto-approve', reason: 'score 742 (A)', amountCentavos: pesos(150_000), tenorMonths: 24, purpose: 'Home improvement' });
+      expect(catalog.body.every((a: { demoHint?: { outcome?: string } }) => ['Auto-approve', 'Refer', 'Decline'].includes(a.demoHint?.outcome ?? ''))).toBe(true);
+    }
   });
 
-  it('only branch and loan officers can read the customer catalog and the capture quote', async () => {
+  it('spec assisted-application-stepper "Other roles cannot read the demo hint": only branch and loan officers read the catalog and quote', async () => {
     for (const who of ['rina', 'marco', 'ella'] as const) {
       const list = await h.as(who, 'get', '/catalog/applicants');
       expect(list.status).toBe(403);
       expect(list.body.code).toBe('FORBIDDEN_ROLE');
+      expect(JSON.stringify(list.body)).not.toMatch(/demoHint|outcome|Auto-approve/);
       expect((await h.as(who, 'get', '/catalog/quote?amountCentavos=10000000&tenorMonths=12')).status).toBe(403);
     }
     for (const who of ['grace', 'paolo'] as const) {
       const list = await h.as(who, 'get', '/catalog/applicants');
       expect(list.status).toBe(200);
       expect(list.body.length).toBeGreaterThan(0);
-      expect(list.body.every((a: Record<string, unknown>) => !('demoHint' in a))).toBe(true);
       expect((await h.as(who, 'get', '/catalog/quote?amountCentavos=10000000&tenorMonths=12')).status).toBe(200);
     }
   });

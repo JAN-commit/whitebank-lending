@@ -179,3 +179,36 @@ Commit: `docs: align notes and diagrams with the required slice and add the AI e
 **What John decided.** Fix the doc gaps. Repository access, the video and the dev deployment stay with him.
 
 **Not verified.** No tests or lint were run (docs only). The PDF was checked by reading its pages, not printed. Still open outside the docs: reviewers need repository access, the video shows the UI from before the 29 Nov restyle, and the app is not yet on the challenge dev environment (Render is the fallback, `render.yaml`).
+
+---
+
+## E9 - Demo shortcuts restored for Demo Day (Sun 29 Nov 2026)
+
+Change: `openspec/changes/archive/2026-11-29-restore-demo-shortcuts/`. Branch `feat/restore-demo-shortcuts`, PR #3 (four commits, led by `feat: restore the demo account dialog and scenario hints in the customer picker`).
+
+**Task.** Andrei asked for one-click demo accounts on sign-in that fill email and password, and for each customer in the picker to show the planned scenario ("Maria Santos | Auto-approve") with the loan request filled in.
+
+**What the AI did.** Flagged that both requests reverse Andrei's earlier `remove-demo-shortcuts` decision and contradict two specs (staff-sign-in "No demo user shortcut", assisted-application-stepper "name only" and "Loan request starts empty"), and offered options. Wrote the OpenSpec change. The proposal-verifier rejected the first draft (proposal over 400 words, no Scenario for roles refused the catalog, one e2e test not named in the tasks); fixed, then approved. Implemented: `outcome` on each seeded demo, the catalog alone selects the demo hint, `pickerLabel` and `demoRequest` helpers, an optional `demoAccounts` list on the sign-in screen, in a dialog opened by a "Demo accounts" button after Andrei asked for a modal (fill only, no submit), the back office demo account list with a drift test against the seed, and the form filling the request on pick.
+
+**What Andrei decided.** Demo accounts always on, in every build including the deployed one, over a development-only flag or a cheat sheet; picker shows name, outcome and a short reason (added after Andrei saw the outcome alone on screen) and fills the request. The AI advised against renaming the customers' `fullName` (it would reach loan accounts, case history and tests); not done.
+
+**Kept.** `GET /api/auth/demo-users` still answers 404; the case list and case detail still never carry the demo hint; the catalog stays limited to branch and loan officers.
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm turbo lint test --force` | 28 of 28 tasks, 0 cached, 0 lint errors; api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 181, backoffice 71, web 4 |
+| Lint warnings on changed files | `LoginScreen` went from complexity 13 to 16 and over 80 lines; the AI moved the dialog into `DemoAccounts`, back to 13 (same as `main`). `ApplicationForm` warnings were there before |
+| `pnpm turbo lint test --force` for ui and backoffice after that refactor | 5 of 5 tasks, 0 cached; ui 181, backoffice 71 |
+| Scenario walk (tasks 3.4, 3.5): a Playwright script drove real Chrome on the running back office (:3000) and API (:3001) | 10 of 10 passed: Pick a demo account (no login request sent), Close the dialog without a pick (Escape and Close), Demo account after a failed sign-in, Demo account then sign in (Rina lands on Home), Choose a customer (16 options, all "name \| outcome: reason", last name order, scenario line shown), Picking a customer fills the request, Choosing another customer replaces the request, Next with an empty loan request, Officer changes the filled request (draft saved at PHP 100,000), Reopened draft keeps its values |
+| `pnpm exec openspec validate restore-demo-shortcuts --strict` | First run failed on two requirements over 500 characters (found by `/spec-review`); split, then valid |
+
+**House code review** (`/code-review` in a separate agent): clean, no blocking or should-fix. Two of its three nits fixed: the scenario line no longer starts with the flow ids "F1:" and "F2:" (and Nico's now names its outcome), and the drift test also checks the authority limits shown in the approver notes. The third (the test's regex depends on key order) was left: a reformatted seed row still fails the equality check loudly. After the fixes: `pnpm turbo test lint --force` for ui, backoffice and fixtures (8 of 8 tasks, ui 181, backoffice 72) and `pnpm turbo test --force` for api and decision (8 of 8 tasks, api e2e 116, api unit 5, decision 25).
+
+**Second house code review** (on the final branch, separate agent): clean, 4 nits. Fixed: this entry's change path, and the focus move to Sign in now uses a ref instead of a DOM query by class. Left: the archived proposal's old example line (a historical record), and Rafael Gomez's seeded PHP 500,000 request versus the PHP 400,000 controls case in the README (flagged to Andrei).
+
+**Walk notes.** Maria Santos and Joel Reyes already had open applications in the local data, so the stepper walk used the customers with none: Ramon Cruz, then Ben Ocampo (both PHP 50,000 over 12 months, so "replaces the request" was shown by the purpose changing from Travel to Medical). The walk left a draft for Ben Ocampo at PHP 100,000 in the local database. The script was a one-off in the session scratchpad, not a committed test (a browser test runner stays deferred).
+
+**Build plan.** Andrei gave the OK to update `docs/build-plan.md` section 10.
+
+**Not verified.** The walk ran at 1280 px in the light theme only.

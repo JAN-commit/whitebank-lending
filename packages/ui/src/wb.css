@@ -500,6 +500,15 @@ main.wb-content:has(.wizard){display:flex;flex-direction:column;padding-bottom:0
 .auth-form .auth-submit{min-height:46px;font-size:var(--fs-md)}
 .auth-notice{display:flex;gap:10px;align-items:flex-start;margin:var(--sp-6) 0 0;font-size:var(--fs-sm);line-height:1.5;color:var(--muted)}
 .auth-notice svg{flex:none;margin-top:2px;color:var(--accent-text)}
+/* Demo accounts dialog (change restore-demo-shortcuts): one-click fill of the sign-in form. */
+.auth-form .demo-open{min-height:46px}
+.demo-accts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.demo-role+.demo-role{margin-top:var(--sp-4)}
+.demo-role-t{margin:0 0 var(--sp-2);font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.demo-acct{min-height:48px;padding-block:6px;min-width:0;gap:2px}
+.demo-acct b{font-weight:600;color:var(--text-strong)}
+.demo-acct small{font-size:var(--fs-xs);line-height:1.3;color:var(--muted);white-space:normal}
+@media (max-width:420px){.demo-accts-grid{grid-template-columns:1fr}}
 /* Illustrated panel (bank-scene.tsx): a bank front in a city, day in the light theme, night in the dark theme. */
 .auth-side{--bk-sky1:#C7D2FE;--bk-sky2:#EEF2FF;--bk-orb:#FFFFFF;--bk-star:transparent;--bk-far:#B9C1F3;--bk-near:#A3ACEB;--bk-win:#D9DEFB;--bk-win-lit:#D9DEFB;--bk-stone:#FFFFFF;--bk-stone2:#E3E7F8;--bk-col:#F8F9FE;--bk-colsh:#DCE1F5;--bk-frieze:#4F46E5;--bk-frieze-t:#FFFFFF;--bk-roof:#312E81;--bk-door:#312E81;--bk-bwin:#C7D2FE;--bk-step1:#E8EBF8;--bk-step2:#DADEF2;--bk-step3:#CBD0EB;--bk-ground:#7C86D9;--bk-side:#DADEF2;--bk-curb:#A3ACEB;--bk-dash:#E0E7FF;--bk-tree:#6366F1;--bk-tree2:#4F46E5;--bk-trunk:#312E81;--bk-pole:#312E81;--bk-lamp:#FFFFFF;--bk-glow:0;--bk-cap:#312E81;position:relative;overflow:hidden;min-height:560px;background:var(--bk-sky2)}
 .auth-scene{position:absolute;inset:0;width:100%;height:100%}

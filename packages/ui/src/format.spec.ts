@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byLastName, listName, matchesCustomer, BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, fileDepthText, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
+import { byLastName, demoRequest, listName, matchesCustomer, pickerLabel, BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, fileDepthText, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
 
 describe('longDate', () => {
   it('spells out a calendar date with the month name', () => {
@@ -168,5 +168,32 @@ describe('fileDepthText (bureau file depth never shown as a code)', () => {
     expect(fileDepthText('NO_HIT, 0 trade line(s)')).toBe('No hit, 0 trade line(s)');
     expect(fileDepthText('THIN, 2 trade line(s)')).toBe('Thin file, 2 trade line(s)');
     expect(fileDepthText('FULL')).toBe('Full file');
+  });
+});
+
+describe('demo shortcuts in the customer picker (restore-demo-shortcuts)', () => {
+  const maria = { fullName: 'Maria Santos', firstName: 'Maria', middleName: 'Villanueva', lastName: 'Santos',
+    demoHint: { purpose: 'Home improvement', amountCentavos: 15_000_000, tenorMonths: 24, outcome: 'Auto-approve' as const, reason: 'score 742 (A)', expected: 'Auto-approve, score 742 (A)' } };
+  const plain = { fullName: 'Lito Garcia', firstName: 'Lito', middleName: 'Mendoza', lastName: 'Garcia', demoHint: null };
+
+  it('spec "Choose a customer": name, planned outcome and the short reason', () => {
+    expect(pickerLabel(maria)).toBe('Santos, Maria Villanueva | Auto-approve: score 742 (A)');
+    const lito = { fullName: 'Lito Garcia', firstName: 'Lito', middleName: 'Mendoza', lastName: 'Garcia',
+      demoHint: { purpose: 'Vehicle', amountCentavos: 8_000_000, tenorMonths: 12, outcome: 'Decline' as const, reason: 'credit score below 600', expected: 'Decline: score below 600, 578' } };
+    expect(pickerLabel(lito)).toBe('Garcia, Lito Mendoza | Decline: credit score below 600');
+  });
+  it('an outcome with no reason shows the outcome alone', () => {
+    expect(pickerLabel({ ...maria, demoHint: { ...maria.demoHint, reason: undefined } })).toBe('Santos, Maria Villanueva | Auto-approve');
+  });
+  it('spec "Customer with no demo hint": name only', () => {
+    expect(pickerLabel(plain)).toBe('Garcia, Lito Mendoza');
+    expect(pickerLabel({ ...maria, demoHint: { ...maria.demoHint, outcome: undefined } })).toBe('Santos, Maria Villanueva');
+  });
+  it('spec "Picking a customer fills the request": seeded terms as form values', () => {
+    expect(demoRequest(maria)).toEqual({ amount: '150,000', tenor: '24', purpose: 'Home improvement' });
+  });
+  it('a customer with no demo hint fills nothing', () => {
+    expect(demoRequest(plain)).toBeNull();
+    expect(demoRequest({})).toBeNull();
   });
 });
