@@ -48,7 +48,7 @@ export interface SeedApplicant {
   existingDefault: boolean;
   salaryCreditingCustomer: boolean;
   bureauProfileKey: string;
-  /** Suggested demo request, used by tests and shown as a hint in the UI. */
+  /** Suggested demo request, used by tests only; the API never returns it. */
   demo: { amountCentavos: number; tenorMonths: number; expected: string };
 }
 

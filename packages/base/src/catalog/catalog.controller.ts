@@ -26,8 +26,10 @@ export class CatalogController {
   /** Customer records carry income, obligations and birth date: only the roles that capture applications read them. */
   @Get('applicants')
   @Roles('BRANCH_OFFICER', 'LOAN_OFFICER')
-  listApplicants() {
-    return this.applicants.find({ order: { ref: 'ASC' } });
+  async listApplicants() {
+    // The seeded demo hint names the expected credit outcome; it is test data and never leaves the API.
+    const rows = await this.applicants.find({ order: { ref: 'ASC' } });
+    return rows.map(({ demoHint: _hint, ...customer }) => customer);
   }
 
   @Get('products')

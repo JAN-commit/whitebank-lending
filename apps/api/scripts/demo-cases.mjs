@@ -17,14 +17,18 @@ const applicants = await call(officer, 'GET', '/catalog/applicants');
 const [product] = await call(officer, 'GET', '/catalog/products');
 const byRef = Object.fromEntries(applicants.map((a) => [a.ref, a]));
 
+// Request terms per customer (the API does not return the seeded demo hint).
+const TERMS = { 'CUST-002': [20_000_000, 36], 'CUST-008': [20_000_000, 24], 'CUST-004': [5_000_000, 12], 'CUST-005': [5_000_000, 12], 'CUST-007': [8_000_000, 12] };
+
 async function submit(ref, purpose = 'Home improvement') {
   const a = byRef[ref];
+  const [amountCentavos, tenorMonths] = TERMS[ref];
   // Rerunnable: the API refuses a second open application for the same applicant (409), so skip instead of stopping.
-  const app = await call(officer, 'POST', '/applications', { applicantId: a.id, productId: product.id, requestedAmountCentavos: a.demoHint.amountCentavos, requestedTenorMonths: a.demoHint.tenorMonths, purpose, consentCreditCheck: true, consentDataProcessing: true, consentTerms: true })
-    .catch((e) => { if (String(e.message).includes('409 DUPLICATE_APPLICATION')) { console.log(`skip ${a.fullName}: ${e.message.split(': ').pop()}`); return null; } throw e; });
+  const app = await call(officer, 'POST', '/applications', { applicantId: a.id, productId: product.id, requestedAmountCentavos: amountCentavos, requestedTenorMonths: tenorMonths, purpose, consentCreditCheck: true, consentDataProcessing: true, consentTerms: true })
+    .catch((e) => { if (String(e.message).includes('409 DUPLICATE_APPLICATION')) { console.log(`skip ${ref}: open application exists`); return null; } throw e; });
   if (!app) return null;
   const d = await call(officer, 'POST', `/applications/${app.id}/submit`);
-  console.log(`${d.application.ref} ${a.fullName}: ${d.application.status}`);
+  console.log(`${d.application.ref} ${ref}: ${d.application.status}`);
   return d.application;
 }
 

@@ -14,7 +14,6 @@ export interface Applicant {
   id: string; ref: string; fullName: string; cif: string | null; birthDate: string; employer: string; employmentYears: number;
   declaredMonthlyIncomeCentavos: number; verifiedMonthlyIncomeCentavos: number | null; monthlyObligationsCentavos: number;
   existingDefault: boolean; salaryCreditingCustomer: boolean; bureauProfileKey: string;
-  demoHint: { amountCentavos: number; tenorMonths: number; expected: string } | null;
 }
 export interface Application {
   id: string; ref: string; status: Status; applicantId: string; productId: string; applicant?: Applicant; product?: Product;
