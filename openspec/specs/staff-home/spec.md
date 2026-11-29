@@ -33,7 +33,7 @@ The Home screen SHALL list up to five cases from the user's own queue, oldest SL
 - **THEN** it shows "Nothing waiting for you" instead of an empty table
 
 #### Scenario: Cases cannot load
-- **GIVEN** the API is not running
+- **GIVEN** the back office opened while the API was up, and the API has since stopped
 - **WHEN** the Home screen loads
 - **THEN** it shows "Cannot reach the server" with a retry button
 

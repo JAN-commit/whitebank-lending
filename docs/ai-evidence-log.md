@@ -237,3 +237,30 @@ No OpenSpec change (docs only).
 **Not verified.** The PDF pages were not opened or read back (no PDF text tool on this machine). `docs/ai-workflow.svg` was checked by grep only; it cites no entries, so it was left unchanged.
 
 **Correction (Mon 30 Nov 2026).** The "kept under 500 words" claim above was wrong: a check against the challenge mechanics counted 523 words (headings and tables included, markdown symbols and the diagram line excluded). The AI had not counted after adding E9 and E10. On Andrei's go it trimmed the wording and dropped one minor example (the stale seed comment, E7, which the summary still cites elsewhere) to reach 483 words, and the summary's footer now states the counted number and the method.
+
+---
+
+## E11 - Back office waits for a sleeping API (Mon 30 Nov 2026)
+
+OpenSpec change `backoffice-api-wake-gate` (specs staff-screen-feedback, staff-home).
+
+**Task.** Andrei asked for a "please wait" screen in the back office while the backend API is down, so a Render free-plan API that is still waking does not show "Cannot reach the server" on open.
+
+**What the AI did.** Read the API client, the session provider and the health endpoint, and found that two existing Scenarios ("API unreachable", "Cases cannot load") promised "Cannot reach the server" when the API is not running, so the request needed an OpenSpec change instead of a code edit. Wrote the proposal, spec deltas, design and tasks. Implemented a pure helper (`packages/ui/src/server-wait.ts`: timings, `nextStep`, `isUp`, `needsGate`, `healthRequest`) with 8 unit tests, the `ServerGate` component (`packages/ui/src/server-gate.tsx`) and its wiring in `apps/backoffice/app/layout.tsx`, and updated the design notes and README.
+
+**What Andrei decided.** One gate in the layout over an auto-retry on each screen (that would touch every list screen and miss sign-in). Give up after about 90 seconds with a retry, over waiting with no limit (a real outage would look like loading forever). The landing page at the root is not gated, over gating it too.
+
+**Correction.** The first proposal gated every address. The proposal-verifier returned REJECT: the back office root shows the static landing page, and spec public-landing promises it to signed-out visitors with no API condition. The AI had missed it. Andrei chose to let the root skip the gate; the AI added D1a, a Scenario and a walk, and the second verifier run returned APPROVE.
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm exec openspec validate backoffice-api-wake-gate --strict` | valid |
+| `pnpm --filter @whitebank/ui test` | 12 files, 190 tests passed (8 new in `server-wait.spec.ts`) |
+| `pnpm test` | 17 turbo tasks, 14 from cache (packages this change does not touch); 452 tests passed: api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 190, backoffice 72, web 4 |
+| `tsc --noEmit` on `@whitebank/ui` and `@whitebank/backoffice`; eslint on the two new files | clean |
+| `curl` of the running dev back office | `/` renders its own page (not gated); `/login` renders only the empty gate on the server, no sign-in form |
+
+**House code review.** Run by a separate agent (`/code-review`, read-only): three nits, no blockers. On Andrei's go the AI fixed all three: the "Cannot reach the server" error is now one `networkError()` in `packages/ui/src/api.ts`, used by `api()` and the gate (it had been copied by hand; this touches `api.ts`, outside `tasks.md`, as a review fix); the test named "Retry after giving up" was renamed to what it checks, since the restart itself lives in the component and is covered by walk 4.4; and the design notes and README now say "after about 90 seconds", because the clock is read after each check, so the error shows at up to about 100 s. After the fixes: `tsc --noEmit` on `@whitebank/ui` clean, `pnpm --filter @whitebank/ui test` 190 passed. The complexity warning on `api()` in `api.ts` was there before this change.
+
+**Walks.** The AI had no browser tool, so Andrei walked every Scenario (walks 4.1 to 4.7 and 4.6a in `tasks.md`) after the AI stopped the API at Andrei's request, and reported that all passed. The AI did not see the walks and records them as Andrei reported them.
