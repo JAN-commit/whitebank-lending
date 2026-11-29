@@ -71,7 +71,8 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   // The product's limits reach the resolver through react-hook-form's `context`, refreshed on every render.
   const limits: ProductLimits = product ?? { minAmountCentavos: 0, maxAmountCentavos: Number.MAX_SAFE_INTEGER, minTenorMonths: 1, maxTenorMonths: 1200 };
   const form = useForm<ApplicationValues, ProductLimits, ApplicationOutput>({
-    mode: 'onSubmit', reValidateMode: 'onChange', shouldFocusError: true, context: limits,
+    // Check each field as it is typed (Andrei, 29 Nov), not only on Save draft or Next.
+    mode: 'onChange', reValidateMode: 'onChange', shouldFocusError: true, context: limits,
     resolver: contextZodResolver((p: ProductLimits) => applicationSchema(p, 'draft')),
     defaultValues: {
       applicantId: existing?.applicantId ?? '',

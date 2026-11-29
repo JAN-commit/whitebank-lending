@@ -32,7 +32,9 @@ function Home() {
           </Link>
         ))}
       </div>
-      <div className="split">
+      {/* Next to act on and the stage bars share one row at equal height; Go to spans the full width below,
+          so neither column leaves an empty gap under the shorter card. */}
+      <div className="split home-split">
         <section className="card" aria-labelledby="next-h">
           <div className="hd"><h3 id="next-h">Next to act on</h3>{m.more > 0 && <Link href="/queues" className="tag">+{m.more} more in your queue</Link>}</div>
           <div className="bd np">
@@ -51,41 +53,39 @@ function Home() {
             </ListState>
           </div>
         </section>
-        <div className="stack">
-          <section className="card" aria-labelledby="stage-h">
-            <div className="hd"><h3 id="stage-h">Your queue by stage</h3><span className="tag">{apps ? `${m.stages.reduce((n, x) => n + x.count, 0)} cases` : ''}</span></div>
-            <div className="bd">
-              {!apps ? <Skeleton rows={3} label="Loading your queue" /> : m.stages.length === 0 ? <p className="muted m-0">Your queue is empty.</p> : (
-                <ul className="stage-bars">
-                  {m.stages.map((x) => {
-                    const total = m.stages.reduce((n, y) => n + y.count, 0);
-                    return (
-                      <li key={x.key}>
-                        <Link href={`/queues?stage=${x.key}`}>
-                          <span className="stage-bars-l">{x.label}</span><b>{x.count}</b>
-                          <span className="stage-bars-m" aria-hidden="true"><i style={{ width: `${Math.round((x.count / total) * 100)}%` }} /></span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </section>
-          <section className="card" aria-labelledby="go-h">
-            <div className="hd"><h3 id="go-h">Go to</h3></div>
-            <div className="bd">
-              <ul className="home-links">
-                {m.shortcuts.map((s) => {
-                  const href = s.screen === 'simulators' ? `${ADMIN_URL}/simulators` : s.screen;
-                  return <li key={s.screen}><Link href={href}>{s.label}<span aria-hidden="true">→</span></Link></li>;
+        <section className="card" aria-labelledby="stage-h">
+          <div className="hd"><h3 id="stage-h">Your queue by stage</h3><span className="tag">{apps ? `${m.stages.reduce((n, x) => n + x.count, 0)} cases` : ''}</span></div>
+          <div className="bd">
+            {!apps ? <Skeleton rows={3} label="Loading your queue" /> : m.stages.length === 0 ? <p className="muted m-0">Your queue is empty.</p> : (
+              <ul className="stage-bars">
+                {m.stages.map((x) => {
+                  const total = m.stages.reduce((n, y) => n + y.count, 0);
+                  return (
+                    <li key={x.key}>
+                      <Link href={`/queues?stage=${x.key}`}>
+                        <span className="stage-bars-l">{x.label}</span><b>{x.count}</b>
+                        <span className="stage-bars-m" aria-hidden="true"><i style={{ width: `${Math.round((x.count / total) * 100)}%` }} /></span>
+                      </Link>
+                    </li>
+                  );
                 })}
               </ul>
-              {m.limitCentavos !== null && <p className="muted mt-3 mb-0 text-[13px]">Cases above {php(m.limitCentavos)} are read-only for you and go to an approver with a higher limit.</p>}
-            </div>
-          </section>
-        </div>
+            )}
+          </div>
+        </section>
       </div>
+      <section className="card home-go" aria-labelledby="go-h">
+        <div className="hd"><h3 id="go-h">Go to</h3></div>
+        <div className="bd">
+          <ul className="home-links">
+            {m.shortcuts.map((s) => {
+              const href = s.screen === 'simulators' ? `${ADMIN_URL}/simulators` : s.screen;
+              return <li key={s.screen}><Link href={href}>{s.label}<span aria-hidden="true">→</span></Link></li>;
+            })}
+          </ul>
+          {m.limitCentavos !== null && <p className="muted mt-3 mb-0 text-[13px]">Cases above {php(m.limitCentavos)} are read-only for you and go to an approver with a higher limit.</p>}
+        </div>
+      </section>
     </>
   );
 }

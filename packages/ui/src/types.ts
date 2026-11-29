@@ -43,6 +43,12 @@ export interface Recommendation { id: string; officerId: string; officerName: st
 export interface Approval { id: string; approverName: string; action: string; amountCentavos: number | null; limitAtTimeCentavos: number | null; note: string | null; createdAt: string }
 export interface Booking { bookingKey: string; status: string; attempts: number; lastError: string | null; preparedByName: string; checkedByName: string | null; preparedById: string }
 export interface LoanAccount { coreReference: string; principalCentavos: number; totalInterestCentavos: number; rateBpMonthly: number; tenorMonths: number; bookingDate: string; bookedAt: string }
+/** What `POST /applications/:id/booking/confirm` returns (BookingService.summary), plus `replayed` for a stored result. */
+export interface BookingResult {
+  applicationRef: string; status: Status; replayed: boolean;
+  loanAccount: { id: string; coreReference: string; principalCentavos: number; totalInterestCentavos: number; tenorMonths: number; scheduleRows: number };
+  disbursement: { externalReference: string; amountCentavos: number } | null;
+}
 export interface ScheduleRow { installmentNo: number; dueDate: string; principalCentavos: number; interestCentavos: number; totalCentavos: number }
 export interface Activity { id: string; actorName: string; actorRole: string; action: string; fromStatus: string | null; toStatus: string | null; details: Record<string, unknown>; createdAt: string }
 export interface ChecklistItem { id: string; label: string; passed: boolean; detail: string }

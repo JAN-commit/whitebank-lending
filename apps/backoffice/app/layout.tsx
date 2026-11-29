@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { SessionProvider } from '@whitebank/ui/session';
 import { THEME_HEAD_SCRIPT } from '@whitebank/ui/theme';
-import { Toaster } from '@whitebank/ui/ui';
+import { ResultHost, Toaster } from '@whitebank/ui/ui';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <SessionProvider>{children}</SessionProvider>
         <Toaster />
+        <ResultHost />
       </body>
     </html>
   );

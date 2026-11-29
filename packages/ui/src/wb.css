@@ -344,14 +344,15 @@ dl.kv.tight{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));
 .case-note{margin-bottom:var(--sp-4)}
 .case-main{min-width:0}
 .case-main [role=tablist]{margin-bottom:var(--sp-4)}
-.case-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:start}
+/* Side-by-side case cards stretch to one height so the shorter one leaves no gap below it. */
+.case-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:stretch}
 .stages{display:flex;flex-wrap:wrap;gap:var(--sp-1);margin:0 0 var(--sp-4)}
 .stages span{flex:1 1 72px;min-width:0;padding:6px var(--sp-1);border-radius:var(--r-sm);background:var(--sunken);color:var(--muted);font-size:var(--fs-xs);font-weight:500;text-align:center}
 .stages span.done{background:var(--accent-soft);color:var(--accent-text)}
 .stages span.cur{background:var(--accent);color:var(--on-accent);font-weight:600}
 .stages span.stop{background:var(--tone-red-bg);color:var(--tone-red-fg);font-weight:600}
 /* Decision summary: score and band on the left, facts on the right; stacked on a phone. */
-.dec-sum{display:grid;gap:var(--sp-4);grid-template-columns:minmax(0,1.5fr) minmax(180px,1fr)}
+.dec-sum{display:grid;gap:var(--sp-4);grid-template-columns:minmax(0,1.5fr) minmax(180px,1fr);align-items:center}
 .score{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-4)}
 .score .big{font:500 36px/1 var(--mono);color:var(--text-strong);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .score-band{flex:1 1 220px;min-width:0}
@@ -426,11 +427,6 @@ dl.kv.tight{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));
 .panel-body>section>div:last-child{padding:0!important}
 .panel-body>section+section{border-top:1px solid var(--border)!important;margin-top:var(--sp-4);padding-top:var(--sp-4)}
 /* A confirmation inside a panel replaces the panel's form (no dialog on top of a dialog, Andrei's review). */
-.panel-confirm:empty{display:none}
-.panel-body:has(>.panel-confirm:not(:empty))>:not(.panel-confirm){display:none}
-.confirm-step h3{font:600 var(--fs-lg)/1.3 var(--font);margin-bottom:var(--sp-1)}
-.confirm-step-d{margin:0 0 var(--sp-4);color:var(--muted);font-size:var(--fs-md)}
-.confirm-step-actions{display:flex;justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-5);padding-top:var(--sp-4);border-top:1px solid var(--border)}
 
 /* ---------- Stepper and new application (spec assisted-application-stepper) ---------- */
 .stepper{list-style:none;margin:0 0 var(--sp-4);padding:0;display:flex;gap:var(--sp-2)}
@@ -483,13 +479,12 @@ main.wb-content:has(.wizard){display:flex;flex-direction:column;padding-bottom:0
 .pv-amt{margin:0 0 var(--sp-1);font:500 34px/1.1 var(--mono);color:var(--text-strong);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .pv-amt.sm{font-size:var(--fs-2xl)}
 .pv-inst{border-left:1px solid var(--tint-line);padding-left:var(--sp-4)}
-.pv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:start}
+.pv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:stretch}
 
-/* ---------- Sign-in (spec staff-sign-in, D8): a faint dot grid under a soft indigo wash, card on the surface ---------- */
-.auth-page{position:relative;isolation:isolate;min-height:100vh;display:flex;flex-direction:column;background:var(--page);overflow:hidden}
-.auth-page::before{content:"";position:absolute;inset:0;z-index:-2;background-image:radial-gradient(circle,color-mix(in srgb,var(--accent) 30%,transparent) 1px,transparent 1.5px);background-size:20px 20px;background-position:center;-webkit-mask-image:radial-gradient(ellipse 70% 65% at 50% 45%,black 0%,transparent 100%);mask-image:radial-gradient(ellipse 70% 65% at 50% 45%,black 0%,transparent 100%)}
-.auth-page::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(520px 420px at 50% 46%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%)}
-.auth-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:0 var(--sp-6);min-height:64px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);color:var(--text-strong)}
+/* ---------- Sign-in (spec staff-sign-in): top bar, then the form (left) and an engraved brand panel (right). The panel
+   is decoration only (aria-hidden) and hides under 900 px so phones get the form alone. ---------- */
+.auth-page{min-height:100vh;display:flex;flex-direction:column;background:var(--page)}
+.auth-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:0 var(--sp-6);min-height:64px;border-bottom:1px solid var(--border);background:var(--surface);color:var(--text-strong)}
 .auth-top-brand{display:inline-flex;align-items:center;gap:10px;color:var(--text-strong);text-decoration:none;font:600 var(--fs-lg) var(--font);border-radius:var(--r-sm)}
 .auth-top-brand .mk{width:32px;height:32px;border-radius:var(--r-sm);background:var(--accent);display:grid;place-items:center}
 .auth-top-brand .mk svg{width:20px;height:12px;fill:var(--on-accent)}
@@ -497,11 +492,24 @@ main.wb-content:has(.wizard){display:flex;flex-direction:column;padding-bottom:0
 .auth-top-r{display:flex;align-items:center;gap:var(--sp-2)}
 .auth-top-link{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:40px;padding:0 var(--sp-4);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text-strong);text-decoration:none;font-weight:500;font-size:var(--fs-sm);transition:background-color .15s}
 .auth-top-link:hover{background:var(--hover)}
-.auth{flex:1;min-height:0;display:grid;place-items:center;padding:var(--sp-8) var(--sp-4)}
-.auth-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:var(--sp-8) var(--sp-7) var(--sp-6)}
-.auth-card h1{font:600 var(--fs-xl)/1.25 var(--font);letter-spacing:-.02em;margin-bottom:var(--sp-1)}
-.auth-card .lbl{color:var(--accent-text);font-weight:600}
-.auth-foot{margin-top:var(--sp-4);text-align:center;font-size:var(--fs-xs);color:var(--muted)}
+.auth-split{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+.auth-main{display:flex;align-items:center;justify-content:center;padding:var(--sp-10) var(--sp-6)}
+.auth-form{width:100%;max-width:368px}
+.auth-form h1{font:600 30px/1.15 var(--font-display);letter-spacing:-.028em;margin:0 0 var(--sp-2);color:var(--text-strong)}
+.auth-form input{min-height:46px}
+.auth-form .auth-submit{min-height:46px;font-size:var(--fs-md)}
+.auth-notice{display:flex;gap:10px;align-items:flex-start;margin:var(--sp-6) 0 0;font-size:var(--fs-sm);line-height:1.5;color:var(--muted)}
+.auth-notice svg{flex:none;margin-top:2px;color:var(--accent-text)}
+/* Illustrated panel (bank-scene.tsx): a bank front in a city, day in the light theme, night in the dark theme. */
+.auth-side{--bk-sky1:#C7D2FE;--bk-sky2:#EEF2FF;--bk-orb:#FFFFFF;--bk-star:transparent;--bk-far:#B9C1F3;--bk-near:#A3ACEB;--bk-win:#D9DEFB;--bk-win-lit:#D9DEFB;--bk-stone:#FFFFFF;--bk-stone2:#E3E7F8;--bk-col:#F8F9FE;--bk-colsh:#DCE1F5;--bk-frieze:#4F46E5;--bk-frieze-t:#FFFFFF;--bk-roof:#312E81;--bk-door:#312E81;--bk-bwin:#C7D2FE;--bk-step1:#E8EBF8;--bk-step2:#DADEF2;--bk-step3:#CBD0EB;--bk-ground:#7C86D9;--bk-side:#DADEF2;--bk-curb:#A3ACEB;--bk-dash:#E0E7FF;--bk-tree:#6366F1;--bk-tree2:#4F46E5;--bk-trunk:#312E81;--bk-pole:#312E81;--bk-lamp:#FFFFFF;--bk-glow:0;--bk-cap:#312E81;position:relative;overflow:hidden;min-height:560px;background:var(--bk-sky2)}
+.auth-scene{position:absolute;inset:0;width:100%;height:100%}
+.auth-scene .bk-glow{opacity:var(--bk-glow)}
+.auth-scene .bk-mark svg{fill:var(--bk-roof)}
+.auth-scene .bk-name{font:700 17px var(--font);letter-spacing:.32em}
+.auth-side-cap{position:absolute;left:var(--sp-10);top:var(--sp-10);margin:0;max-width:24ch;font:600 22px/1.3 var(--font-display);letter-spacing:-.015em;color:var(--bk-cap)}
+:root[data-theme=dark] .auth-side{--bk-sky1:#0B0A26;--bk-sky2:#28256E;--bk-orb:#E0E7FF;--bk-star:#E0E7FF;--bk-far:#1A184C;--bk-near:#221F63;--bk-win:#2C2975;--bk-win-lit:#FCD34D;--bk-stone:#45429E;--bk-stone2:#2E2B78;--bk-col:#524FAE;--bk-colsh:#3C3990;--bk-frieze:#818CF8;--bk-frieze-t:#0B0A26;--bk-roof:#C7D2FE;--bk-door:#FCD34D;--bk-bwin:#FCD34D;--bk-step1:#3A3790;--bk-step2:#302D80;--bk-step3:#272470;--bk-ground:#13113D;--bk-side:#272470;--bk-curb:#1C1A52;--bk-dash:#3C3990;--bk-tree:#2A2775;--bk-tree2:#211E66;--bk-trunk:#100E33;--bk-pole:#8F99E3;--bk-lamp:#FDE68A;--bk-glow:1;--bk-cap:#E0E7FF}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .auth-side{--bk-sky1:#0B0A26;--bk-sky2:#28256E;--bk-orb:#E0E7FF;--bk-star:#E0E7FF;--bk-far:#1A184C;--bk-near:#221F63;--bk-win:#2C2975;--bk-win-lit:#FCD34D;--bk-stone:#45429E;--bk-stone2:#2E2B78;--bk-col:#524FAE;--bk-colsh:#3C3990;--bk-frieze:#818CF8;--bk-frieze-t:#0B0A26;--bk-roof:#C7D2FE;--bk-door:#FCD34D;--bk-bwin:#FCD34D;--bk-step1:#3A3790;--bk-step2:#302D80;--bk-step3:#272470;--bk-ground:#13113D;--bk-side:#272470;--bk-curb:#1C1A52;--bk-dash:#3C3990;--bk-tree:#2A2775;--bk-tree2:#211E66;--bk-trunk:#100E33;--bk-pole:#8F99E3;--bk-lamp:#FDE68A;--bk-glow:1;--bk-cap:#E0E7FF}}
+@media (max-width:899px){.auth-split{grid-template-columns:minmax(0,1fr)}.auth-side{display:none}.auth-main{align-items:flex-start;padding:var(--sp-10) var(--sp-4) var(--sp-8)}}
 
 /* ---------- Home (spec staff-home) ---------- */
 a.home-tile{text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s}
@@ -516,7 +524,13 @@ a.home-tile:hover{border-color:var(--tint-line);box-shadow:var(--shadow-pop)}
 .home-row .grow{flex:1;min-width:0}
 .home-row b{display:block;color:var(--text-strong);font-weight:500}
 .home-row small{display:block;font-size:var(--fs-xs)}
-.home-links{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
+/* Home: the two top cards stretch to one height; the stage bars spread over the extra space. */
+.home-split{align-items:stretch}
+.home-split>.card{display:flex;flex-direction:column}
+.home-split>.card>.bd{flex:1}
+.home-split .stage-bars{height:100%;align-content:space-evenly}
+.home-go{margin-top:var(--sp-4)}
+.home-links{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2);grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .home-links a{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 var(--sp-3);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-strong);font-weight:500;text-decoration:none;transition:background-color .15s,border-color .15s}
 .home-links a:hover{border-color:var(--tint-line);background:var(--accent-soft)}
 .home-links a span{color:var(--muted)}
@@ -531,8 +545,9 @@ a.home-tile:hover{border-color:var(--tint-line);box-shadow:var(--shadow-pop)}
 /* ---------- Responsive: one place for every breakpoint of the staff apps ---------- */
 /* Compact case header (D6): from 1024 px the header sticks under the top bar; the facts row hides while stuck. */
 @media (min-width:1024px){
-  .case-ph{position:sticky;top:var(--top-h);z-index:30;margin-left:calc(var(--sp-8) * -1);margin-right:calc(var(--sp-8) * -1);padding:var(--sp-2) var(--sp-8);background:var(--page);border-bottom:1px solid transparent;transition:border-color .15s,box-shadow .15s}
-  .case-ph.stuck{align-items:center;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(8px);border-bottom-color:var(--border);box-shadow:var(--shadow-card)}
+  /* The bar hangs from the top bar over the content width (not the main box, which stops at 1600 px on wide screens). */
+  .case-ph{position:sticky;top:var(--top-h);z-index:30;margin-left:calc(var(--sp-4) * -1);margin-right:calc(var(--sp-4) * -1);padding:var(--sp-2) var(--sp-4);background:var(--page);border:1px solid transparent;border-top:0;border-radius:0 0 var(--r-md) var(--r-md);transition:border-color .15s,box-shadow .15s}
+  .case-ph.stuck{align-items:center;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(8px);border-color:var(--border);box-shadow:var(--shadow-card)}
   .case-ph.stuck .facts,.case-ph.stuck .pic{display:none}
   .case-ph.stuck h1{font-size:var(--fs-lg);line-height:1.3}
   .case-ph.stuck .case-status{margin-top:2px}
@@ -596,7 +611,6 @@ a.home-tile:hover{border-color:var(--tint-line);box-shadow:var(--shadow-pop)}
   .auth-top{padding:0 var(--sp-4)}
   .auth-top-brand small{display:none}
   .auth-top-link .lnk-t{display:none}
-  .auth-card{padding:var(--sp-6) var(--sp-5) var(--sp-5)}
 }
 }
 
@@ -733,3 +747,8 @@ a.home-tile:hover{border-color:var(--tint-line);box-shadow:var(--shadow-pop)}
   --font-display: var(--font-display);
   --font-mono: var(--mono);
 }
+
+/* Result modal after a confirmed case action (confirm-over-panel D4) */
+.result-head{display:flex;align-items:center;gap:var(--sp-2)}
+.result-icon{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;background:var(--tone-green-bg);color:var(--tone-green-fg);flex:none}
+.result-icon svg{width:16px;height:16px}
