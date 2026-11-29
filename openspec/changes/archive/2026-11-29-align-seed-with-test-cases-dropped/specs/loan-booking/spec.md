@@ -1,0 +1,118 @@
+## MODIFIED Requirements
+
+### Requirement: Maker prepares after the pre-booking checklist
+The system SHALL let only `LOAN_OPS` and `LOAN_OPS_SUPERVISOR` prepare a booking on a `READY_FOR_BOOKING` case.
+Preparation MUST pass every pre-booking check (consent on record, approval complete, approved terms within product
+limits, borrower signed, no loan account yet) or fail with `409 PRE_BOOKING_CHECK_FAILED` listing the failed checks. On
+success it SHALL create one booking with key `BK-<application ref>` and move the case to `BOOKING_PENDING_CHECK`.
+
+#### Scenario: Prepare a ready case
+- **GIVEN** a case in `READY_FOR_BOOKING` with all checks passing
+- **WHEN** Marco (loan ops) prepares the booking
+- **THEN** status is `BOOKING_PENDING_CHECK` and `BOOKING_PREPARED` is logged with the booking key and approved terms
+
+#### Scenario: Supervisor prepares
+- **GIVEN** a case in `READY_FOR_BOOKING` with all checks passing
+- **WHEN** Ana (loan ops supervisor) prepares the booking
+- **THEN** status is `BOOKING_PENDING_CHECK`
+
+#### Scenario: Wrong role prepares
+- **GIVEN** a case in `READY_FOR_BOOKING`
+- **WHEN** an approver prepares the booking
+- **THEN** the API returns `403`
+
+### Requirement: Checker is a different user
+The system MUST refuse confirmation with `403 MAKER_CHECKER` when the checker prepared the booking, whether the checker
+is `LOAN_OPS` or `LOAN_OPS_SUPERVISOR`. This check runs before the supervisor check. The database SHALL also reject a
+booking whose checker equals its preparer.
+
+#### Scenario: Maker confirms own booking (F1)
+- **GIVEN** a booking prepared by Marco
+- **WHEN** Marco confirms it
+- **THEN** the API returns `403 MAKER_CHECKER` and nothing is booked
+
+#### Scenario: Supervisor confirms own booking
+- **GIVEN** a booking prepared by Ana (loan ops supervisor)
+- **WHEN** Ana confirms it
+- **THEN** the API returns `403 MAKER_CHECKER` and nothing is booked
+
+### Requirement: Confirm books and disburses with the approved terms
+The system SHALL, on confirmation by a `LOAN_OPS_SUPERVISOR` who did not prepare the booking, create the loan in core
+banking with the approved amount, tenor and rate (not the requested ones), accept the schedule only if it reconciles
+exactly to principal and interest, store the loan account and schedule rows, then disburse the principal once, moving
+the case through `BOOKED` to `DISBURSED`.
+
+#### Scenario: Happy path (F1)
+- **GIVEN** Maria's booking prepared by Marco, PHP 150,000 over 24 months at 120 bp
+- **WHEN** Ana (loan ops supervisor) confirms
+- **THEN** one loan account, 24 schedule rows summing to principal plus PHP 43,200.00 interest, and one disbursement exist, and status is `DISBURSED`
+
+#### Scenario: Counter-offer terms are booked (F2)
+- **GIVEN** Joel's case approved at PHP 120,000 over 36 months after requesting PHP 200,000
+- **WHEN** the booking is confirmed
+- **THEN** the loan account principal is PHP 120,000 and tenor is 36
+
+### Requirement: Confirm is idempotent
+The system SHALL require an `Idempotency-Key` header of 8-128 characters on confirm. For an authorized checker, a repeat
+with the same key SHALL return the stored response with `replayed: true`, a key used for a different request MUST return
+`422 IDEMPOTENCY_KEY_REUSED`, and a new key on a `DISBURSED` case MUST return `409 ALREADY_BOOKED`. Concurrent confirms
+SHALL be serialized by a row lock. There MUST never be more than one booking, loan account or disbursement per
+application.
+
+#### Scenario: Missing key
+- **GIVEN** a booking pending check
+- **WHEN** the checker confirms without an `Idempotency-Key`
+- **THEN** the API returns `400 VALIDATION_FAILED`
+
+#### Scenario: Same key twice
+- **GIVEN** a booking Ana confirmed with key K
+- **WHEN** Ana sends confirm again with key K
+- **THEN** the response equals the first one with `replayed: true` and there is still one loan account and one disbursement
+
+#### Scenario: Non-supervisor reuses the key
+- **GIVEN** a booking prepared by Marco and confirmed by Ana with key K
+- **WHEN** Marco sends confirm with key K
+- **THEN** the API returns `403 MAKER_CHECKER` and no stored response is returned
+
+#### Scenario: Two concurrent confirms
+- **GIVEN** a booking pending check
+- **WHEN** two confirms with different keys arrive at the same time
+- **THEN** one succeeds, the other returns `409 ALREADY_BOOKED`, and there is one loan account and one disbursement
+
+### Requirement: Only a loan operations supervisor confirms
+The system SHALL let only `LOAN_OPS_SUPERVISOR` confirm a booking or retry a failed one (PRD 4.1). A `LOAN_OPS` user who
+did not prepare the booking MUST get `403 CHECKER_NOT_SUPERVISOR` as RFC 9457 problem details, and the system SHALL
+write a `BOOKING_CONFIRM_REFUSED` case activity row that survives the refusal. When loan ops cannot view the case, a
+non-supervisor MUST get `404` and no row is written. Other roles keep getting `403 FORBIDDEN_ROLE` from the role guard.
+
+#### Scenario: Loan ops confirms a booking someone else prepared
+- **GIVEN** a booking prepared by Ana (loan ops supervisor)
+- **WHEN** Marco (loan ops) confirms it with an `Idempotency-Key`
+- **THEN** the API returns `403 CHECKER_NOT_SUPERVISOR` as problem details
+- **AND** no loan account or disbursement exists, the status is still `BOOKING_PENDING_CHECK`
+- **AND** the case history has `BOOKING_CONFIRM_REFUSED` by Marco
+
+#### Scenario: Loan ops retries a failed booking
+- **GIVEN** a case in `BOOKING_FAILED` whose booking Ana prepared
+- **WHEN** Marco retries the confirm
+- **THEN** the API returns `403 CHECKER_NOT_SUPERVISOR` and the status is still `BOOKING_FAILED`
+
+#### Scenario: Loan ops on a case it cannot view
+- **GIVEN** a case that is not yet approved
+- **WHEN** Marco calls confirm on it
+- **THEN** the API returns `404` and no case activity row is written
+
+#### Scenario: Other role confirms
+- **GIVEN** a booking pending check
+- **WHEN** a loan officer confirms it
+- **THEN** the API returns `403 FORBIDDEN_ROLE`
+
+### Requirement: Confirm checks run in a fixed order
+The confirm endpoint SHALL check, in order: the `Idempotency-Key` header, the row lock, maker-checker, the supervisor
+rule, then idempotency replay, `ALREADY_BOOKED` and state. A refused caller MUST NOT receive a stored response, and
+nothing is booked, disbursed or stored under the refused request's key.
+
+#### Scenario: Refusal before replay
+- **GIVEN** a booking Ana confirmed with key K after Marco prepared it
+- **WHEN** Marco sends confirm with key K
+- **THEN** the API returns `403 MAKER_CHECKER`, not the stored response
