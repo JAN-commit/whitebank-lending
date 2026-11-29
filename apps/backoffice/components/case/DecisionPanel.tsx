@@ -8,6 +8,10 @@ import { Banner, Button, Card, ErrorBanner, Grade, Select, SimTag, Stat, ViewDia
 
 const IC = { PASS: ['p', '✓'], FAIL: ['f', '✕'], REFER: ['w', '!'], NOT_RUN: ['n', '-'] } as const;
 
+/** Bureau file depth in staff words. The engine's stored strings keep the code so decision replay still matches. */
+const FILE_DEPTH_LABEL: Record<string, string> = { FULL: 'Full file', THIN: 'Thin file', NO_HIT: 'No hit' };
+const fileDepthText = (v: string) => v.replace(/\b(FULL|THIN|NO_HIT)\b/, (code) => FILE_DEPTH_LABEL[code]);
+
 /** Decision summary, policy rule results, screening and bureau data for one decision record (latest by default). */
 /**
  * The decision cards. `part` splits them across the case tabs (revamp-ui D11): `summary` on Overview, `detail`
@@ -25,7 +29,11 @@ export function DecisionPanel({ detail, part = 'all', selected = null, onSelect 
   const b = d.inputs.bureau;
   const params = detail.ruleSets?.[d.ruleSetVersion];
   const m = params ? decisionMath(d.inputs as unknown as MathInputs, params, r) : null;
-  const ruleValue = (id: string, v: string) => (id === 'RF_ABOVE_AUTO_LIMIT' && m ? `${php(m.amountCentavos)} vs limit ${php(m.autoLimit.limitCentavos)}` : v);
+  const ruleValue = (id: string, v: string) => {
+    if (id === 'RF_ABOVE_AUTO_LIMIT' && m) return `${php(m.amountCentavos)} vs limit ${php(m.autoLimit.limitCentavos)}`;
+    if (id === 'RF_THIN_FILE') return fileDepthText(v);
+    return v;
+  };
   const doReplay = async () => {
     setError(null);
     try { setReplay(await api<{ matches: boolean }>(`/decisions/${d.id}/replay`)); } catch (e) { setError(e); }
@@ -94,7 +102,7 @@ export function DecisionPanel({ detail, part = 'all', selected = null, onSelect 
             <Button variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setShowBreakdown(true)}>Show scorecard breakdown</Button>
             <ViewDialog open={showBreakdown} title={`Scorecard breakdown: ${r.score}`} onClose={() => setShowBreakdown(false)}>
               {r.scoreBreakdown.map((f) => (
-                <div key={f.factor} className="rr"><span>{f.factor}</span><span className="v">{f.points > 0 ? `+${f.points}` : f.points}</span></div>
+                <div key={f.factor} className="rr"><span>{f.factor.startsWith('Bureau file ') ? `Bureau file: ${fileDepthText(f.factor.slice(12))}` : f.factor}</span><span className="v">{f.points > 0 ? `+${f.points}` : f.points}</span></div>
               ))}
               <div className="rr"><b className="strong">Total score</b><span className="v strong">{r.score}</span></div>
             </ViewDialog>
