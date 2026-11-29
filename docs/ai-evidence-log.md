@@ -1736,3 +1736,21 @@ Tasks ticked with these notes: `adopt-reference-stack` 6.2, `revamp-ui` 5.6, 9.1
 | `pnpm turbo test --force --filter=@whitebank/ui --filter=@whitebank/backoffice` (Andrei asked) | 3 of 3 tasks; ui 176 pass (175 plus the new test), backoffice 67 pass |
 
 **Not verified.** Lint, the API e2e suite and the config tests were not run. The walks in the proposal's task list (sign-in with no shortcut, empty loan request, simulators screen theme toggle) were not redone; E64 and E65 walked most of them. The lesson for the defense: commit the change folder with the code, or the specs fall behind without anyone noticing.
+
+## E67 - History rebuilt spec-first; core slice PR with the demo shortcuts removed (Sun 29 Nov 2026)
+
+**Task.** Andrei asked for a clean GitHub history: one initial commit (workspace, tooling, rules, docs), one commit with the OpenSpec specs, then the code through reviewed PRs that he merges. He asked for the UI/UX enhancement as a separate, later PR, and for the demo shortcuts to be gone from the start.
+
+**What the AI did.** Saved a verified `git bundle` of every old ref outside the repo. Built `main` from the old tree (commit 1 without `apps/` and `packages/` except `packages/config`; commit 2 `openspec/`). Built this PR's branch from the old commit before the UI revamp (`ad92fbd`), then:
+1. Replaced the demo sign-in picker with an email and password form, removed `GET /auth/demo-users` (e2e test: 404, no staff emails) and the "Demo scenario: Use these values" banner on the application form.
+2. Ran `/code-review` in a separate agent. Fixed its backend findings here: `/catalog/applicants` and `/catalog/quote` had no `@Roles` (any role could read every customer's income, obligations and birth date), now branch and loan officers only; the API fell back to a public JWT secret in production, now `jwtSecret()` in `packages/core` refuses to start with `NODE_ENV=production` and no `JWT_SECRET`.
+3. The same review found the demo hint still served by `/catalog/applicants` (the expected outcome, for example "F1: auto-approve, score 742"). The AI first stripped it in the catalog only; a second review pass caught that the case list and case detail still carried it through the applicant relation (an AI miss). Fixed at the source: the column is `select: false`, with an e2e test over the catalog, case list and case detail. The demo cases script now uses its own terms and logs customer refs instead of names.
+
+**What Andrei decided.** Spec-first history; keep the old repo as `whitebank-lending-archive` instead of deleting it; split the UI/UX work into its own PR, opened after this one is merged; remove the demo shortcuts in this PR; backend review fixes here, UI fixes (bureau code labels, the form's own installment rounding, activity label wording) in the UI/UX PR; he merges every PR himself.
+
+| Check | Result |
+|---|---|
+| Pre-revamp code on the new `main`, before any change | `pnpm turbo lint test --force`: 30 of 30 tasks |
+| After demo removal, the two backend fixes and the demo hint fix | 30 of 30 tasks, 0 cached; api e2e 91 |
+
+**Not verified.** No browser walk of the new sign-in form. `main` docs and specs describe the final app (after the UI/UX PR), so until that PR lands they are ahead of the code (for example the searchable customer picker, table paging, the admin console folded into the back office). No spec Scenario covers who may read the customer catalog (spec gap). The catalog role fix and the JWT guard change API behavior without an OpenSpec change. Review nits left open: `asOfDate` comment vs `manilaToday()`, engine "limit" text built with `/ 100`, e-signature then core quote inside the acceptance lock, em dashes in the Next-generated `apps/*/AGENTS.md`.

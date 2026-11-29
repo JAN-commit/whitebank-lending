@@ -1,0 +1,70 @@
+{
+  "name": "@whitebank/api",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch --exec \"node --watch\"",
+    "start": "node dist/main.js",
+    "test": "jest && jest --config test/jest-e2e.json",
+    "test:unit": "jest",
+    "seed": "ts-node src/seed/run-seed.ts",
+    "test:e2e": "jest --config test/jest-e2e.json",
+    "lint": "eslint . && tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/jwt": "^11",
+    "@nestjs/platform-express": "^11.1.0",
+    "@nestjs/swagger": "^11.0.0",
+    "@nestjs/throttler": "^6",
+    "@nestjs/typeorm": "^11.0.3",
+    "@whitebank/base": "workspace:*",
+    "@whitebank/contracts": "workspace:*",
+    "@whitebank/core": "workspace:*",
+    "@whitebank/decision": "workspace:*",
+    "@whitebank/fixtures": "workspace:*",
+    "@whitebank/shared": "workspace:*",
+    "bcryptjs": "^3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.2",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "typeorm": "^0.3.27"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.10",
+    "@nestjs/schematics": "^11.0.5",
+    "@nestjs/testing": "^11.1.0",
+    "@types/express": "^5.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.15.0",
+    "@types/supertest": "^6.0.3",
+    "@whitebank/config": "workspace:*",
+    "eslint": "^9",
+    "jest": "^30.0.0",
+    "supertest": "^7.1.0",
+    "ts-jest": "^29.4.0",
+    "ts-node": "^10.9.2",
+    "typescript": "5.9.3"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^@whitebank/(.*)$": "<rootDir>/../../../packages/$1/src"
+    }
+  }
+}

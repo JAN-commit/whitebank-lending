@@ -1,0 +1,59 @@
+import type { User } from './types';
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+const TOKEN_KEY = 'wb.token';
+const USER_KEY = 'wb.user';
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public body: Record<string, unknown> & { errors?: { field: string; message: string }[] },
+  ) {
+    super(message);
+  }
+}
+
+function read(key: string) {
+  try { return window.sessionStorage.getItem(key); } catch { return null; }
+}
+
+export const session = {
+  token: () => read(TOKEN_KEY),
+  user: (): User | null => {
+    const raw = read(USER_KEY);
+    return raw ? (JSON.parse(raw) as User) : null;
+  },
+  save(token: string, user: User) {
+    try { sessionStorage.setItem(TOKEN_KEY, token); sessionStorage.setItem(USER_KEY, JSON.stringify(user)); } catch { /* private mode */ }
+  },
+  clear() {
+    try { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(USER_KEY); } catch { /* ignore */ }
+  },
+};
+
+/** Calls the API. Errors come back as RFC 9457 problem details and are thrown as ApiError. */
+export async function api<T>(path: string, opts: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
+  const token = session.token();
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: opts.method ?? 'GET',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...opts.headers },
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Check that the API is running.', {});
+  }
+  const text = await res.text();
+  const body = text ? JSON.parse(text) : {};
+  if (!res.ok) {
+    if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/login')) {
+      session.clear();
+      window.location.href = '/login';
+    }
+    throw new ApiError(res.status, body.code ?? `HTTP_${res.status}`, body.detail ?? res.statusText, body);
+  }
+  return body as T;
+}

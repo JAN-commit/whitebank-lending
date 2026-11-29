@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import type { Role } from '@whitebank/ui/types';
+import { navFor } from './nav';
+import { LANDING } from './queues';
+
+/** What each role is shown. The API enforces access; this checks the sidebar and landing page only. */
+const hrefs = (role: Role) => navFor(role).flatMap((g) => g.items.map((i) => i.href));
+const local = (role: Role) => hrefs(role).filter((h) => h.startsWith('/'));
+
+describe('back office navigation', () => {
+  it('only branch and loan officers get the new application link', () => {
+    for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER'] as const) expect(local(role)).toContain('/applications/new');
+    for (const role of ['APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(local(role)).not.toContain('/applications/new');
+  });
+
+  it('the loan ops supervisor gets the loan ops screens and landing (spec loan-booking, PRD 4.1), plus the simulator link', () => {
+    expect(local('LOAN_OPS_SUPERVISOR')).toEqual(local('LOAN_OPS'));
+    expect(local('LOAN_OPS_SUPERVISOR')).toEqual(expect.arrayContaining(['/booking', '/disbursements', '/exceptions']));
+    expect(LANDING.LOAN_OPS_SUPERVISOR).toBe('/booking');
+    const external = hrefs('LOAN_OPS_SUPERVISOR').filter((h) => !h.startsWith('/'));
+    expect(external.map((h) => h.replace(/^https?:\/\/[^/]+/, ''))).toEqual(['/simulators']);
+    expect(hrefs('LOAN_OPS').some((h) => !h.startsWith('/'))).toBe(false);
+  });
+});
