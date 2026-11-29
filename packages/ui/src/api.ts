@@ -51,7 +51,8 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   if (!res.ok) {
     if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/login')) {
       session.clear();
-      window.location.href = '/login';
+      // Tell the sign-in screen why (spec staff-sign-in "Session expired"). No token or user data goes in the URL.
+      window.location.href = '/login?reason=expired';
     }
     throw new ApiError(res.status, body.code ?? `HTTP_${res.status}`, body.detail ?? res.statusText, body);
   }

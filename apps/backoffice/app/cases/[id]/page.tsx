@@ -1,15 +1,17 @@
 'use client';
-import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
-import { ActionPanel, ChecklistPanel, DuplicateCheck } from '@/components/case/ActionPanel';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { ActionPanel, CaseActionNote, CaseActions, ChecklistPanel, DOCS } from '@/components/case/ActionPanel';
 import { BookingPanel } from '@/components/case/BookingPanel';
 import { DecisionPanel } from '@/components/case/DecisionPanel';
 import { HistoryPanel } from '@/components/case/HistoryPanel';
 import { Icon } from '@whitebank/ui/icons';
 import { Shell } from '@/components/Shell';
-import { Badge, Banner, Button, Card, ConfirmDialog, cx, ErrorBanner, Kv, SimTag, SlaCell, StagePill } from '@whitebank/ui/ui';
+import { Badge, Banner, Button, Card, EmptyState, ViewDialog, cx, ErrorBanner, ErrorState, Kv, SimTag, Skeleton, SlaCell, StagePill, Tabs } from '@whitebank/ui/ui';
+import { tabFor, type CaseTab } from '@/lib/case-tabs';
+import { can } from '@whitebank/ui/can';
 import { api } from '@whitebank/ui/api';
-import { CHANNEL_LABEL, dateTime, labelOf, OVERRIDE_REASON_LABEL, php, rateOf, RECOMMEND_ACTION_LABEL, STATUS_META } from '@whitebank/ui/format';
+import { CHANNEL_LABEL, dateTime, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL, STATUS_META } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import { isLoanOps } from '@whitebank/ui/roles';
 import { refreshApps } from '@/lib/use-apps';
@@ -31,7 +33,8 @@ function StageTracker({ status }: { status: Status }) {
 }
 
 export default function CasePage() {
-  return <CaseView />;
+  // useSearchParams needs a Suspense boundary in the app router.
+  return <Suspense fallback={<Skeleton rows={8} label="Loading the case" />}><CaseView /></Suspense>;
 }
 
 function CaseView() {
@@ -40,6 +43,10 @@ function CaseView() {
   const loanOps = !!user && isLoanOps(user.role);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [decisionId, setDecisionId] = useState<string | null>(null);
+  const search = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const fetchDetail = useCallback(() => { api<CaseDetail>(`/applications/${id}`).then(setDetail).catch(setError); }, [id]);
   /** After an action: show the new state and refresh the sidebar counts. */
   const load = useCallback((d?: CaseDetail) => {
@@ -49,130 +56,163 @@ function CaseView() {
   useEffect(() => fetchDetail(), [fetchDetail]);
 
   const parent = loanOps ? { label: 'Work queues', href: '/queues' } : { label: 'All applications', href: '/applications' };
-  const crumbs = [{ label: 'Applications' }, parent, { label: detail?.application.ref ?? '...' }];
-  if (error && !detail) return <Shell crumbs={crumbs}><ErrorBanner error={error} /></Shell>;
-  if (!detail) return <Shell crumbs={crumbs}><div className="empty">Loading...</div></Shell>;
+  const crumbs = [parent, { label: detail?.application.ref ?? '...' }];
+  if (error && !detail) return <Shell crumbs={crumbs}><div className="card"><ErrorState error={error} onRetry={() => { setError(null); fetchDetail(); }} /></div></Shell>;
+  if (!detail) return <Shell crumbs={crumbs}><div className="card"><Skeleton rows={8} label="Loading the case" /></div></Shell>;
 
   const app = detail.application;
   const a = app.applicant;
   const verifiedIncome = a.verifiedMonthlyIncomeCentavos ? `${php(a.verifiedMonthlyIncomeCentavos)} / mo` : 'Not verified';
-  const isDraftEdit = app.status === 'DRAFT' && (user?.role === 'LOAN_OFFICER' || user?.role === 'BRANCH_OFFICER');
+  const isDraftEdit = !!user && can(user, 'editDraft', detail).show;
+
+  const plan = tabFor(search.get('tab'), app.status);
+  /** Change tab in the address (replace, so Back leaves the case instead of stepping through tabs). */
+  const openTab = (t: CaseTab) => {
+    const q = new URLSearchParams(search.toString());
+    if (t === 'overview') q.delete('tab'); else q.set('tab', t);
+    router.replace(q.toString() ? `${pathname}?${q}` : pathname, { scroll: false });
+  };
+
+  const reviewCard = (detail.recommendations.length > 0 || detail.approvals.length > 0) && (
+    <Card title="Review and approval">
+      <ul className="hist">
+        {detail.recommendations.map((r) => (
+          <li key={r.id}>
+            <b>{r.officerName}</b> recommended {labelOf(RECOMMEND_ACTION_LABEL, r.action).toLowerCase()}{r.amountCentavos ? ` ${php(r.amountCentavos)} / ${r.tenorMonths} months` : ''}{' '}
+            {r.isOverride && <Badge tone="amber">override</Badge>} {!r.active && <Badge>superseded</Badge>}
+            {r.isOverride && <small>{labelOf(OVERRIDE_REASON_LABEL, r.overrideReasonCode)}: {r.note}</small>}
+            <small>{dateTime(r.createdAt)}</small>
+          </li>
+        ))}
+        {detail.approvals.map((x) => (
+          <li key={x.id}>
+            <b>{x.approverName}</b> {x.action === 'APPROVE' ? 'approved' : x.action === 'DECLINE' ? 'declined' : 'returned to officer'}
+            <small>Authority {php(x.limitAtTimeCentavos)}{x.note ? ` - ${x.note}` : ''} - {dateTime(x.createdAt)}</small>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+  const applicationCard = (
+    <Card title="Application">
+      <Kv items={[
+        ['Product', app.product.name],
+        ['Requested', `${php(app.requestedAmountCentavos)} / ${app.requestedTenorMonths ?? '-'} months`],
+        ['Purpose', app.purpose ?? '-'],
+        ['Approved terms', app.approvedAmountCentavos ? `${php(app.approvedAmountCentavos)} / ${app.approvedTenorMonths} months, ${rateOf(app)}` : '-'],
+        ['Submitted', app.submittedAt ? dateTime(app.submittedAt) : '-'],
+      ]} />
+    </Card>
+  );
+  const applicantCard = (
+    <Card title="Applicant">
+      <Kv items={[
+        ['Birth date', longDate(a.birthDate)], ['Employer', a.employer], ['Employment', `${a.employmentYears} years`],
+        ['Declared income', `${php(a.declaredMonthlyIncomeCentavos)} / mo`],
+        ['Verified income', verifiedIncome],
+        ['Existing obligations', `${php(a.monthlyObligationsCentavos)} / mo`],
+        ['Salary-crediting customer', a.salaryCreditingCustomer ? 'Yes' : 'No'],
+        [<span key="k">KYC / AML screening <SimTag /></span>, <KycCell key="v" detail={detail} />],
+        ['Existing default', a.existingDefault ? 'Default on record' : 'None'],
+      ]} />
+    </Card>
+  );
+  const noDecision = <Card><EmptyState title="No decision yet">The credit decision runs when the application is submitted.</EmptyState></Card>;
+
+  const panel: Record<CaseTab, React.ReactNode> = {
+    overview: (
+      <>
+        {detail.latestDecision ? <DecisionPanel detail={detail} part="summary" selected={decisionId} onSelect={setDecisionId} /> : !isDraftEdit && noDecision}
+        {(app.infoRequest || app.statementAnalysis) && <InfoCard app={app} />}
+        <BorrowerNotice detail={detail} />
+        <div className="case-two">{applicationCard}{applicantCard}</div>
+      </>
+    ),
+    decision: detail.latestDecision ? <DecisionPanel detail={detail} part="detail" selected={decisionId} onSelect={setDecisionId} /> : noDecision,
+    documents: detail.documents.length > 0 ? <DocumentsCard detail={detail} /> : <Card><EmptyState title="No documents yet">Signed offers and borrower uploads appear here.</EmptyState></Card>,
+    booking: <><ChecklistPanel detail={detail} /><BookingPanel detail={detail} /></>,
+    // Review and approval beside the history on a wide screen, so the history card does not run alone across the page.
+    history: reviewCard ? <div className="case-two">{reviewCard}<HistoryPanel activities={detail.activities} /></div> : <HistoryPanel activities={detail.activities} />,
+  };
 
   return (
     <Shell crumbs={crumbs}>
-      <div className="crumb"><a href={parent.href}>{parent.label}</a> / <span className="mono">{app.ref}</span></div>
-      <div className="ph" style={{ marginBottom: 6 }}>
+      <div className="ph case-ph">
         <div className="ttl">
-          <div className="pic"><Icon.doc /></div>
-          <div>
-            <h1 style={{ fontSize: 24 }}>{a.fullName}</h1>
+          <div className="pic" aria-hidden="true"><Icon.doc /></div>
+          <div className="min-w-0">
+            <h1>{a.fullName}</h1>
+            <div className="case-status">
+              <StagePill status={app.status} /><SlaCell sla={app.sla} />
+              <span className="muted">{STATUS_META[app.status].label}</span>
+            </div>
             <div className="facts">
-              <span><b>{app.product.name}</b> · {php(app.requestedAmountCentavos).replace('.00', '')} over {app.requestedTenorMonths ?? '-'} months</span>
+              <span className="mono strong">{app.ref}</span>
+              <span><b>{app.product.name}</b> · {pesos0(app.requestedAmountCentavos)} over {app.requestedTenorMonths ?? '-'} months</span>
               <span>{CHANNEL_LABEL[app.channel]}</span>
               <span>Created {dateTime(app.createdAt)}</span>
               {a.cif ? <span className="mono">{a.cif}</span> : <span>New to bank</span>}
-              <span>Config {app.product.version}</span>
               {app.ruleSetVersion && <span>Rules {app.ruleSetVersion} (pinned)</span>}
-              {app.consentGivenAt && <span>Consent {app.consentTermsVersion} (credit check, data processing, terms)</span>}
-            </div>
-            <div className="acts" style={{ marginTop: 10, alignItems: 'center' }}>
-              <StagePill status={app.status} /><SlaCell sla={app.sla} />
-              <span className="muted" style={{ fontSize: 12 }}>{STATUS_META[app.status].label}</span>
-              <span className="mono muted" style={{ fontSize: 12 }}>{app.ref}</span>
             </div>
           </div>
         </div>
+        {/* The next action sits here, level with the customer's name; forms open in a dialog (no side column). */}
+        {!isDraftEdit && <div className="ph-actions"><CaseActions detail={detail} reload={load} /></div>}
       </div>
 
       <StageTracker status={app.status} />
 
-      <div style={{ marginBottom: 14 }}><StatusBanner detail={detail} /></div>
+      <div className="case-banner"><StatusBanner detail={detail} /></div>
+      {!isDraftEdit && <CaseActionNote detail={detail} />}
 
-      <div className="split">
-        <div className="stack">
-          {isDraftEdit && <ActionPanel detail={detail} reload={load} />}
-          <DecisionPanel detail={detail} />
-          {!loanOps && <ChecklistPanel detail={detail} />}
-          <BookingPanel detail={detail} />
-          <Card title="Application">
-            <Kv items={[
-              ['Product', app.product.name],
-              ['Requested', `${php(app.requestedAmountCentavos)} / ${app.requestedTenorMonths ?? '-'} months`],
-              ['Purpose', app.purpose ?? '-'],
-              ['Approved terms', app.approvedAmountCentavos ? `${php(app.approvedAmountCentavos)} / ${app.approvedTenorMonths} months, ${rateOf(app)}` : '-'],
-              ['Submitted', app.submittedAt ? dateTime(app.submittedAt) : '-'],
-            ]} />
-          </Card>
+      {isDraftEdit ? (
+        <ActionPanel detail={detail} reload={load} />
+      ) : (
+        <div className="case-main">
+          <Tabs items={plan.tabs} value={plan.open} onChange={openTab} />
+          <div role="tabpanel" aria-label={plan.tabs.find(([k]) => k === plan.open)?.[1]} className="stack">{panel[plan.open]}</div>
         </div>
-        <div className="stack">
-          {!isDraftEdit && <ActionPanel detail={detail} reload={load} />}
-          <DuplicateCheck detail={detail} />
-          {(app.infoRequest || app.statementAnalysis) && <InfoCard app={app} />}
-          <BorrowerNotice detail={detail} />
-          {detail.documents.length > 0 && <DocumentsCard detail={detail} />}
-          {loanOps && <ChecklistPanel detail={detail} />}
-          {(detail.recommendations.length > 0 || detail.approvals.length > 0) && (
-            <Card title="Review and approval">
-              <ul className="hist">
-                {detail.recommendations.map((r) => (
-                  <li key={r.id}>
-                    <b>{r.officerName}</b> recommended {labelOf(RECOMMEND_ACTION_LABEL, r.action).toLowerCase()}{r.amountCentavos ? ` ${php(r.amountCentavos)} / ${r.tenorMonths} months` : ''}{' '}
-                    {r.isOverride && <Badge tone="amber">override</Badge>} {!r.active && <Badge>superseded</Badge>}
-                    {r.isOverride && <small>{labelOf(OVERRIDE_REASON_LABEL, r.overrideReasonCode)}: {r.note}</small>}
-                    <small>{dateTime(r.createdAt)}</small>
-                  </li>
-                ))}
-                {detail.approvals.map((x) => (
-                  <li key={x.id}>
-                    <b>{x.approverName}</b> {x.action === 'APPROVE' ? 'approved' : x.action === 'DECLINE' ? 'declined' : 'returned to officer'}
-                    <small>Authority {php(x.limitAtTimeCentavos)}{x.note ? ` - ${x.note}` : ''} - {dateTime(x.createdAt)}</small>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-          <Card title="Applicant">
-            <Kv items={[
-              ['Birth date', a.birthDate], ['Employer', a.employer], ['Employment', `${a.employmentYears} years`],
-              ['Declared income', `${php(a.declaredMonthlyIncomeCentavos)} / mo`],
-              ['Verified income', verifiedIncome],
-              ['Existing obligations', `${php(a.monthlyObligationsCentavos)} / mo`],
-              ['Salary-crediting customer', a.salaryCreditingCustomer ? 'Yes' : 'No'],
-              [<span key="k">KYC / AML screening <SimTag /></span>, <KycCell key="v" detail={detail} />],
-              ['Existing default', a.existingDefault ? 'Default on record' : 'None'],
-            ]} />
-          </Card>
-          <HistoryPanel activities={detail.activities} />
-        </div>
-      </div>
+      )}
     </Shell>
   );
 }
 
-/** F2: documents requested from the borrower and what statement analysis found. */
 function InfoCard({ app }: { app: CaseDetail['application'] }) {
   const r = app.infoRequest;
   const s = app.statementAnalysis;
   return (
     <Card title="Information request" tag={<SimTag />}>
-      {r && <Kv items={[
-        ['Requested', `${r.documents.length} document(s), ${dateTime(r.requestedAt)}`],
-        ['Message', r.message],
-        ['Received', r.receivedAt ? dateTime(r.receivedAt) : 'Waiting for the borrower'],
-      ]} />}
-      {s && (
-        <>
-          <div className="sec-t">Statement analysis · {s.months} months</div>
-          <Kv items={[
-            ['Average salary', `${php(s.averageMonthlySalaryCentavos)} / mo`],
-            ['Source', s.salarySource],
-            ['Recurring obligations', `${php(s.recurringObligationsCentavos)} / mo`],
-            ['Declared income', `${php(app.applicant.declaredMonthlyIncomeCentavos)} / mo`],
-            ['Bounced payments', String(s.bouncedPayments)],
-          ]} />
-          {s.flags.length > 0 && <div style={{ marginTop: 8 }}><Banner tone="info">{s.flags.join(' · ')}</Banner></div>}
-        </>
-      )}
+      <div className="info-grid">
+        {r && (
+          <section className="info-sec">
+            <h4>Request to the borrower</h4>
+            <Kv tight items={[
+              ['Requested', dateTime(r.requestedAt)],
+              ['Received', r.receivedAt ? dateTime(r.receivedAt) : 'Waiting for the borrower'],
+            ]} />
+            <div className="info-lbl">Documents ({r.documents.length})</div>
+            <ul className="info-docs">
+              {r.documents.map((d) => <li key={d}>{DOCS.find((x) => x.code === d)?.label ?? d}</li>)}
+            </ul>
+            <div className="info-lbl">Message</div>
+            <p className="info-msg">{r.message}</p>
+          </section>
+        )}
+        {s && (
+          <section className="info-sec">
+            <h4>Statement analysis <span>· {s.months} months</span></h4>
+            <Kv tight items={[
+              ['Average salary', `${php(s.averageMonthlySalaryCentavos)} / mo`],
+              ['Declared income', `${php(app.applicant.declaredMonthlyIncomeCentavos)} / mo`],
+              ['Recurring obligations', `${php(s.recurringObligationsCentavos)} / mo`],
+              ['Bounced payments', String(s.bouncedPayments)],
+            ]} />
+            <div className="info-lbl">Source</div>
+            <p className="info-src">{s.salarySource}</p>
+            {s.flags.length > 0 && <div className="mt-2"><Banner tone="info">{s.flags.join(' · ')}</Banner></div>}
+          </section>
+        )}
+      </div>
     </Card>
   );
 }
@@ -197,10 +237,10 @@ function DocumentsCard({ detail }: { detail: CaseDetail }) {
           <span className="st"><Button variant="secondary" size="sm" onClick={() => view(d.id)}>View</Button></span>
         </div>
       ))}
-      <ConfirmDialog open={!!open} title={open?.title ?? ''} confirmLabel="Close" onConfirm={() => setOpen(null)} onCancel={() => setOpen(null)}>
-        <pre style={{ whiteSpace: 'pre-wrap', font: '12.5px/1.5 var(--mono)', margin: 0 }}>{open?.content}</pre>
-        <p style={{ marginBottom: 0 }}>{open?.intact ? <Badge tone="green">Matches the stored hash</Badge> : <Badge tone="red">Does not match the stored hash</Badge>} <small className="mono muted">{open?.sha256.slice(0, 16)}...</small></p>
-      </ConfirmDialog>
+      <ViewDialog open={!!open} title={open?.title ?? ''} onClose={() => setOpen(null)}>
+        <pre className="doc-pre">{open?.content}</pre>
+        <p className="mb-0">{open?.intact ? <Badge tone="green">Matches the stored hash</Badge> : <Badge tone="red">Does not match the stored hash</Badge>} <small className="mono muted">{open?.sha256.slice(0, 16)}...</small></p>
+      </ViewDialog>
     </Card>
   );
 }
@@ -211,8 +251,8 @@ function BorrowerNotice({ detail }: { detail: CaseDetail }) {
   if (!n) return null;
   return (
     <Card title="What the borrower sees" tag={<SimTag />}>
-      <p style={{ margin: 0, fontSize: 13 }}>{String(n.details.message)}</p>
-      <p className="muted" style={{ margin: '8px 0 0', fontSize: 12 }}>Sent through {String(n.details.channel)} on {dateTime(n.createdAt)}.</p>
+      <p className="m-0 text-[13px]">{String(n.details.message)}</p>
+      <p className="muted mt-2 mb-0 text-xs">Sent through {String(n.details.channel)} on {dateTime(n.createdAt)}.</p>
     </Card>
   );
 }
@@ -222,13 +262,13 @@ function KycCell({ detail }: { detail: CaseDetail }) {
   const d = detail.latestDecision;
   if (!d) return <span className="muted">Runs when the application is submitted</span>;
   const k = d.inputs.kyc;
-  if (!k) return <span style={{ color: 'var(--amber-700, #b45309)' }}>Not completed: service {d.inputs.kycError ?? 'unavailable'}. Retry the decision once it is back.</span>;
+  if (!k) return <span className="text-gold-text">Not completed: service {d.inputs.kycError ?? 'unavailable'}. Retry the decision once it is back.</span>;
   const red = { color: 'var(--red-700)' };
   return (
     <span>
       {k.sanctionsMatch ? <b style={red}>Sanctions or watchlist match</b> : 'No sanctions match'}
       {' · '}{k.identityVerified ? 'Identity verified' : <b style={red}>Identity not verified</b>}
-      <small className="muted mono" style={{ display: 'block' }}>{k.provider} {k.reference}</small>
+      <small className="muted mono block">{k.provider} {k.reference}</small>
     </span>
   );
 }

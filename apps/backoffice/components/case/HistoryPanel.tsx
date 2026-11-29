@@ -7,7 +7,8 @@ import { Card } from '@whitebank/ui/ui';
 export function HistoryPanel({ activities }: { activities: Activity[] }) {
   return (
     <Card title="Case history" tag={`${activities.length} events`}>
-      <ul className="hist">
+      {/* Newest first; a long history scrolls inside the card instead of stretching the page. Focusable so it scrolls by keyboard. */}
+      <ul className="hist hist-scroll" tabIndex={0} aria-label="Case history, newest first">
         {[...activities].reverse().map((a) => {
           const s = activitySummary(a);
           return (

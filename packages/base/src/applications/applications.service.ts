@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, EntityManager, FindOptionsWhere, ILike, In, IsNull, Not, Repository } from 'typeorm';
 import { HttpStatus } from '@nestjs/common';
 import { User } from '../auth/user.entity';
 import { Booking } from '../booking/booking.entity';
@@ -125,13 +125,19 @@ export class ApplicationsService {
     });
   }
 
-  async list(user: User, status?: ApplicationStatus) {
+  /**
+   * The case list for the caller's role. `q` (already trimmed, 1 to 100 characters) narrows it to applications whose
+   * number or applicant name contains the text, ignoring case (spec case-list-search, revamp-ui D13). Every search
+   * branch repeats the role's own conditions, so a search can never show a case the role could not already see.
+   */
+  async list(user: User, status?: ApplicationStatus, q?: string) {
     // A role without case access gets an empty list, matching canView.
     if (!['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER'].includes(user.role) && !isLoanOps(user.role)) return [];
-    const where: Record<string, unknown> = {};
-    if (status) where.status = status;
-    if (user.role === 'APPROVER') where.recommendedAt = Not(IsNull());
-    if (isLoanOps(user.role)) where.approvedAt = Not(IsNull());
+    const base: FindOptionsWhere<Application> = {};
+    if (status) base.status = status;
+    if (user.role === 'APPROVER') base.recommendedAt = Not(IsNull());
+    if (isLoanOps(user.role)) base.approvedAt = Not(IsNull());
+    const where = q ? searchWhere(base, q) : base;
     const apps = await this.apps.find({ where, relations: { applicant: true, product: true }, order: { updatedAt: 'DESC' } });
     if (!apps.length) return [];
     // Latest decision per application, for the queue's grade and reason columns.
@@ -237,4 +243,19 @@ export class ApplicationsService {
       documents,
     };
   }
+}
+
+/** `%`, `_` and `\` in a search term match themselves, not any text (spec case-list-search). */
+export const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/** One OR branch per searchable column, each keeping the role's own conditions (`base`). */
+export function searchWhere(base: FindOptionsWhere<Application>, q: string): FindOptionsWhere<Application>[] {
+  const like = ILike(likePattern(q));
+  return [
+    { ...base, ref: like },
+    { ...base, applicant: { fullName: like } },
+    { ...base, applicant: { firstName: like } },
+    { ...base, applicant: { middleName: like } },
+    { ...base, applicant: { lastName: like } },
+  ];
 }

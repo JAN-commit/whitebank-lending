@@ -10,14 +10,14 @@ export function BookingPanel({ detail }: { detail: CaseDetail }) {
   return (
     <>
       <Card title="Booking" tag={<span className="mono">{booking.bookingKey}</span>}>
-        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
+        <div className="fact-grid">
           <Stat items={[['Maker (prepared)', booking.preparedByName], ['Checker (confirmed)', booking.checkedByName ?? 'Waiting for a second loan ops user']]} />
           <Stat items={[['Status', labelOf(BOOKING_STATUS_LABEL, booking.status)], ['Attempts', `${booking.attempts}${booking.lastError ? ` - last error: ${booking.lastError}` : ''}`]]} />
         </div>
       </Card>
       {loan && (
         <Card title={<span>Loan account <SimTag /></span>} tag={<span className="mono">{loan.coreReference}</span>}>
-          <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
+          <div className="fact-grid">
             <Stat items={[['Principal', php(loan.principalCentavos)], ['Total interest (add-on)', php(loan.totalInterestCentavos)], ['Total repayable', php(loan.principalCentavos + loan.totalInterestCentavos)]]} />
             <Stat items={[['Rate and tenor', `${rateOf(loan)}, ${loan.tenorMonths} months`], ['Booked', dateTime(loan.bookedAt)],
               ['Disbursement', disbursement ? `${php(disbursement.amountCentavos)} - ${disbursement.externalReference}` : 'Not yet disbursed']]} />
@@ -26,8 +26,8 @@ export function BookingPanel({ detail }: { detail: CaseDetail }) {
       )}
       {schedule.length > 0 && tot && (
         <Card title="Repayment schedule" actions={reconciles ? <Badge tone="green">Reconciles to the centavo</Badge> : <Badge tone="red">Does not reconcile</Badge>} flush>
-          <p className="muted" style={{ fontSize: 12, margin: 0, padding: '10px 16px' }}>Interest = principal x monthly rate x months, rounded once (half up) to the centavo. Each month gets an equal share rounded down; the last month takes the remainder.</p>
-          <div className="tw" style={{ maxHeight: 420, overflowY: 'auto' }}>
+          <p className="muted m-0 px-4 py-2.5 text-xs">Interest = principal x monthly rate x months, rounded once (half up) to the centavo. Each month gets an equal share rounded down; the last month takes the remainder.</p>
+          <div className="tw scroll-y">
             <table className="t num">
               <thead><tr><th>#</th><th>Due date</th><th className="r">Principal</th><th className="r">Interest</th><th className="r">Installment</th></tr></thead>
               <tbody>

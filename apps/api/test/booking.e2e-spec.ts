@@ -140,7 +140,7 @@ describe('only a loan operations supervisor confirms', () => {
     expect(refused[0]).toMatchObject({ actorName: 'Marco Bautista', toStatus: null });
   });
 
-  it('the supervisor prepares (allowed) but cannot confirm her own booking: 403 MAKER_CHECKER', async () => {
+  it('spec permission-aware-actions "API still refuses the maker when called directly": the supervisor prepares (allowed) but cannot confirm her own booking: 403 MAKER_CHECKER', async () => {
     const id = await h.preparedBooking('CUST-001', 'ella');
     const r = await confirm(id, key('own'), 'ella');
     expect(r.status).toBe(403);

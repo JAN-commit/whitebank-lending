@@ -1,11 +1,13 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@whitebank/ui/api';
-import { centavosToPesosInput, pesosToCentavos, php } from '@whitebank/ui/format';
+import { byLastName, centavosToPesosInput, CLOSED, listName, longDate, nameParts, pesos0, pesosToCentavos, php } from '@whitebank/ui/format';
+import { useApps } from '@/lib/use-apps';
 import type { Applicant, Application, Product, Quote } from '@whitebank/ui/types';
 import { applyServerErrors, contextZodResolver, Controller, focusFirstInvalid, useForm, useWatch } from '@whitebank/ui/form';
-import { applicationSchema, type ApplicationOutput, type ApplicationValues, type ProductLimits } from '@whitebank/ui/schemas/application';
-import { Banner, Button, Card, Checkbox, ConfirmDialog, cx, Field, Input, MoneyInput, Select, SimTag } from '@whitebank/ui/ui';
+import { applicationSchema, CONSENTS_MESSAGE, consentsComplete, PURPOSE_OPTIONS, PURPOSE_OTHER, STEPS, stepErrors, stepFields, type ApplicationOutput, type ApplicationValues, type ProductLimits, type Step } from '@whitebank/ui/schemas/application';
+import { Banner, Button, Card, Checkbox, ConfirmDialog, EmptyState, Field, Input, Kv, MoneyInput, Select, SimTag, Stepper, toast } from '@whitebank/ui/ui';
 
 /** The three borrower consents (PRD LND-INT-006). The API stores each with its own time and refuses submit until all are given. */
 const CONSENTS = [
@@ -38,20 +40,29 @@ const FIELD_MAP = { requestedAmountCentavos: 'amount', requestedTenorMonths: 'te
 type BannerInfo = { title: string; message: string | null; fieldErrors: string[] } | null;
 
 /**
- * Capture or edit a draft. react-hook-form with the shared Zod schema (ADR-003 R6): an invalid form never calls the API,
- * messages sit under each field, and API field errors land on the same fields. The API re-validates everything.
+ * Capture or edit a draft as a stepper (spec assisted-application-stepper, revamp-ui D12): Customer, Loan request,
+ * Preview, then Submit opens a confirmation with the three consents. One react-hook-form with the shared Zod schema
+ * (ADR-003 R6): Next checks only the current step, an invalid form never calls the API, and API field errors land on the
+ * same fields. The API re-validates everything, including the consents.
  */
 export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   existing?: Application;
   onSaved: (app: Application) => void;
   onSubmitted: (id: string) => void;
 }) {
+  const router = useRouter();
+  const { apps: openList } = useApps();
+  /** A customer who already has an open application: a dialog offers to open it or pick someone else. No auto redirect. */
+  const [conflict, setConflict] = useState<{ id: string; ref: string; name: string; message: string } | null>(null);
   const [applicants, setApplicants] = useState<Applicant[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [banner, setBanner] = useState<BannerInfo>(null);
-  const [lastError, setLastError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState<ApplicationOutput | null>(null);
+  const [step, setStep] = useState<Step>('customer');
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  /** "Other" chosen in the purpose list, or a saved purpose that is not one of the options. */
+  const [otherPurpose, setOtherPurpose] = useState(false);
   /** The saved draft. On the new page it is created by "Save draft". */
   const [draft, setDraft] = useState<Application | undefined>(existing);
   const [fetchedQuote, setQuote] = useState<Quote | null>(null);
@@ -73,15 +84,16 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     },
   });
   const { errors } = form.formState;
-  const [applicantId, amount, tenor] = useWatch({ control: form.control, name: ['applicantId', 'amount', 'tenor'] });
+  const [applicantId, amount, tenor, purpose] = useWatch({ control: form.control, name: ['applicantId', 'amount', 'tenor', 'purpose'] });
 
   useEffect(() => {
     Promise.all([api<Applicant[]>('/catalog/applicants'), api<Product[]>('/catalog/products')])
       .then(([a, p]) => { setApplicants(a); setProducts(p); })
-      .catch((e) => { setLastError(e); setBanner(applyServerErrors(form, e)); });
+      .catch((e) => { setBanner(applyServerErrors(form, e)); });
   }, [form]);
 
   const applicant = applicants.find((a) => a.id === applicantId);
+  const purposeIsOther = otherPurpose || (!!purpose && !(PURPOSE_OPTIONS as readonly string[]).includes(purpose));
   const amountCentavos = amount ? pesosToCentavos(amount) : null;
   const tenorN = /^\d+$/.test(tenor ?? '') ? Number(tenor) : null;
 
@@ -100,25 +112,46 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the terms change
   }, [amountCentavos, tenorN]);
 
-  const payload = (v: ApplicationOutput) => ({
+  /**
+   * The request body. A draft save leaves the consents out, so consents already recorded stay as they are (the API only
+   * changes a consent on an explicit true or false, so no consent is withdrawn); submit sends all three as ticked.
+   */
+  const payload = (v: ApplicationOutput, withConsents: boolean) => ({
     ...(v.amount !== null ? { requestedAmountCentavos: v.amount } : {}),
     ...(v.tenor !== null ? { requestedTenorMonths: v.tenor } : {}),
     ...(v.purpose ? { purpose: v.purpose } : {}),
-    consentCreditCheck: v.consentCreditCheck, consentDataProcessing: v.consentDataProcessing, consentTerms: v.consentTerms,
+    ...(withConsents ? { consentCreditCheck: v.consentCreditCheck, consentDataProcessing: v.consentDataProcessing, consentTerms: v.consentTerms } : {}),
   });
 
-  const fail = (e: unknown) => { setLastError(e); setBanner(applyServerErrors(form, e, FIELD_MAP)); };
+  /** The customer already has an open application: shown as a dialog that opens it, not as a red banner. */
+  const isDuplicate = (e: unknown) => e instanceof ApiError && e.code === 'DUPLICATE_APPLICATION';
+  const fail = (e: unknown) => {
+    if (e instanceof ApiError && isDuplicate(e)) {
+      setBanner(null);
+      setConflict({ id: String(e.body.existingApplicationId), ref: String(e.body.existingRef), name: applicant?.fullName ?? 'This customer', message: e.message });
+      return;
+    }
+    setBanner(applyServerErrors(form, e, FIELD_MAP));
+    toast.error(e);
+  };
 
-  const save = async (v: ApplicationOutput, notify = true): Promise<Application | null> => {
+  /** On choosing a customer: if the case list shows an open application for them, ask before going further. */
+  const chooseCustomer = (id: string) => {
+    const open = (openList ?? []).find((x) => x.applicantId === id && !CLOSED.includes(x.status) && x.id !== draft?.id);
+    const who = applicants.find((a) => a.id === id);
+    // Open the dialog after the list has closed, so the Enter that picked the customer cannot also press a dialog button.
+    if (open && who) setTimeout(() => setConflict({ id: open.id, ref: open.ref, name: who.fullName, message: `${who.fullName} already has an open ${open.product?.name ?? 'personal loan'} application (${open.ref}).` }), 150);
+  };
+
+  const save = async (v: ApplicationOutput, notify = true, withConsents = false): Promise<Application | null> => {
     setBusy(true);
     setBanner(null);
-    setLastError(null);
     try {
       const app = draft
-        ? await api<Application>(`/applications/${draft.id}`, { method: 'PATCH', body: payload(v) })
-        : await api<Application>('/applications', { method: 'POST', body: { applicantId: v.applicantId, productId: product?.id, ...payload(v) } });
+        ? await api<Application>(`/applications/${draft.id}`, { method: 'PATCH', body: payload(v, withConsents) })
+        : await api<Application>('/applications', { method: 'POST', body: { applicantId: v.applicantId, productId: product?.id, ...payload(v, withConsents) } });
       setDraft(app);
-      if (notify) onSaved(app);
+      if (notify) { toast.success('Draft saved', app.ref); onSaved(app); }
       return app;
     } catch (e) {
       fail(e);
@@ -128,133 +161,243 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     }
   };
 
-  /**
-   * Validates, then runs `then` with the parsed values; an invalid form never calls the API. Submit also needs the
-   * three consents and filled terms (the schema's submit rules), shown on the consent group and the fields.
-   */
-  const validated = (mode: 'draft' | 'submit', then: (v: ApplicationOutput) => void) => form.handleSubmit((v) => {
-    if (mode === 'submit') {
-      const r = applicationSchema(limits, 'submit').safeParse(form.getValues());
-      if (!r.success) {
-        for (const i of r.error.issues) form.setError((i.path[0] === 'consents' ? 'root.consents' : i.path.join('.')) as never, { type: 'submit', message: i.message });
-        focusFirstInvalid();
-        return;
-      }
-    }
-    then(v);
-  }, () => focusFirstInvalid());
+  const stepIndex = STEPS.findIndex(([k]) => k === step);
 
+  /** Next: check only this step's fields (submit rules), show their messages, and move on only when they pass. */
+  const goNext = () => {
+    form.clearErrors(stepFields(step));
+    const errs = Object.entries(stepErrors(form.getValues(), limits, step));
+    if (errs.length) {
+      for (const [f, message] of errs) form.setError(f as never, { type: 'step', message });
+      focusFirstInvalid();
+      return;
+    }
+    setStep(STEPS[stepIndex + 1][0]);
+  };
+  const goBack = () => setStep(STEPS[stepIndex - 1][0]);
+
+  /** Save draft from any step: needs a customer, and any terms typed must be valid; never sends the consents. */
+  const saveDraft = form.handleSubmit((v) => void save(v), () => focusFirstInvalid());
+
+  /** Submit on Preview: open the consent confirmation. Nothing is sent yet. */
+  const openConsent = () => { setConsentError(null); setConsentOpen(true); };
+
+  /** Confirm in the consent dialog: all three consents, then save with them and submit. */
   const submit = async () => {
-    if (!confirming) return;
-    const app = await save(confirming, false);
-    if (!app) { setConfirming(null); return; }
+    const values = form.getValues();
+    if (!consentsComplete(values)) { setConsentError(CONSENTS_MESSAGE); return; }
+    const parsed = applicationSchema(limits, 'submit').safeParse(values);
+    if (!parsed.success) { setConsentOpen(false); setStep('request'); return; }
+    const app = await save(parsed.data, false, true);
+    if (!app) { setConsentOpen(false); return; }
     setBusy(true);
     try {
       await api(`/applications/${app.id}/submit`, { method: 'POST' });
+      toast.success('Application submitted', `${app.ref}: the credit decision has run.`);
       onSubmitted(app.id);
     } catch (e) {
       fail(e);
     } finally {
       setBusy(false);
-      setConfirming(null);
+      setConsentOpen(false);
     }
   };
 
-  const wide = !existing;
-  const install = quote ? quote.regularInstallmentCentavos : amountCentavos !== null && tenorN && tenorN > 0 ? indicativeInstallment(amountCentavos, tenorN) : null;
+  // No estimate while the terms are outside the product: a figure for PHP 300 billion would only mislead.
+  const install = !termsValid ? null : quote ? quote.regularInstallmentCentavos : indicativeInstallment(amountCentavos!, tenorN!);
   const declared = applicant?.declaredMonthlyIncomeCentavos ?? 0;
+  const name = applicant ? nameParts(applicant) : null;
+  /** Read-only facts from core, shown as text: they are not inputs, so nothing looks editable or takes focus. */
+  const ro = (label: string, value: React.ReactNode, mono = false) => (
+    <div className="ro"><span className="ro-l">{label}</span><span className={mono ? 'ro-v mono' : 'ro-v'}>{value}</span></div>
+  );
   const customer = (
-    <Card title="1 · Customer">
-      <Field label="Existing customer (from core)" required error={errors.applicantId?.message} hint="Selecting a customer pre-fills their details from core banking (simulated).">
-        <Controller control={form.control} name="applicantId" render={({ field }) => (
-          <Select value={field.value} onValueChange={field.onChange} disabled={!!draft} invalid={!!errors.applicantId} placeholder="Select customer..." aria-label="Existing customer"
-            options={applicants.map((a) => [a.id, `${a.fullName} · ${a.cif ?? 'New to bank'}`])} />
-        )} />
-      </Field>
-      <div className="frow">
-        <Field label="Full name"><Input value={applicant?.fullName ?? ''} disabled /></Field>
-        <Field label="Age"><Input value={applicant ? String(ageOf(applicant.birthDate)) : ''} disabled /></Field>
+    <Card className="wizard-step" title="Customer" tag="Read from core banking (simulated)">
+      {/* Picker on top, core banking details full width below it, so the details fill the card (Andrei's review). */}
+      <div className="cust-stack">
+        <div className="cust-top">
+          <Field label="Existing customer" required error={errors.applicantId?.message}>
+            <Controller control={form.control} name="applicantId" render={({ field }) => (
+              <Select value={field.value} onValueChange={(v) => { field.onChange(v); chooseCustomer(v); }} disabled={!!draft} invalid={!!errors.applicantId} placeholder="Select customer..." aria-label="Existing customer"
+                options={byLastName(applicants).map((a) => [a.id, listName(a)])} />
+            )} />
+          </Field>
+          {applicant && name && (
+            <div className="cust-head">
+              <span className="cust-av" aria-hidden="true">{(name.first[0] ?? '') + (name.last[0] ?? '')}</span>
+              <div className="grow">
+                <b>{applicant.fullName}</b>
+                <small className="mono muted">{applicant.ref} · {applicant.cif ?? 'New to bank'}</small>
+                <small className="muted">{applicant.cif ? (applicant.salaryCreditingCustomer ? 'Salary credited to a Kalinaw account' : 'No salary crediting') : 'New to bank: no deposit history'}</small>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="cust-data">
+          {applicant && name ? (
+            <>
+              <p className="side-t"><span className="corelbl">Read live from core banking</span></p>
+              <div className="ro-grid mb-0">
+                {ro('Last name', name.last)}
+                {ro('First name', name.first || '-')}
+                {ro('Middle name', name.middle ?? <span className="muted">Not on record</span>)}
+                {ro('Customer ID', applicant.ref, true)}
+                {ro('Customer reference (CIF)', applicant.cif ?? 'New to bank', !!applicant.cif)}
+                {ro('Birth date', `${longDate(applicant.birthDate)} (${ageOf(applicant.birthDate)} years old)`)}
+                {ro('Employer', `${applicant.employer}, ${applicant.employmentYears} years`)}
+                {ro('Declared monthly income', php(declared), true)}
+                {ro('Monthly obligations', php(applicant.monthlyObligationsCentavos), true)}
+              </div>
+            </>
+          ) : (
+            <EmptyState title="No customer chosen yet">Pick a customer to load their details from core banking.</EmptyState>
+          )}
+        </div>
       </div>
-      <Field label="Employer"><Input value={applicant ? `${applicant.employer} · ${applicant.employmentYears} years` : ''} disabled /></Field>
-      {applicant && (
-        <p style={{ margin: 0, fontSize: 12.5 }}>
-          <span className="corelbl">Read live from core banking</span>{' '}
-          <span className="muted">{applicant.cif ? `${applicant.cif} · ${applicant.salaryCreditingCustomer ? 'salary credited to a Kalinaw account' : 'no salary crediting'}` : 'New to bank: no deposit history'}</span>
-        </p>
-      )}
     </Card>
   );
 
   const request = (
-    <Card title="2 · Loan request">
-      <div className="frow">
-        <Field label="Product"><Input value={product?.name ?? ''} disabled aria-label="Product" /></Field>
-        <Field label="Purpose" error={errors.purpose?.message}>
-          <Input placeholder="e.g. Home improvement" maxLength={200} aria-invalid={!!errors.purpose || undefined} {...form.register('purpose')} />
-        </Field>
+    <Card className="wizard-step" title="Loan request">
+      <div className="form-split">
+        <div>
+          {/* Fixed for this release (one product): shown as a field so it lines up with Purpose, but it cannot be changed or focused. */}
+          <Field label="Product">
+            <Input value={product?.name ?? ''} disabled readOnly tabIndex={-1} aria-label="Product" className="pointer-events-none" />
+          </Field>
+          <Field label="Purpose" required error={purposeIsOther ? undefined : errors.purpose?.message}>
+            <Select value={purposeIsOther ? PURPOSE_OTHER : purpose ?? ''} invalid={!purposeIsOther && !!errors.purpose} placeholder="Choose purpose..." aria-label="Purpose"
+              options={[...PURPOSE_OPTIONS, PURPOSE_OTHER].map((p): [string, string] => [p, p])}
+              onValueChange={(v) => {
+                setOtherPurpose(v === PURPOSE_OTHER);
+                form.setValue('purpose', v === PURPOSE_OTHER ? '' : v, { shouldValidate: !!errors.purpose });
+              }} />
+          </Field>
+          {purposeIsOther && (
+            <Field label="Describe the purpose" required error={errors.purpose?.message}>
+              <Input placeholder="e.g. Solar panels" maxLength={200} aria-invalid={!!errors.purpose || undefined} {...form.register('purpose')} />
+            </Field>
+          )}
+          <div className="frow">
+            <Field label="Amount (₱)" required error={errors.amount?.message} hint={product ? `${php(product.minAmountCentavos).replace('.00', '')} to ${php(product.maxAmountCentavos).replace('.00', '')}` : undefined}>
+              <MoneyInput placeholder="300,000" aria-invalid={!!errors.amount || undefined} {...form.register('amount')} />
+            </Field>
+            <Field label="Tenor (months)" required error={errors.tenor?.message} hint={product ? `${product.minTenorMonths} to ${product.maxTenorMonths} months` : undefined}>
+              <Input inputMode="numeric" placeholder="24" aria-invalid={!!errors.tenor || undefined} {...form.register('tenor')} />
+            </Field>
+          </div>
+        </div>
+        <section className="side est" aria-label="Repayment estimate">
+          <p className="lbl">Indicative monthly repayment {quote && <SimTag />}</p>
+          <p className="est-amt">{install !== null ? php(install) : '-'}</p>
+          <p className="est-note">
+            {!termsValid
+              ? (product ? `Enter an amount from ${pesos0(product.minAmountCentavos)} to ${pesos0(product.maxAmountCentavos)} and a tenor of ${product.minTenorMonths} to ${product.maxTenorMonths} months to see it.` : 'Loading the product limits...')
+              : quote ? 'Calculated by core banking at grade C pricing.' : quoteErr ? 'Estimate: core banking is not responding. Final figures come from core with the offer.' : 'Estimate at grade C pricing.'}
+          </p>
+          <Kv tight items={[
+            ['Loan amount', amountCentavos !== null ? php(amountCentavos) : '-'],
+            ['Tenor', tenorN !== null ? `${tenorN} months` : '-'],
+            ['Purpose', purpose || '-'],
+            ['Customer', applicant ? listName(applicant) : '-'],
+            ['Declared monthly income', applicant ? php(declared) : '-'],
+            ['Monthly obligations', applicant ? php(applicant.monthlyObligationsCentavos) : '-'],
+          ]} />
+        </section>
       </div>
-      <div className="frow">
-        <Field label="Amount (₱)" required error={errors.amount?.message} hint={product ? `${php(product.minAmountCentavos).replace('.00', '')} to ${php(product.maxAmountCentavos).replace('.00', '')}` : undefined}>
-          <MoneyInput placeholder="300,000" aria-invalid={!!errors.amount || undefined} {...form.register('amount')} />
-        </Field>
-        <Field label="Tenor (months)" required error={errors.tenor?.message} hint={product ? `${product.minTenorMonths} to ${product.maxTenorMonths} months` : undefined}>
-          <Input inputMode="numeric" placeholder="24" aria-invalid={!!errors.tenor || undefined} {...form.register('tenor')} />
-        </Field>
-      </div>
-      <div className="frow">
-        <Field label="Declared monthly income (₱)"><Input value={applicant ? php(declared) : ''} disabled /></Field>
-        <Field label="Monthly obligations (₱)"><Input value={applicant ? php(applicant.monthlyObligationsCentavos) : ''} disabled /></Field>
-      </div>
-      <div className="mc">Indicative monthly repayment <b className="num">{install !== null ? php(install) : '-'}</b> <span className="muted">{quote ? 'at grade C pricing · calculated by core' : quoteErr ? 'estimate: core banking is not responding, final figures come from core at the offer' : 'at grade C pricing'}</span>{quote && <SimTag />}</div>
     </Card>
   );
 
-  const consentsError = errors.root?.consents?.message ?? (errors as Record<string, { message?: string } | undefined>).consents?.message;
-  const consent = (
-    <Card title="Consent">
-      <p className="muted" style={{ margin: '0 0 6px', fontSize: 12.5 }}>Captured on the customer&apos;s behalf; signed consent form on file. All three are required before submitting.</p>
+  const preview = (
+    <div className="pv">
+      <section className="card pv-hero" aria-label="Loan requested">
+        <div>
+          <p className="lbl">Loan requested</p>
+          <p className="pv-amt">{amountCentavos !== null ? php(amountCentavos) : '-'}</p>
+          <p className="muted m-0">{product?.name ?? 'Personal loan'} over {tenorN ?? '-'} months · {purpose || 'no purpose'}</p>
+        </div>
+        <div className="pv-inst">
+          <p className="lbl">Indicative monthly repayment</p>
+          <p className="pv-amt sm">{install !== null ? php(install) : '-'}</p>
+          <p className="muted m-0 text-xs">{quote ? 'From core, at grade C pricing' : 'Estimate at grade C pricing'}. Final figures come with the offer.</p>
+        </div>
+      </section>
+      <div className="pv-grid">
+        <Card title="Customer" actions={<Button variant="ghost" size="sm" onClick={() => setStep('customer')}>Edit</Button>}>
+          <Kv tight items={[
+            ['Name', applicant ? listName(applicant) : '-'],
+            ['Customer ID', <span key="id" className="mono">{applicant?.ref ?? '-'}</span>],
+            ['Customer reference (CIF)', <span key="cif" className="mono">{applicant?.cif ?? 'New to bank'}</span>],
+            ['Birth date', applicant ? `${longDate(applicant.birthDate)} (${ageOf(applicant.birthDate)})` : '-'],
+            ['Employer', applicant ? `${applicant.employer}, ${applicant.employmentYears} years` : '-'],
+          ]} />
+        </Card>
+        <Card title="Affordability inputs" actions={<Button variant="ghost" size="sm" onClick={() => setStep('request')}>Edit</Button>}>
+          <Kv tight items={[
+            ['Declared monthly income', applicant ? php(declared) : '-'],
+            ['Monthly obligations', applicant ? php(applicant.monthlyObligationsCentavos) : '-'],
+            ['Amount', amountCentavos !== null ? php(amountCentavos) : '-'],
+            ['Tenor', tenorN !== null ? `${tenorN} months` : '-'],
+            ['Purpose', purpose || '-'],
+          ]} />
+        </Card>
+      </div>
+      <div className="note">
+        <span>Next: <b>Submit application</b> asks you to record the borrower&apos;s three consents, then runs the automated credit decision (simulated screening and bureau). The application cannot be edited after that.</span>
+      </div>
+    </div>
+  );
+
+  const consentsError = consentError ?? errors.root?.consents?.message;
+  const consentList = (
+    <div role="group" aria-label="Borrower consents">
+      <p className="muted mt-0 mb-1.5 text-[13px]">Captured on the customer&apos;s behalf; signed consent form on file. All three are required to submit.</p>
       {CONSENTS.map((c) => (
         <Controller key={c.field} control={form.control} name={c.field} render={({ field }) => (
-          <Checkbox checked={!!field.value} onCheckedChange={(v) => { field.onChange(v); form.clearErrors('root.consents'); }} label={
-            <>
-              <b className="strong">{c.label}</b> <span className="muted">- {c.detail}</span>
-              {errors[c.field]?.message && <span className="err" style={{ display: 'block', color: 'var(--red-700)', fontWeight: 600 }}>{errors[c.field]?.message}</span>}
-            </>
-          } />
+          <Checkbox checked={!!field.value} onCheckedChange={(v) => { field.onChange(v); setConsentError(null); }} label={<><b className="strong">{c.label}</b> <span className="muted">- {c.detail}</span></>} />
         )} />
       ))}
-      {consentsError && <p className="text-xs font-semibold text-destructive" role="alert" data-form-error tabIndex={-1} style={{ margin: '6px 0 0' }}>{consentsError}</p>}
-    </Card>
-  );
-
-  const submitCard = (
-    <Card title="Submit">
-      <p className="muted" style={{ margin: '0 0 10px', fontSize: 12.5 }}>Submitting runs checks and the decision pipeline. Most cases decide in under a minute.</p>
-      {banner && (
-        <Banner tone="bad" title={banner.title}>
-          {banner.message && <div>{banner.message}</div>}
-          {banner.fieldErrors.length > 0 && <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{banner.fieldErrors.map((m, i) => <li key={i}>{m}</li>)}</ul>}
-        </Banner>
-      )}
-      {lastError instanceof ApiError && lastError.code === 'DUPLICATE_APPLICATION' && (
-        <p style={{ margin: '8px 0 0' }}><a className="btn sm" href={`/cases/${lastError.body.existingApplicationId as string}`}>Open {String(lastError.body.existingRef)}</a></p>
-      )}
-      <div className="acts" style={{ marginTop: banner ? 10 : 0 }}>
-        <Button variant="accent" disabled={busy || !product} title={!product ? 'Loading products' : undefined} onClick={validated('submit', (v) => setConfirming(v))}>Submit application</Button>
-        <Button variant="secondary" disabled={busy || !product} onClick={validated('draft', (v) => void save(v))}>Save draft</Button>
-      </div>
-    </Card>
+      {consentsError && <p className="text-xs font-semibold text-destructive mt-1.5 mb-0" role="alert">{consentsError}</p>}
+    </div>
   );
 
   return (
     <>
-      <div className={cx(wide ? 'split' : 'stack')}>
-        <div className="stack">{customer}{request}</div>
-        <div className="stack">{consent}{submitCard}</div>
+      <Stepper steps={STEPS.map(([, label]) => label)} current={stepIndex} />
+      {/* The action bar is docked at the bottom of the window (the wizard fills the height; sticky on a tall step). */}
+      <div className="wizard">
+        <div className="wizard-body">
+          {step === 'customer' && customer}
+          {step === 'request' && request}
+          {step === 'preview' && preview}
+          {banner && (
+            <Banner tone="bad" title={banner.title}>
+              {banner.message && <div>{banner.message}</div>}
+              {banner.fieldErrors.length > 0 && <ul className="mt-1 mb-0 pl-[18px]">{banner.fieldErrors.map((m, i) => <li key={i}>{m}</li>)}</ul>}
+            </Banner>
+          )}
+        </div>
+        <div className="step-nav">
+          {stepIndex > 0 && <Button variant="secondary" onClick={goBack} disabled={busy}>Back</Button>}
+          <span className="grow" />
+          <Button variant="ghost" disabled={busy || !product} onClick={saveDraft}>Save draft</Button>
+          {step === 'preview'
+            ? <Button variant="accent" disabled={busy || !product} onClick={openConsent}>Submit application</Button>
+            : <Button disabled={!product} onClick={goNext}>Next</Button>}
+        </div>
       </div>
-      <ConfirmDialog open={!!confirming} title="Submit application for automated decision?" confirmLabel="Submit" busy={busy} onConfirm={submit} onCancel={() => setConfirming(null)}>
-        <p>{applicant?.fullName}: {confirming?.amount != null ? php(confirming.amount) : '-'} over {confirming?.tenor ?? '-'} months.</p>
-        <p className="muted">The credit decision runs immediately (simulated bureau). The application can no longer be edited after submission.</p>
+      {conflict && (
+        <ConfirmDialog open title="Application already open" description={conflict.message}
+          confirmLabel={`Open ${conflict.ref}`} cancelLabel="Choose another customer"
+          summary={[['Customer', conflict.name], ['Open application', conflict.ref]]}
+          onConfirm={() => router.push(`/cases/${conflict.id}`)}
+          onCancel={() => { setConflict(null); if (!draft) { form.setValue('applicantId', ''); setStep('customer'); } }}>
+          <p className="muted m-0">A customer can have one open application per product. Open it to continue there, or choose another customer.</p>
+        </ConfirmDialog>
+      )}
+      <ConfirmDialog open={consentOpen} title="Record consent and submit?" confirmLabel="Submit application" busy={busy} onConfirm={submit} onCancel={() => { setConsentOpen(false); setConsentError(null); }}
+        summary={[['Applicant', applicant?.fullName ?? '-'], ['Amount', amountCentavos !== null ? php(amountCentavos) : '-'], ['Tenor', tenorN !== null ? `${tenorN} months` : '-'], ['Outcome', 'Automated credit decision']]}>
+        {consentList}
       </ConfirmDialog>
     </>
   );

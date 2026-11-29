@@ -10,7 +10,7 @@ export const SelectTrigger = React.forwardRef<React.ElementRef<typeof SelectPrim
   ({ className, children, ...props }, ref) => (
     <SelectPrimitive.Trigger
       ref={ref}
-      className={cn('flex w-full items-center justify-between gap-2 rounded-sm border border-input bg-background px-2.5 py-2 text-left text-[13.5px] text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:bg-hover disabled:text-muted-foreground data-[placeholder]:text-subtle aria-[invalid=true]:border-destructive', className)}
+      className={cn('flex min-h-10 w-full items-center justify-between gap-2 rounded-sm border border-input bg-background px-3 py-2 text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:bg-hover disabled:text-muted-foreground data-[placeholder]:text-subtle aria-[invalid=true]:border-destructive', className)}
       {...props}
     >
       <span className="truncate">{children}</span>
@@ -40,7 +40,7 @@ export const SelectItem = React.forwardRef<React.ElementRef<typeof SelectPrimiti
   ({ className, children, ...props }, ref) => (
     <SelectPrimitive.Item
       ref={ref}
-      className={cn('relative flex cursor-pointer select-none items-center rounded-[6px] py-1.5 pl-7 pr-2 text-[13.5px] outline-none data-[highlighted]:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50', className)}
+      className={cn('relative flex cursor-pointer select-none items-center rounded-[6px] py-2 pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50', className)}
       {...props}
     >
       <span className="absolute left-2 flex size-4 items-center justify-center">
