@@ -43,7 +43,6 @@ function Exceptions() {
             ['Bookings sent to core', all ? every.filter((a) => a.booking && a.booking.attempts > 0).length : '-'],
             ['Accounts confirmed by core', all ? every.filter((a) => a.booking?.coreReference).length : '-'],
             ['Open exceptions', all ? open.length : '-'],
-            ['Duplicates detected', 0],
           ]} />
         </Card>
       </div>

@@ -1,14 +1,17 @@
 /**
- * Words for the confirm dialogs and outcome toasts on the case screen (spec staff-screen-feedback). Pure, so every
- * summary and toast is unit tested in action-text.spec.ts. Plain words only: no raw codes.
+ * Words for the confirm dialogs and result modals on the case screen (spec staff-screen-feedback). Pure, so every
+ * summary is unit tested in action-text.spec.ts. Plain words only: no raw codes.
  */
 import type { CaseAction } from './can';
 import { php, rateOf, STATUS_META } from './format';
-import type { CaseDetail, Status } from './types';
+import type { BookingResult, CaseDetail } from './types';
 
 export type Row = [string, string];
 export interface Confirm { title: string; confirmLabel: string; rows: Row[]; consequence: string; danger?: boolean }
-export interface Outcome { title: string; description?: string }
+/** What the result modal shows after a confirmed action: outcome, one line on what happens next, and summary rows. */
+export interface Outcome { title: string; description?: string; rows: Row[] }
+/** What the API returned: the updated case, or the booking confirm result. */
+export interface ActionResult { next?: CaseDetail; booking?: BookingResult }
 
 /** Terms a dialog may need beyond the case itself (a recommendation or note the user is about to send). */
 export interface Pending { recommend?: { action: 'APPROVE' | 'COUNTER_OFFER' | 'DECLINE'; amountCentavos: number | null; tenorMonths: number | null }; note?: string; documents?: string[] }
@@ -67,24 +70,42 @@ export function confirmSummary(action: CaseAction, d: CaseDetail, p: Pending = {
   }
 }
 
-/** The success toast after `action`. `status` is the case status the API returned. */
-export function outcomeToast(action: CaseAction, d: CaseDetail, result: { status?: Status; coreReference?: string; replayed?: boolean } = {}): Outcome {
-  const name = d.application.applicant.fullName;
-  switch (action) {
-    case 'approve': return { title: 'Loan approved', description: `${php(d.recommendations.find((r) => r.active)?.amountCentavos)} for ${name}` };
-    case 'decline': return { title: 'Application declined', description: name };
-    case 'return': return { title: 'Returned to the loan officer', description: name };
-    case 'recommend': return { title: 'Recommendation sent', description: 'An approver decides next.' };
-    case 'requestInfo': return { title: 'Document request sent', description: name };
-    case 'recordAcceptance': return { title: 'Acceptance recorded', description: 'The case is ready for booking.' };
-    case 'prepareBooking': return { title: 'Booking prepared', description: 'A supervisor must confirm it.' };
-    case 'confirmBooking':
-    case 'retryBooking':
-      return result.replayed
-        ? { title: 'Already booked', description: 'The server returned the loan it already created. Nothing new was made.' }
-        : { title: 'Loan booked and disbursed', description: result.coreReference ? `Core reference ${result.coreReference}` : name };
-    case 'retryDecision': return { title: 'Decision run again', description: result.status ? `Now: ${STATUS_META[result.status].label}` : undefined };
-    case 'simulateUpload': return { title: 'Borrower documents received', description: 'The case is back in review.' };
-    default: return { title: 'Done' };
-  }
+const OUTCOME: Partial<Record<CaseAction, Omit<Outcome, 'rows'>>> = {
+  approve: { title: 'Loan approved', description: 'The amount and tenor are frozen. The borrower accepts the offer next.' },
+  decline: { title: 'Application declined', description: 'The case is closed.' },
+  return: { title: 'Returned to the loan officer', description: 'The loan officer reviews it and recommends again.' },
+  recommend: { title: 'Recommendation sent', description: 'An approver with enough authority decides next.' },
+  requestInfo: { title: 'Document request sent', description: 'The case waits for the borrower and its SLA timer pauses.' },
+  recordAcceptance: { title: 'Acceptance recorded', description: 'The case is ready for booking.' },
+  prepareBooking: { title: 'Booking prepared', description: 'A loan operations supervisor who did not prepare it must confirm it.' },
+  confirmBooking: { title: 'Loan booked and disbursed', description: 'The loan account, repayment schedule and disbursement were created.' },
+  retryBooking: { title: 'Loan booked and disbursed', description: 'The loan account, repayment schedule and disbursement were created.' },
+  retryDecision: { title: 'Decision run again', description: 'The decision used the latest screening and bureau results.' },
+  simulateUpload: { title: 'Borrower documents received', description: 'The case is back in review.' },
+};
+
+/** Booking rows: what core banking and the disbursement service created. */
+function bookingRows(b: BookingResult): Row[] {
+  const n = b.loanAccount.scheduleRows;
+  return [
+    ['Loan account', b.loanAccount.coreReference],
+    ['Disbursement', b.disbursement?.externalReference ?? 'Pending'],
+    ['Amount released', b.disbursement ? php(b.disbursement.amountCentavos) : '-'],
+    ['Schedule', `${n} installment${n === 1 ? '' : 's'}`],
+  ];
+}
+
+/**
+ * The result modal after `action` succeeds (spec staff-screen-feedback "Result modal after a confirmed case action").
+ * Rows start with the applicant, the application and the new stage as a human label; approve adds the frozen amount
+ * and tenor; booking adds the loan account, disbursement, amount released and schedule. A replayed booking says so.
+ */
+export function outcomeSummary(action: CaseAction, d: CaseDetail, result: ActionResult = {}): Outcome {
+  const status = result.booking?.status ?? result.next?.application.status;
+  const rows: Row[] = [...who(d), ['Now', status ? STATUS_META[status].label : '-']];
+  const app = result.next?.application;
+  if (action === 'approve' && app) rows.push(['Amount', php(app.approvedAmountCentavos)], ['Tenor', months(app.approvedTenorMonths)]);
+  if (result.booking) rows.push(...bookingRows(result.booking));
+  if (result.booking?.replayed) return { title: 'Already booked', description: 'The server returned the loan it already created. Nothing new was created.', rows };
+  return { ...(OUTCOME[action] ?? { title: 'Done' }), rows };
 }

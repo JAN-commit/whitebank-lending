@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './api';
-import { confirmSummary, outcomeToast } from './action-text';
+import { confirmSummary, outcomeSummary } from './action-text';
 import { describeError } from './errors';
 import { STATUS_META } from './format';
-import type { CaseDetail, Status } from './types';
+import type { BookingResult, CaseDetail, Status } from './types';
 
-/** Spec staff-screen-feedback (revamp-ui): what the confirm dialogs and toasts say. Plain words, no raw codes. */
+/** Spec staff-screen-feedback (revamp-ui, confirm-over-panel): what the confirm dialogs and result modals say. Plain words, no raw codes. */
 const pesos = (n: number) => n * 100;
 const detail = (status: Status = 'RECOMMENDED') => ({
   application: {
@@ -47,14 +47,42 @@ describe('confirmSummary', () => {
   });
 });
 
-describe('outcomeToast', () => {
-  it('Scenario "Booking succeeds": the toast says booked and disbursed, with the core reference', () => {
-    expect(outcomeToast('confirmBooking', detail('BOOKING_PENDING_CHECK'), { coreReference: 'CORE-000123', replayed: false }))
-      .toEqual({ title: 'Loan booked and disbursed', description: 'Core reference CORE-000123' });
+const booked = (replayed = false): BookingResult => ({
+  applicationRef: 'APP-1042', status: 'DISBURSED', replayed,
+  loanAccount: { id: 'l1', coreReference: 'LN-SIM-1042', principalCentavos: pesos(300_000), totalInterestCentavos: pesos(108_000), tenorMonths: 24, scheduleRows: 24 },
+  disbursement: { externalReference: 'DSB-SIM-1042', amountCentavos: pesos(300_000) },
+});
+const withStatus = (status: Status) => detail(status);
+
+describe('outcomeSummary', () => {
+  it('Scenarios "Disbursement shows the result" and "Booking succeeds": booked and disbursed, references, amount released, schedule', () => {
+    const o = outcomeSummary('confirmBooking', detail('BOOKING_PENDING_CHECK'), { booking: booked() });
+    expect(o.title).toBe('Loan booked and disbursed');
+    expect(rows(o.rows)).toEqual({
+      Applicant: 'Maria Dela Cruz', Application: 'APP-1042', Now: STATUS_META.DISBURSED.label,
+      'Loan account': 'LN-SIM-1042', Disbursement: 'DSB-SIM-1042', 'Amount released': '₱300,000.00', Schedule: '24 installments',
+    });
   });
 
-  it('a replayed confirm says nothing new was made', () => {
-    expect(outcomeToast('retryBooking', detail('BOOKING_FAILED'), { replayed: true }).title).toBe('Already booked');
+  it('Scenario "Replayed booking says nothing new was created"', () => {
+    const o = outcomeSummary('retryBooking', detail('BOOKING_FAILED'), { booking: booked(true) });
+    expect(o.title).toBe('Already booked');
+    expect(o.description).toMatch(/Nothing new was created/);
+    expect(rows(o.rows)['Loan account']).toBe('LN-SIM-1042');
+  });
+
+  it('Scenario "Approve shows the result": the frozen amount in PHP, the tenor and the new stage', () => {
+    const o = outcomeSummary('approve', detail(), { next: withStatus('APPROVED') });
+    expect(o.title).toBe('Loan approved');
+    expect(rows(o.rows)).toMatchObject({ Applicant: 'Maria Dela Cruz', Application: 'APP-1042', Now: STATUS_META.APPROVED.label, Amount: '₱300,000.00', Tenor: '24 months' });
+  });
+
+  it('every action result names the new stage as a human label, never a raw code', () => {
+    for (const a of ['approve', 'decline', 'return', 'recommend', 'requestInfo', 'recordAcceptance', 'prepareBooking', 'retryDecision', 'simulateUpload'] as const) {
+      const o = outcomeSummary(a, detail(), { next: withStatus('PENDING_MANUAL_REVIEW') });
+      expect(rows(o.rows).Now).toBe('Pending manual review');
+      noCode([o.title, o.description ?? '', ...o.rows.flat()].join(' '));
+    }
   });
 
   it('Scenario "Booking fails while core banking is down": the error toast title is "Booking failed", no BOOKING_FAILED', () => {

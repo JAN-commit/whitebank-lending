@@ -1,12 +1,11 @@
 'use client';
 import * as React from 'react';
-import { createPortal } from 'react-dom';
 import { BadgeBase } from './components/ui/badge';
 import { Button as ButtonBase } from './components/ui/button';
 import { CardContent, CardHeader, CardRoot, CardTitle } from './components/ui/card';
 import { Checkbox as CheckboxBase } from './components/ui/checkbox';
 import { AlertDialog, AlertDialogBody, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './components/ui/alert-dialog';
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './components/ui/dialog';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './components/ui/dialog';
 import { SkeletonBase } from './components/ui/skeleton';
 import { ToasterBase, toast as toastBase } from './components/ui/sonner';
 import { Input as InputBase, Textarea as TextareaBase } from './components/ui/input';
@@ -98,7 +97,8 @@ export function Card({ title, tag, actions, children, className, flush }: { titl
  */
 export function Field({ label, hint, error, required, children }: { label: string; hint?: React.ReactNode; error?: string; required?: boolean; children: React.ReactNode }) {
   return (
-    <label className="mb-4 grid gap-1.5">
+    // content-start: in a row of fields, a taller neighbour (a two-line error) must not stretch this one and move its box.
+    <label className="mb-4 grid content-start gap-1.5">
       <span className="text-[13px] font-semibold text-foreground">
         {label}
         {required && <><span className="text-destructive" aria-hidden="true"> *</span><span className="sr-only"> (required)</span></>}
@@ -236,47 +236,22 @@ export function Stat({ items }: { items: [string, React.ReactNode][] }) {
 }
 
 /**
- * A panel dialog (below) tells the confirm steps inside it where to draw themselves, and which cancel Escape should
- * run, so a confirmation replaces the panel's form instead of opening a second dialog on top (Andrei's review).
- */
-/** `setCancel` (not a shared ref) so a confirm step never mutates a value it got from context (react-hooks lint). */
-interface PanelHost { target: HTMLElement | null; setCancel: (fn: (() => void) | null) => void }
-const PanelContext = React.createContext<PanelHost | null>(null);
-
-/**
  * Confirm step before every irreversible action (spec staff-screen-feedback "Confirm dialog with a summary"). `summary`
  * rows name the applicant, the amount and the outcome. Nothing is sent until Confirm; Cancel, Escape and closing send
- * nothing. On a page it is an AlertDialog; inside a `PanelDialog` it takes the panel's place as a step, so dialogs never
- * stack. Either way focus moves into it and returns to the button that opened it.
+ * nothing. It is always its own modal: inside a `PanelDialog` it opens on top of the panel, which stays open behind it
+ * (spec staff-screen-feedback "Confirmation opens over the action panel"). Focus moves into it and returns to the button
+ * that opened it.
  */
 export function ConfirmDialog({ open, title, children, summary, confirmLabel, cancelLabel = 'Cancel', description = 'Check the details below. Nothing is sent until you confirm.', danger, busy, onConfirm, onCancel }: {
   open: boolean; title: string; children?: React.ReactNode; summary?: [string, React.ReactNode][]; confirmLabel: string; cancelLabel?: string; description?: string; danger?: boolean; busy?: boolean; onConfirm: () => void; onCancel: () => void;
 }) {
-  const panel = React.useContext(PanelContext);
   // Dialogs open from code (after form validation), not from a Radix trigger, so remember what had focus and give it
   // back on close (spec staff-screen-feedback "Dialog focus"). Without this, focus falls to the page body.
   const opener = React.useRef<HTMLElement | null>(null);
-  const confirmBtn = React.useRef<HTMLButtonElement | null>(null);
   // Layout effect: runs before Radix moves focus into the dialog (its focus scope uses a passive effect).
   React.useLayoutEffect(() => {
     if (open && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) opener.current = document.activeElement;
   }, [open]);
-  // In a panel: Escape steps back to the form instead of closing the panel; focus moves in, then back on close.
-  // The latest `busy` and `onCancel` sit in a ref, so a parent re-render (callers pass an inline `onCancel`) never re-runs
-  // the effect below and never pulls focus back to Confirm while the user is on Cancel.
-  const latest = React.useRef({ busy, onCancel });
-  React.useEffect(() => { latest.current = { busy, onCancel }; });
-  React.useEffect(() => {
-    if (!panel) return;
-    if (open) {
-      panel.setCancel(() => { if (!latest.current.busy) latest.current.onCancel(); });
-      confirmBtn.current?.focus();
-      return () => panel.setCancel(null);
-    }
-    if (opener.current?.isConnected) opener.current.focus();
-    opener.current = null;
-  }, [panel, open]);
-  const titleId = React.useId();
   const body = (
     <>
       {summary && summary.length > 0 && (
@@ -286,23 +261,8 @@ export function ConfirmDialog({ open, title, children, summary, confirmLabel, ca
     </>
   );
   const confirm = (
-    <Button ref={confirmBtn} variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy} aria-busy={busy || undefined}>{busy ? 'Working...' : confirmLabel}</Button>
+    <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy} aria-busy={busy || undefined}>{busy ? 'Working...' : confirmLabel}</Button>
   );
-  if (panel) {
-    if (!open || !panel.target) return null;
-    return createPortal(
-      <section className="confirm-step" role="group" aria-labelledby={titleId}>
-        <h3 id={titleId}>{title}</h3>
-        <p className="confirm-step-d">{description}</p>
-        {body}
-        <div className="confirm-step-actions">
-          <Button variant="secondary" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
-          {confirm}
-        </div>
-      </section>,
-      panel.target,
-    );
-  }
   return (
     <AlertDialog open={open} onOpenChange={(o) => { if (!o && !busy) onCancel(); }}>
       <AlertDialogContent onCloseAutoFocus={(e) => { if (opener.current?.isConnected) { e.preventDefault(); opener.current.focus(); } }}>
@@ -335,26 +295,64 @@ export function ViewDialog({ open, title, children, onClose }: { open: boolean; 
 
 /**
  * A larger dialog that holds a whole form (case actions opened from the page header). Closes on Escape, the close
- * button or a click outside. A `ConfirmDialog` inside it shows as a step in this same dialog (the form is hidden until
- * the step is confirmed or cancelled), and while that step shows, Escape and a click outside go back to the form.
+ * button or a click outside. A `ConfirmDialog` inside it opens as its own modal on top; while it is open, Escape and
+ * clicks reach only the confirmation, so the panel and what was typed stay as they were.
  */
 export function PanelDialog({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
-  const [target, setTarget] = React.useState<HTMLDivElement | null>(null);
-  const cancel = React.useRef<(() => void) | null>(null);
-  const host = React.useMemo<PanelHost>(() => ({ target, setCancel: (fn) => { cancel.current = fn; } }), [target]);
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent aria-describedby={undefined} className="panel-dialog w-[min(640px,calc(100vw-32px))]"
-        onEscapeKeyDown={(e) => { if (cancel.current) { e.preventDefault(); cancel.current(); } }}
-        onInteractOutside={(e) => { if (cancel.current) e.preventDefault(); }}>
+      <DialogContent aria-describedby={undefined} className="panel-dialog w-[min(640px,calc(100vw-32px))]">
         <DialogHeader className="flex items-center justify-between gap-3 border-b border-border-soft pb-3">
           <DialogTitle>{title}</DialogTitle>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">Close</Button>
         </DialogHeader>
         <DialogBody className="panel-body py-4">
-          <div ref={setTarget} className="panel-confirm" />
-          <PanelContext.Provider value={host}>{children}</PanelContext.Provider>
+          {children}
         </DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** What a result modal shows (`outcomeSummary` in action-text builds it for case actions). */
+export interface ResultOutcome { title: string; description?: string; rows: [string, string][] }
+
+// One host per app (D4): the action component that calls `showResult` often unmounts as the case moves on, so the
+// modal's state lives here, like the toaster's.
+let resultListener: ((o: ResultOutcome) => void) | null = null;
+
+/** Opens the result modal after a confirmed case action succeeds. Replaces the success toast. */
+export function showResult(outcome: ResultOutcome) {
+  resultListener?.(outcome);
+}
+
+/**
+ * Result modal host; the back office layout renders it once next to `Toaster` (spec staff-screen-feedback "Result
+ * modal after a confirmed case action"). Done, Escape or a click outside close it and send nothing. No button opened
+ * it and the action's button is usually gone, so on close focus goes to the page heading (spec "Focus after a dialog
+ * with no opener").
+ */
+export function ResultHost() {
+  const [outcome, setOutcome] = React.useState<ResultOutcome | null>(null);
+  React.useEffect(() => {
+    resultListener = setOutcome;
+    return () => { if (resultListener === setOutcome) resultListener = null; };
+  }, []);
+  const close = () => setOutcome(null);
+  return (
+    <Dialog open={!!outcome} onOpenChange={(o) => { if (!o) close(); }}>
+      <DialogContent
+        onCloseAutoFocus={(e) => { const h = document.querySelector<HTMLElement>('main h1'); if (h) { e.preventDefault(); h.focus(); } }}
+        className="result-dialog">
+        <DialogHeader>
+          <div className="result-head">
+            <span className="result-icon" aria-hidden="true"><Icon.check /></span>
+            <DialogTitle>{outcome?.title}</DialogTitle>
+          </div>
+          {outcome?.description && <DialogDescription className="muted mt-1.5 mb-0 text-sm">{outcome.description}</DialogDescription>}
+        </DialogHeader>
+        <DialogBody>{outcome && outcome.rows.length > 0 && <Kv tight items={outcome.rows} />}</DialogBody>
+        <DialogFooter><Button onClick={close}>Done</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

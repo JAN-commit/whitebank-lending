@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { api } from '@whitebank/ui/api';
 import { centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
-import type { CaseDetail, Quote, User } from '@whitebank/ui/types';
+import type { BookingResult, CaseDetail, Quote, User } from '@whitebank/ui/types';
 import { ApplicationForm } from '../ApplicationForm';
 import { can, noteFor, type CaseAction } from '@whitebank/ui/can';
-import { confirmSummary, outcomeToast } from '@whitebank/ui/action-text';
+import { confirmSummary, outcomeSummary } from '@whitebank/ui/action-text';
 import { Controller, useServerErrors, useWatch, useZodForm } from '@whitebank/ui/form';
 import { infoRequestSchema, type InfoRequestValues } from '@whitebank/ui/schemas/case';
 import { approvalSchema, type ApprovalValues, isOverride, recommendationSchema, type RecommendationValues } from '@whitebank/ui/schemas/decision';
-import { Badge, Banner, Button, Card, Checkbox, ConfirmDialog, ErrorBanner, Field, Input, Kv, MoneyInput, Note, PanelDialog, ProblemBanner, Select, Textarea, toast } from '@whitebank/ui/ui';
+import { Badge, Banner, Button, Card, Checkbox, ConfirmDialog, ErrorBanner, Field, Input, Kv, MoneyInput, Note, PanelDialog, ProblemBanner, Select, showResult, Textarea, toast } from '@whitebank/ui/ui';
 
 type Props = { detail: CaseDetail; reload: (d?: CaseDetail) => void };
 
@@ -83,7 +83,6 @@ export function CaseActions({ detail, reload }: Props) {
       {show('prepareBooking') && <SimpleAction compact detail={detail} reload={reload} action="prepareBooking" title="" path="booking/prepare" button="Prepare booking"
         text={`Pre-booking check: approved terms ${php(app.approvedAmountCentavos)}, ${app.approvedTenorMonths} months, ${rateOf(app)}; borrower has signed. A loan operations supervisor who did not prepare it must confirm before the loan is booked.`} />}
       {checkerAction && <ConfirmBooking compact detail={detail} reload={reload} action={checkerAction} />}
-      {show('duplicateCheck') && <Launch variant="secondary" label="Duplicate check" title="Duplicate protection check"><DuplicateCheck detail={detail} /></Launch>}
     </>
   );
 }
@@ -120,10 +119,9 @@ function SimpleAction({ detail, reload, action, title, path, button, text, compa
     setError(null);
     try {
       const next = await api<CaseDetail>(`/applications/${detail.application.id}/${path}`, { method: 'POST' });
-      const t = outcomeToast(action, detail, { status: next.application.status });
-      toast.success(t.title, t.description);
       reload(next);
       setOpen(false);
+      showResult(outcomeSummary(action, detail, { next }));
     } catch (e) { setError(e); toast.error(e); }
     setBusy(false);
   };
@@ -169,9 +167,8 @@ function InfoRequestForm({ detail, reload }: Props) {
     clear();
     try {
       const next = await api<CaseDetail>(`/applications/${detail.application.id}/info-request`, { method: 'POST', body: pending });
-      const t = outcomeToast('requestInfo', detail);
-      toast.success(t.title, t.description);
       reload(next);
+      showResult(outcomeSummary('requestInfo', detail, { next }));
     } catch (e) { fail(e); toast.error(e); } finally { setBusy(false); setPending(null); }
   };
   return (
@@ -248,9 +245,8 @@ function RecommendForm({ detail, reload }: Props) {
           ...(pendingOverride && pending.overrideReasonCode ? { overrideReasonCode: pending.overrideReasonCode } : {}), ...(pending.note.trim() ? { note: pending.note.trim() } : {}),
         },
       });
-      const t = outcomeToast('recommend', detail);
-      toast.success(t.title, t.description);
       reload(next);
+      showResult(outcomeSummary('recommend', detail, { next }));
     } catch (e) { fail(e); toast.error(e); } finally { setBusy(false); setPending(null); }
   };
 
@@ -328,9 +324,8 @@ function ApprovalForm({ detail, reload, user, allowed }: Props & { user: User; a
     clear();
     try {
       const next = await api<CaseDetail>(`/applications/${detail.application.id}/approval`, { method: 'POST', body: { action: pending.decision, ...(pending.note.trim() ? { note: pending.note.trim() } : {}) } });
-      const t = outcomeToast(DECISION_ACTION[pending.decision], detail);
-      toast.success(t.title, t.description);
       reload(next);
+      showResult(outcomeSummary(DECISION_ACTION[pending.decision], detail, { next }));
     } catch (e) { fail(e); toast.error(e); } finally { setBusy(false); setPending(null); }
   };
 
@@ -404,19 +399,18 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [result, setResult] = useState<{ replayed: boolean; loanAccount: { coreReference: string } } | null>(null);
+  const [result, setResult] = useState<BookingResult | null>(null);
   const failed = action === 'retryBooking';
 
   const send = async () => {
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ replayed: boolean; loanAccount: { coreReference: string } }>(`/applications/${detail.application.id}/booking/confirm`, { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey } });
+      const r = await api<BookingResult>(`/applications/${detail.application.id}/booking/confirm`, { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey } });
       setResult(r);
-      const t = outcomeToast(action, detail, { replayed: r.replayed, coreReference: r.loanAccount.coreReference });
-      toast.success(t.title, t.description);
       reload();
       setOpen(false);
+      showResult(outcomeSummary(action, detail, { booking: r }));
     } catch (e) {
       setError(e);
       toast.error(e);
@@ -460,29 +454,6 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
   );
 }
 
-/** After disbursement: re-send the last confirm with the same key to show duplicate protection on camera. */
-export function DuplicateCheck({ detail }: { detail: CaseDetail }) {
-  const [msg, setMsg] = useState<string | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const { user } = useSession();
-  if (!user || !can(user, 'duplicateCheck', detail).show) return null;
-  const tryAgain = async () => {
-    setError(null);
-    setMsg(null);
-    try {
-      await api(`/applications/${detail.application.id}/booking/confirm`, { method: 'POST', headers: { 'Idempotency-Key': newIdempotencyKey() } });
-    } catch (e) { setError(e); }
-  };
-  return (
-    <Card title="Duplicate protection check" tag="Loan operations">
-      <p className="mt-0">Send another booking request for this already-disbursed loan. The server must refuse it; no second account or payout is created.</p>
-      <ErrorBanner error={error} />
-      {msg && <p>{msg}</p>}
-      <div className="acts mt-2.5"><Button variant="secondary" onClick={tryAgain}>Send a second booking request</Button></div>
-    </Card>
-  );
-}
-
 /** LND-CMP-002: show the disclosure (from core) before the borrower's acceptance and signature are recorded. */
 function AcceptanceAction({ detail, reload }: Props) {
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -495,10 +466,9 @@ function AcceptanceAction({ detail, reload }: Props) {
     setError(null);
     try {
       const next = await api<CaseDetail>(`/applications/${detail.application.id}/acceptance`, { method: 'POST' });
-      const t = outcomeToast('recordAcceptance', detail);
-      toast.success(t.title, t.description);
       reload(next);
       setOpen(false);
+      showResult(outcomeSummary('recordAcceptance', detail, { next }));
     } catch (e) { setError(e); toast.error(e); }
     setBusy(false);
   };

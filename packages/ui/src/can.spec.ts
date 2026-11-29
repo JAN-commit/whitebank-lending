@@ -22,7 +22,7 @@ const kase = (status: Status, over: Partial<PermissionCase> = {}): PermissionCas
 const recommended = (amount: number, action = 'APPROVE', officerId = paolo.id) =>
   kase('RECOMMENDED', { recommendations: [{ officerId, action, amountCentavos: action === 'DECLINE' ? null : amount, active: true }] });
 
-const ALL: CaseAction[] = ['editDraft', 'retryDecision', 'requestInfo', 'recommend', 'simulateUpload', 'recordAcceptance', 'approve', 'decline', 'return', 'prepareBooking', 'confirmBooking', 'retryBooking', 'duplicateCheck'];
+const ALL: CaseAction[] = ['editDraft', 'retryDecision', 'requestInfo', 'recommend', 'simulateUpload', 'recordAcceptance', 'approve', 'decline', 'return', 'prepareBooking', 'confirmBooking', 'retryBooking'];
 const shown = (u: PermissionUser, c: PermissionCase) => ALL.filter((a) => can(u, a, c).show);
 
 describe('can() - spec permission-aware-actions', () => {

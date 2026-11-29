@@ -11,7 +11,7 @@ import type { Role, Status } from './types';
 export type CaseAction =
   | 'editDraft' | 'retryDecision' | 'requestInfo' | 'recommend' | 'simulateUpload' | 'recordAcceptance'
   | 'approve' | 'decline' | 'return'
-  | 'prepareBooking' | 'confirmBooking' | 'retryBooking' | 'duplicateCheck';
+  | 'prepareBooking' | 'confirmBooking' | 'retryBooking';
 
 /** Why an action is hidden. Only `maker`, `limit` and `supervisor` carry a note for the user. */
 export type HideReason = 'role' | 'status' | 'maker' | 'limit' | 'supervisor' | 'recommendation';
@@ -56,7 +56,6 @@ const RULES: Record<CaseAction, { roles: Role[]; statuses: Status[] }> = {
   prepareBooking: { roles: LOAN_OPS, statuses: ['READY_FOR_BOOKING'] },
   confirmBooking: { roles: LOAN_OPS, statuses: ['BOOKING_PENDING_CHECK'] },
   retryBooking: { roles: LOAN_OPS, statuses: ['BOOKING_FAILED', 'BOOKED'] },
-  duplicateCheck: { roles: [BOOKING_CHECKER_ROLE], statuses: ['DISBURSED'] },
 };
 
 const APPROVAL: CaseAction[] = ['approve', 'decline', 'return'];

@@ -1,7 +1,8 @@
 'use client';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { BankScene } from './bank-scene';
 import { useZodForm } from './form';
 import { Mark } from './icons';
 import { signInSchema, type SignInValues } from './schemas/sign-in';
@@ -10,14 +11,14 @@ import { reasonMessage, signInMessage } from './sign-in';
 import type { Role } from './types';
 import { Button, Field, Input, ThemeToggle } from './ui';
 
-export const ROLE_ORDER: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'];
-
 /**
  * Staff sign-in shared by the back office and admin console (spec staff-sign-in). Email and password checked with Zod
  * before sending; one generic message for bad credentials; rate-limit and session-timeout messages; redirect by role.
- * No demo user shortcut: staff type their email and password. No auth logic lives here: the API checks everything.
+ * No demo user shortcut (spec staff-sign-in "No demo user shortcut"): staff type their email and password. No auth
+ * logic lives here: the API checks everything.
+ * Layout: the form on the left and an illustrated bank front on the right (hidden under 900 px).
  */
-export function LoginScreen({ brand, landing, note }: { brand: string; landing: (role: Role) => string; note?: React.ReactNode }) {
+export function LoginScreen({ brand, landing }: { brand: string; landing: (role: Role) => string }) {
   const { login } = useSession();
   const router = useRouter();
   const form = useZodForm(signInSchema, { defaultValues: { email: '', password: '' } });
@@ -40,7 +41,6 @@ export function LoginScreen({ brand, landing, note }: { brand: string; landing: 
     }
   });
 
-
   return (
     <div className="auth-page">
       <header className="auth-top">
@@ -50,35 +50,35 @@ export function LoginScreen({ brand, landing, note }: { brand: string; landing: 
           <a href="/" className="auth-top-link" aria-label="Back to home"><span aria-hidden="true">←</span> <span className="lnk-t">Back to home</span></a>
         </div>
       </header>
-    <main className="auth">
-      <div className="w-full max-w-[400px]">
-        <div className="auth-card">
-          <p className="lbl mt-0 mb-1.5">{brand}</p>
-          <h1>Sign in</h1>
-          <p className="muted mt-0 mb-[18px] text-[13px]">Staff access. All people and data in this demo are synthetic.</p>
-          {note}
-          {reason && !failure && <div className="trig info mb-3.5" role="status"><div>{reason}</div></div>}
-          {failure && <div className="trig bad mb-3.5" role="alert"><div>{failure}</div></div>}
-          <form onSubmit={submit} noValidate>
-            <Field label="Email" error={errors.email?.message}>
-              <Input type="email" autoComplete="username" inputMode="email" autoFocus aria-invalid={!!errors.email || undefined} {...form.register('email')} />
-            </Field>
-            <Field label="Password" error={errors.password?.message}>
-              <span className="pw">
-                <Input type={showPw ? 'text' : 'password'} aria-label="Password" autoComplete="current-password" aria-invalid={!!errors.password || undefined} {...form.register('password')} />
-                <Button type="button" variant="ghost" size="sm" className="pw-t h-8 w-8 p-0" aria-pressed={showPw} aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw((x) => !x)}>
-                  {showPw ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
-                </Button>
-              </span>
-            </Field>
-            <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting || undefined} className="mt-1 w-full py-2.5">{isSubmitting ? 'Signing in...' : 'Sign in'}</Button>
-          </form>
-        </div>
-        <p className="auth-foot">WhiteBank Lending demo. Simulated services, synthetic data.</p>
-      </div>
-    </main>
+      <main className="auth-split">
+        <section className="auth-main">
+          <div className="auth-form">
+            <h1>Sign in to {brand}</h1>
+            <p className="muted mt-0 mb-7">Use your WhiteBank work email.</p>
+            {reason && !failure && <div className="trig info mb-3.5" role="status"><div>{reason}</div></div>}
+            {failure && <div className="trig bad mb-3.5" role="alert"><div>{failure}</div></div>}
+            <form onSubmit={submit} noValidate>
+              <Field label="Email" error={errors.email?.message}>
+                <Input type="email" autoComplete="username" inputMode="email" autoFocus placeholder="name@whitebank.test" aria-invalid={!!errors.email || undefined} {...form.register('email')} />
+              </Field>
+              <Field label="Password" error={errors.password?.message}>
+                <span className="pw">
+                  <Input type={showPw ? 'text' : 'password'} aria-label="Password" autoComplete="current-password" aria-invalid={!!errors.password || undefined} {...form.register('password')} />
+                  <Button type="button" variant="ghost" size="sm" className="pw-t h-8 w-8 p-0" aria-pressed={showPw} aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw((x) => !x)}>
+                    {showPw ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                  </Button>
+                </span>
+              </Field>
+              <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting || undefined} className="auth-submit mt-2 w-full">{isSubmitting ? 'Signing in...' : 'Sign in'}</Button>
+            </form>
+            <p className="auth-notice"><LockKeyhole aria-hidden="true" className="size-4" />WhiteBank will never ask for your password by email, text or phone call.</p>
+          </div>
+        </section>
+        <aside className="auth-side" aria-hidden="true">
+          <BankScene />
+          <p className="auth-side-cap">Personal loans, from application to disbursement.</p>
+        </aside>
+      </main>
     </div>
   );
 }
-
-/** Collapsible list of the seeded synthetic users (dev and the demo deployment only). Picking one fills the form. */

@@ -1,6 +1,6 @@
 'use client';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActionPanel, CaseActionNote, CaseActions, ChecklistPanel, DOCS } from '@/components/case/ActionPanel';
 import { BookingPanel } from '@/components/case/BookingPanel';
 import { DecisionPanel } from '@/components/case/DecisionPanel';
@@ -65,6 +65,17 @@ function CaseView() {
     io.observe(marker);
     return () => io.disconnect();
   }, [marker]);
+  // The compact header is shorter. A spacer of the difference keeps the page the same height, so on a short page the
+  // browser does not pull the scroll back, unstick the header and loop (Andrei's bug report, 29 Nov).
+  const head = useRef<HTMLDivElement>(null);
+  const spacer = useRef<HTMLDivElement>(null);
+  const fullHeight = useRef(0);
+  useLayoutEffect(() => {
+    const el = head.current;
+    if (!el || !spacer.current) return;
+    if (!stuck) fullHeight.current = el.offsetHeight;
+    spacer.current.style.height = stuck ? `${Math.max(0, fullHeight.current - el.offsetHeight)}px` : '0px';
+  }, [stuck, detail]);
 
   const parent = loanOps ? { label: 'Work queues', href: '/queues' } : { label: 'All applications', href: '/applications' };
   const crumbs = [parent, { label: detail?.application.ref ?? '...' }];
@@ -149,11 +160,11 @@ function CaseView() {
   return (
     <Shell crumbs={crumbs}>
       <div ref={setMarker} className="case-sentinel" aria-hidden="true" />
-      <div className={cx('ph case-ph', stuck && 'stuck')}>
+      <div ref={head} className={cx('ph case-ph', stuck && 'stuck')}>
         <div className="ttl">
           <div className="pic" aria-hidden="true"><Icon.doc /></div>
           <div className="min-w-0">
-            <h1>{a.fullName}</h1>
+            <h1 tabIndex={-1}>{a.fullName}</h1>
             <div className="case-status">
               <StagePill status={app.status} /><SlaCell sla={app.sla} />
               <span className="muted">{STATUS_META[app.status].label}</span>
@@ -171,6 +182,7 @@ function CaseView() {
         {/* The next action sits here, level with the customer's name; forms open in a dialog (no side column). */}
         {!isDraftEdit && <div className="ph-actions"><CaseActions detail={detail} reload={load} /></div>}
       </div>
+      <div ref={spacer} aria-hidden="true" />
 
       <StageTracker status={app.status} />
 
