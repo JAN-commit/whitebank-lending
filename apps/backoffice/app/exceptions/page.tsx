@@ -34,7 +34,7 @@ function Exceptions() {
         desc="Bookings or payouts that failed in core. Open a case to retry: retries reuse the same idempotency key, so they never create a second account or a second payout." />
       <section className="card" aria-label="Open exceptions">
         <ListToolbar view={view} stages={stageOptions(rows)} shown={shown.length} total={rows.length} />
-        <CaseList rows={shown} columns={COLUMNS} label="Open exceptions" noun="exceptions" view={view} loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
+        <CaseList rows={shown} columns={COLUMNS} label="Open exceptions" noun="exceptions" view={view} page={view.query.page} onPage={view.setPage} loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
           empty="No exceptions" emptyHint="Every booking reconciled with core." />
       </section>
       <div className="section-gap">

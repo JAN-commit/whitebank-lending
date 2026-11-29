@@ -85,6 +85,12 @@ export function incomeGapPermille(declaredCentavos: number, verifiedCentavos: nu
   return Math.floor((Math.abs(declaredCentavos - verifiedCentavos) * 1000) / declaredCentavos);
 }
 
+/** Rounds an amount down to a whole number of `stepCentavos` (the engine's suggested amount, PHP 1,000 steps). Exact in integers. */
+export function roundDownToStep(centavos: number, stepCentavos: number): number {
+  if (!Number.isInteger(stepCentavos) || stepCentavos <= 0) throw new Error('stepCentavos must be a positive integer');
+  return Math.floor(centavos / stepCentavos) * stepCentavos;
+}
+
 export const pesos = (p: number) => p * 100;
 
 export function formatPhp(centavos: number): string {

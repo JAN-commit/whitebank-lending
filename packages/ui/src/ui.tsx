@@ -10,6 +10,9 @@ import { SkeletonBase } from './components/ui/skeleton';
 import { ToasterBase, toast as toastBase } from './components/ui/sonner';
 import { Input as InputBase, Textarea as TextareaBase } from './components/ui/input';
 import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from './components/ui/popover';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from './components/ui/command';
+import { Check, ChevronDown } from 'lucide-react';
 import { TabsList, TabsRoot, TabsTrigger } from './components/ui/tabs';
 import { cn } from './lib/utils';
 import { Icon } from './icons';
@@ -153,6 +156,60 @@ export function Select({ value, onValueChange, options, placeholder = 'Choose', 
         {options.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
       </SelectContent>
     </SelectRoot>
+  );
+}
+
+/** One choice in a `Combobox`: value, what the list shows, and the item `filter` reads (searchable-customer-picker D3). */
+export type ComboboxOption<T> = [value: string, label: React.ReactNode, item: T];
+
+export interface ComboboxProps<T> {
+  value: string | undefined; onValueChange: (v: string) => void;
+  /** Shown in this order; filtering keeps it, so a sorted list stays sorted. */
+  options: ComboboxOption<T>[];
+  /** Our own match rule (D2): cmdk's fuzzy scorer is off, so it never reorders or matches loose letters. */
+  filter: (item: T, query: string) => boolean;
+  placeholder?: string; searchPlaceholder?: string;
+  /** What the list says when nothing matches; gets the trimmed search text. */
+  emptyText?: (query: string) => React.ReactNode;
+  disabled?: boolean; invalid?: boolean; id?: string; className?: string; 'aria-label'?: string;
+}
+
+/**
+ * Select with a search box (spec assisted-application-stepper "Search the customer list"). Looks like `Select`.
+ * Opening moves focus into the search box; arrows move, Enter picks, Escape closes and keeps the old choice
+ * (cmdk and Radix Popover). The search text resets on close. Disabled means the list cannot open.
+ */
+export function Combobox<T>({ value, onValueChange, options, filter, placeholder = 'Choose', searchPlaceholder = 'Search', emptyText, disabled, invalid, id, className, 'aria-label': ariaLabel }: ComboboxProps<T>) {
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState('');
+  const listId = React.useId();
+  const shown = options.filter(([, , item]) => filter(item, query));
+  const selected = options.find(([v]) => v === value);
+  const setOpenAndReset = (o: boolean) => { setOpen(o); if (!o) setQuery(''); };
+  return (
+    <Popover open={open} onOpenChange={setOpenAndReset}>
+      <PopoverTrigger asChild>
+        <button type="button" id={id} role="combobox" aria-expanded={open} aria-controls={listId} aria-haspopup="listbox" aria-label={ariaLabel} aria-invalid={invalid || undefined} disabled={disabled}
+          className={cn('flex min-h-10 w-full items-center justify-between gap-2 rounded-sm border border-input bg-background px-3 py-2 text-left text-sm text-foreground disabled:bg-hover disabled:text-muted-foreground aria-[invalid=true]:border-destructive', className)}>
+          <span className={cn('truncate', !selected && 'text-subtle')}>{selected ? selected[1] : placeholder}</span>
+          <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent id={listId} className="p-0">
+        <Command shouldFilter={false} label={ariaLabel}>
+          <CommandInput value={query} onValueChange={setQuery} placeholder={searchPlaceholder} aria-label={searchPlaceholder} maxLength={100} />
+          <CommandList>
+            <CommandEmpty>{emptyText ? emptyText(query.trim()) : 'No match'}</CommandEmpty>
+            {shown.map(([v, label]) => (
+              <CommandItem key={v} value={v} onSelect={() => { onValueChange(v); setOpenAndReset(false); }}>
+                <span className="absolute left-2 flex size-4 items-center justify-center">{v === value && <Check className="size-3.5" aria-hidden />}</span>
+                {label}
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
 
