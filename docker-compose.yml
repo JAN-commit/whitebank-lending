@@ -1,0 +1,18 @@
+# Local PostgreSQL for development. Host port 5433 avoids clashing with a local Postgres on 5432.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: whitebank
+      POSTGRES_PASSWORD: whitebank
+      POSTGRES_DB: whitebank
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whitebank"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:

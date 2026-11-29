@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "api", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@whitebank/api", "dev"], "port": 3001},
+    {"name": "backoffice", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@whitebank/backoffice", "dev"], "port": 3000},
+    {"name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@whitebank/web", "dev"], "port": 3003}
+  ]
+}

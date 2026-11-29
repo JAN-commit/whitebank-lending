@@ -1,0 +1,56 @@
+# CI: lint, test and build only the packages a diff touches (and the packages that depend on them).
+# Pull requests compare against the base branch with Turborepo's `--filter=...[<ref>]`.
+# Pushes to main run everything with --force so the result never comes from a cache.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Same image and credentials as docker-compose.yml; the API e2e tests use whitebank_test.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: whitebank
+          POSTGRES_PASSWORD: whitebank
+          POSTGRES_DB: whitebank_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U whitebank"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://whitebank:whitebank@localhost:5433/whitebank_test
+      DATABASE_URL: postgres://whitebank:whitebank@localhost:5433/whitebank_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Turborepo needs history to compare against the base branch
+
+      - uses: pnpm/action-setup@v4 # version comes from "packageManager" in package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Affected packages only (pull request)
+        if: github.event_name == 'pull_request'
+        run: pnpm turbo run lint test build --filter="...[origin/${{ github.base_ref }}]"
+
+      - name: Everything (push to main)
+        if: github.event_name == 'push'
+        run: pnpm turbo run lint test build --force

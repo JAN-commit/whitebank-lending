@@ -1,0 +1,48 @@
+# Render Blueprint: Postgres + API + back office on the free plan (README, "Deploy on Render").
+# Fallback host until the challenge dev environment is provided. Same Dockerfiles as docker-compose.prod.yml.
+#
+# Free plan limits (render.com/docs/free): web services sleep after 15 minutes idle and take about a minute to wake;
+# the free database expires 30 days after it is created.
+#
+# Public URLs: Render names each service <name>.onrender.com. If a name is already taken, Render adds a suffix; then
+# update NEXT_PUBLIC_API_URL (and redeploy the two staff apps) and WEB_ORIGINS in the dashboard.
+
+databases:
+  - name: wb-lending-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: whitebank
+    user: whitebank
+    ipAllowList: [] # private network only: no connections from the internet
+
+services:
+  - type: web
+    name: wb-lending-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: wb-lending-db
+          property: connectionString # internal URL; TLS is optional on the private network
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEB_ORIGINS
+        value: https://wb-lending-backoffice.onrender.com
+
+  - type: web
+    name: wb-lending-backoffice
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/backoffice/Dockerfile
+    dockerContext: .
+    envVars:
+      # Passed to the Docker build as a build argument and baked into the browser bundle.
+      - key: NEXT_PUBLIC_API_URL
+        value: https://wb-lending-api.onrender.com/api

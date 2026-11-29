@@ -1,0 +1,42 @@
+# Production-like stack: Postgres + API + back office, built from the Dockerfiles in apps/.
+# Used to smoke test the deploy images locally and as the reference for any host (dev environment, Railway, a VM).
+#   JWT_SECRET=<random> docker compose -f docker-compose.prod.yml up --build
+# Separate project name and volume, so it never touches the dev database from docker-compose.yml.
+name: whitebank-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: whitebank
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-whitebank}
+      POSTGRES_DB: whitebank
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whitebank"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      DATABASE_URL: postgres://whitebank:${POSTGRES_PASSWORD:-whitebank}@db:5432/whitebank
+      PORT: "3001"
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:3000}
+    ports: ["3001:3001"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  backoffice:
+    build:
+      context: .
+      dockerfile: apps/backoffice/Dockerfile
+      args: { NEXT_PUBLIC_API_URL: "${PUBLIC_API_URL:-http://localhost:3001/api}" }
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:
