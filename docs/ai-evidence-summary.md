@@ -1,6 +1,6 @@
 # AI-Assisted Development and Verification Evidence
 
-Summary of [ai-evidence-log.md](ai-evidence-log.md) (E1 to E10); each claim cites its entry.
+Summary of [ai-evidence-log.md](ai-evidence-log.md) (E1 to E11); each claim cites its entry.
 
 ![How I used and controlled the AI: my context, AI build steps, gates and my decisions](ai-workflow.svg)
 
@@ -10,7 +10,7 @@ Task: the MVP slice from application to booking: F1, F2 and the failure case. Co
 
 - Challenge mechanics, PRD, participant guide and prototype (E1).
 - `docs/build-plan.md`, ADR-001 to ADR-004 and the `AGENTS.md` non-negotiables: centavo money, API-side maker-checker, reproducible decisions, idempotent booking (E1).
-- 17 OpenSpec specs (279 Scenarios today), house review skills and a read-only proposal-verifier agent (E1, E2, E10).
+- 17 OpenSpec specs (286 Scenarios today), house review skills and a read-only proposal-verifier agent (E1, E2, E10, E11).
 
 ## ii to iv. Two worked examples
 
@@ -21,7 +21,7 @@ Task: the MVP slice from application to booking: F1, F2 and the failure case. Co
 | Correction | Branch and loan officers only; e2e test for 403 and for officer access (E5) | Column never selected (`select: false`); one e2e test over all three responses (E5) |
 | Later checks | PR #2 review: fix holds (E7) | PR #2 review: holds; 452 tests, no cache (E7) |
 
-Other corrections: the API now refuses to start in production with a public JWT secret (E5). The capture form duplicated rate and rounding; the AI moved it to `ui` first, then to `shared` so rounding lives in one place (E6). The proposal-verifier rejected a first draft; `/spec-review` caught overlong requirements (E9). The PDF and this summary lagged the code and were refreshed (E8, E10).
+Other corrections: the API now refuses to start in production with a public JWT secret (E5). The capture form duplicated rate and rounding; the AI moved it to `ui` first, then to `shared` so rounding lives in one place (E6). The proposal-verifier rejected a first draft (E9) and a gate that blocked the landing page (E11); `/spec-review` caught overlong requirements (E9). The PDF and this summary lagged the code and were refreshed (E8, E10).
 
 ## v. AI assistance versus my decisions
 
@@ -48,4 +48,4 @@ Limitations:
 
 ---
 
-Word count: 483 including headings and tables (diagram and this line excluded)
+Word count: 494 including headings and tables (diagram and this line excluded)

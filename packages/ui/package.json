@@ -11,6 +11,7 @@
     "./decision-math": "./src/decision-math.ts",
     "./icons": "./src/icons.tsx",
     "./login-screen": "./src/login-screen.tsx",
+    "./server-gate": "./src/server-gate.tsx",
     "./session": "./src/session.tsx",
     "./types": "./src/types.ts",
     "./ui": "./src/ui.tsx",

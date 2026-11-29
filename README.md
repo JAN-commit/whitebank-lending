@@ -197,6 +197,8 @@ is no longer used: delete it by hand in the Render dashboard (Render does not re
    back office (then redeploy it, since it is baked in at build time) and `WEB_ORIGINS` on the API.
 3. Smoke test: `GET https://wb-lending-api.onrender.com/api/health`, sign in on the back office, then load sample cases
    with `node apps/api/scripts/demo-cases.mjs https://wb-lending-api.onrender.com/api`.
+   After a quiet spell the back office shows "Please wait, connecting to the server..." for about a minute while the
+   API wakes (it gives up after about 90 seconds with a retry button); the landing page at the root is not held back.
 
 Free plan limits: each service sleeps after 15 minutes idle and takes about a minute to wake, so the first page load
 after a quiet spell is slow (open both service URLs a few minutes before a demo). The free database expires 30 days after

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ServerGate } from '@whitebank/ui/server-gate';
 import { SessionProvider } from '@whitebank/ui/session';
 import { THEME_HEAD_SCRIPT } from '@whitebank/ui/theme';
 import { ResultHost, Toaster } from '@whitebank/ui/ui';
@@ -20,7 +21,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
       </head>
       <body>
-        <SessionProvider>{children}</SessionProvider>
+        {/* Screens wait for the API to answer before they mount; the landing at / is let through (spec staff-screen-feedback). */}
+        <SessionProvider><ServerGate>{children}</ServerGate></SessionProvider>
         <Toaster />
         <ResultHost />
       </body>

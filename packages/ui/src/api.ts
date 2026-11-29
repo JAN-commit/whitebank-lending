@@ -34,6 +34,11 @@ export const session = {
   },
 };
 
+/** The error for a call that never reached the API. The screens and the server-wait gate both use it, so the wording matches. */
+export function networkError(): ApiError {
+  return new ApiError(0, 'NETWORK', 'Cannot reach the server. Check that the API is running.', {});
+}
+
 /** Calls the API. Errors come back as RFC 9457 problem details and are thrown as ApiError. */
 export async function api<T>(path: string, opts: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   const token = session.token();
@@ -45,7 +50,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Check that the API is running.', {});
+    throw networkError();
   }
   const text = await res.text();
   const body = text ? JSON.parse(text) : {};

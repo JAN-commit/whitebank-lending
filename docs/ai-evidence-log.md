@@ -237,3 +237,38 @@ No OpenSpec change (docs only).
 **Not verified.** The PDF pages were not opened or read back (no PDF text tool on this machine). `docs/ai-workflow.svg` was checked by grep only; it cites no entries, so it was left unchanged.
 
 **Correction (Mon 30 Nov 2026).** The "kept under 500 words" claim above was wrong: a check against the challenge mechanics counted 523 words (headings and tables included, markdown symbols and the diagram line excluded). The AI had not counted after adding E9 and E10. On Andrei's go it trimmed the wording and dropped one minor example (the stale seed comment, E7, which the summary still cites elsewhere) to reach 483 words, and the summary's footer now states the counted number and the method.
+
+---
+
+## E11 - Back office waits for a sleeping API (Mon 30 Nov 2026)
+
+OpenSpec change `backoffice-api-wake-gate` (specs staff-screen-feedback, staff-home).
+
+**Task.** Andrei asked for a "please wait" screen in the back office while the backend API is down, so a Render free-plan API that is still waking does not show "Cannot reach the server" on open.
+
+**What the AI did.** Read the API client, the session provider and the health endpoint, and found that two existing Scenarios ("API unreachable", "Cases cannot load") promised "Cannot reach the server" when the API is not running, so the request needed an OpenSpec change instead of a code edit. Wrote the proposal, spec deltas, design and tasks. Implemented a pure helper (`packages/ui/src/server-wait.ts`: timings, `nextStep`, `isUp`, `needsGate`, `healthRequest`) with 8 unit tests, the `ServerGate` component (`packages/ui/src/server-gate.tsx`) and its wiring in `apps/backoffice/app/layout.tsx`, and updated the design notes and README.
+
+**What Andrei decided.** One gate in the layout over an auto-retry on each screen (that would touch every list screen and miss sign-in). Give up after about 90 seconds with a retry, over waiting with no limit (a real outage would look like loading forever). The landing page at the root is not gated, over gating it too.
+
+**Correction.** The first proposal gated every address. The proposal-verifier returned REJECT: the back office root shows the static landing page, and spec public-landing promises it to signed-out visitors with no API condition. The AI had missed it. Andrei chose to let the root skip the gate; the AI added D1a, a Scenario and a walk, and the second verifier run returned APPROVE.
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm exec openspec validate backoffice-api-wake-gate --strict` | valid |
+| `pnpm --filter @whitebank/ui test` | 12 files, 190 tests passed (8 new in `server-wait.spec.ts`) |
+| `pnpm turbo test --force` (final, after the review fixes and the render test) | 17 of 17 tasks, 0 cached; 472 tests passed, config's 18 counted by `node --test` directly: api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18. `pnpm turbo lint --force`: 0 errors, warnings only |
+| `tsc --noEmit` on `@whitebank/ui` and `@whitebank/backoffice`; eslint on the two new files | clean |
+| `curl` of the running dev back office | `/` renders its own page (not gated); `/login` renders only the empty gate on the server, no sign-in form |
+
+**House code review.** Run by a separate agent (`/code-review`, read-only): three nits, no blockers. On Andrei's go the AI fixed all three: the "Cannot reach the server" error is now one `networkError()` in `packages/ui/src/api.ts`, used by `api()` and the gate (it had been copied by hand; this touches `api.ts`, outside `tasks.md`, as a review fix); the test named "Retry after giving up" was renamed to what it checks, since the restart itself lives in the component and is covered by walk 4.4; and the design notes and README now say "after about 90 seconds", because the clock is read after each check, so the error shows at up to about 100 s. After the fixes: `tsc --noEmit` on `@whitebank/ui` clean, `pnpm --filter @whitebank/ui test` 190 passed. The complexity warning on `api()` in `api.ts` was there before this change.
+
+**Re-review of PR #6.** A fresh `/code-review` agent on the committed branch confirmed the three nits fixed and found three more in text only: the build plan section heading still said 29 Nov, the PR body said 10 new ui tests (it is 11: 8 in `server-wait.spec.ts`, 2 in `server-gate.spec.ts`, 1 from the existing token check in `tokens.spec.ts` now also running over `server-gate.tsx`), and the PR said "/code-review: Clean" before this re-review. All three were fixed in a follow-up docs commit and the PR body.
+
+**Spec review.** `/spec-review` (run by the AI that wrote the code, so not independent) found that the gate's own rendering had no automated test, only walks. The AI added `packages/ui/src/server-gate.spec.ts` (2 tests, first paint rendered on the server): the root renders its page with no wait message; `/login`, `/queues` and `/home` hold the screen back. The timed loop (waiting, give-up, retry restart) stays covered by the rule tests and the walks. Archived as `2026-11-30-backoffice-api-wake-gate`; main specs now hold 286 Scenarios. `openspec validate --specs --strict` reports one failure, `credit-decision`, which is unchanged from main and outside this change.
+
+**Walks.** The AI had no browser tool, so Andrei walked every Scenario (walks 4.1 to 4.7 and 4.6a in `tasks.md`) after the AI stopped the API at Andrei's request, and reported that all passed. The AI did not see the walks and records them as Andrei reported them.
+
+**Docs.** On Andrei's go the AI updated the dated test line in `docs/build-plan.md` section 10 (now 472 tests), added E11 to `docs/ai-evidence-summary.md` (494 words by its stated method) and rendered `docs/design-notes.pdf` again (the intermediate HTML contains the new Render text).
+
+**Not verified.** The PDF pages were not opened or read back. The spec review was run by the same AI session that wrote the code. The walks are as Andrei reported them.
