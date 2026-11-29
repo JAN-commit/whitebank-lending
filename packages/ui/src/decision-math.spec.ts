@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { decisionMath, permillePct, type MathInputs, type RuleSetParams } from './decision-math';
+import { buildSchedule } from '@whitebank/shared';
+import { decisionMath, permillePct, regularInstallment, type MathInputs, type RuleSetParams } from './decision-math';
 
 const PARAMS: RuleSetParams = { affordabilityRateBp: 160, maxDtiPct: 50, dtiReferPct: 40, incomeMismatchPct: 15, rateBpByGrade: { A: 120, B: 140, C: 160 } };
 const maria = (amountCentavos: number): MathInputs => ({
@@ -31,5 +32,13 @@ describe('decisionMath', () => {
 
   it('flags a recomputed debt-to-income that differs from the stored one', () => {
     expect(decisionMath(maria(30_000_000), PARAMS, { dtiPct: 26.8, grade: 'B', rateBpMonthly: 140 }).dti.matchesStored).toBe(false);
+  });
+});
+
+describe('regularInstallment (capture form estimate)', () => {
+  it('equals the first row of the booked schedule, remainders included (ADR-001 R4)', () => {
+    for (const [principal, rate, tenor] of [[15_000_000, 120, 24], [10_000_033, 160, 7], [40_000_000, 160, 36]] as const) {
+      expect(regularInstallment(principal, rate, tenor)).toBe(buildSchedule(principal, rate, tenor, '2026-11-29').rows[0].totalCentavos);
+    }
   });
 });

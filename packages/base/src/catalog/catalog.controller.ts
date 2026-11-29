@@ -30,9 +30,11 @@ export class CatalogController {
     return this.applicants.find({ order: { ref: 'ASC' } });
   }
 
+  /** Each product carries the grade C rate the capture quote uses, so the form's fallback estimate has no rate of its own. */
   @Get('products')
-  listProducts() {
-    return this.products.find({ order: { code: 'DESC' } });
+  async listProducts() {
+    const products = await this.products.find({ order: { code: 'DESC' } });
+    return products.map((p) => ({ ...p, indicativeRateBpMonthly: ACTIVE_RULE_SET.rateBpByGrade.C }));
   }
 
   /** Loan calculator on the capture form: core's figures at grade C pricing (the most conservative rate). */
