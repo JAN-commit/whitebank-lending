@@ -10,6 +10,9 @@ import { ApprovalDto, CreateApplicationDto, InfoRequestDto, RecommendDto, Update
 import { InfoRequestService } from './info-request.service';
 import { ReviewService } from './review.service';
 
+/** Longest search text `GET /applications?q=` accepts (spec case-list-search). */
+export const SEARCH_MAX = 100;
+
 @Controller('applications')
 export class ApplicationsController {
   constructor(
@@ -21,9 +24,14 @@ export class ApplicationsController {
   ) {}
 
   @Get()
-  list(@CurrentUser() user: User, @Query('status') status?: string) {
+  list(@CurrentUser() user: User, @Query('status') status?: string, @Query('q') q?: string) {
     if (status && !APPLICATION_STATUSES.includes(status as ApplicationStatus)) throw Errors.validation([{ field: 'status', message: 'Unknown status' }]);
-    return this.apps.list(user, status as ApplicationStatus | undefined);
+    // Spec case-list-search: blank means no search. The type check is defensive: if a query parser ever hands over an
+    // array (a repeated `?q=`), it is refused instead of crashing on trim().
+    if (q !== undefined && typeof q !== 'string') throw Errors.validation([{ field: 'q', message: 'Search text must be a single value' }]);
+    const term = q?.trim() || undefined;
+    if (term && term.length > SEARCH_MAX) throw Errors.validation([{ field: 'q', message: `Search text must be ${SEARCH_MAX} characters or fewer` }]);
+    return this.apps.list(user, status as ApplicationStatus | undefined, term);
   }
 
   @Get(':id/documents/:docId')

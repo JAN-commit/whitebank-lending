@@ -71,5 +71,8 @@ export function decisionMath(
   };
 }
 
+/** The capture form's estimate, re-exported so the back office reaches @whitebank/shared only through ui (ADR-002 R2). */
+export { regularInstallment } from '@whitebank/shared';
+
 /** 375 -> "37.5%" (tenths of a percent, as the engine stores it). */
 export const permillePct = (p: number) => `${(p / 10).toFixed(1)}%`;

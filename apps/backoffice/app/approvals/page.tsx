@@ -1,46 +1,59 @@
 'use client';
-import { AppTable } from '@/components/AppTable';
-import { Icon } from '@whitebank/ui/icons';
+import { CaseList, DEFAULT_COLS, ListToolbar, type Col } from '@/components/CaseList';
 import { Shell } from '@/components/Shell';
-import { ErrorBanner, Kpi, PageHeader } from '@whitebank/ui/ui';
-import { pesos0, php } from '@whitebank/ui/format';
+import { Icon } from '@whitebank/ui/icons';
+import { pesos0 } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
+import { Badge, Kpi, PageHeader } from '@whitebank/ui/ui';
+import type { QueueItem } from '@/lib/types-list';
 import { useApps } from '@/lib/use-apps';
+import { useListView } from '@/lib/use-list-view';
+
+const ACTION_LABEL = { COUNTER_OFFER: 'Counter-offer', APPROVE: 'Approve', DECLINE: 'Decline' } as const;
+const waitingOf = (apps: QueueItem[]) => apps.filter((a) => a.status === 'RECOMMENDED');
+const amountOf = (a: QueueItem) => a.recommendation?.amountCentavos ?? 0;
 
 export default function ApprovalsPage() {
+  return <Shell crumbs={[{ label: 'My work' }, { label: 'Approvals' }]}><Approvals /></Shell>;
+}
+
+function Approvals() {
   const { user } = useSession();
-  const { apps, error } = useApps();
-  const list = apps ?? [];
-  const waiting = list.filter((a) => a.status === 'RECOMMENDED');
+  const { apps: all } = useApps();
+  const view = useListView();
   const limit = user?.authorityLimitCentavos ?? 0;
-  const amountOf = (a: (typeof list)[number]) => a.recommendation?.amountCentavos ?? 0;
+  const waiting = waitingOf(all ?? []);
   const within = waiting.filter((a) => amountOf(a) <= limit);
+  const rows = waitingOf(view.apps ?? []);
+  const columns: Col[] = [
+    ...DEFAULT_COLS,
+    {
+      h: 'Recommendation',
+      cell: (a) => a.recommendation ? (
+        <span className="cell-stack">
+          <b>{ACTION_LABEL[a.recommendation.action]}{a.recommendation.action !== 'DECLINE' && ` ${pesos0(a.recommendation.amountCentavos)}`}</b>
+          {a.recommendation.isOverride && <Badge tone="amber">Override</Badge>}
+        </span>
+      ) : <span className="subtle">-</span>,
+    },
+    { h: 'Authority', cell: (a) => amountOf(a) <= limit ? <span className="muted">Within your limit</span> : <Badge tone="red">Above your limit</Badge> },
+  ];
   return (
-    <Shell crumbs={[{ label: 'My work' }, { label: 'Approvals' }]}>
+    <>
       <PageHeader icon={<Icon.check />} title="Approvals"
-        desc={`${user?.name ?? ''} · authority ${php(limit).replace('.00', '')}. Recommendations above your authority need an approver with a higher limit; the API blocks them for you.`} />
+        desc={`Recommendations waiting for an approver. Your authority is ${pesos0(limit)}; cases above it are read-only for you and need an approver with a higher limit.`} />
       <div className="kpis">
-        <Kpi label="Waiting on you" value={apps ? waiting.length : '-'} />
-        <Kpi label="Within your authority" value={apps ? within.length : '-'} sub={`up to ${pesos0(limit)}`} />
-        <Kpi label="Approved" value={apps ? list.filter((a) => a.approvedAmountCentavos && a.latestDecision?.outcome === 'REFER').length : '-'} sub="after referral" />
+        <Kpi label="Waiting on you" value={all ? waiting.length : '-'} />
+        <Kpi label="Within your authority" value={all ? within.length : '-'} sub={`up to ${pesos0(limit)}`} />
+        <Kpi label="Approved" value={all ? all.filter((a) => a.approvedAmountCentavos && a.latestDecision?.outcome === 'REFER').length : '-'} sub="after referral" />
         <Kpi label="Your limit" value={pesos0(limit)} sub="approval authority" />
       </div>
-      <ErrorBanner error={error} />
-      <div className="card"><div className="bd np">
-        <AppTable rows={waiting} loading={!apps && !error} empty="No recommendations waiting" extra={[
-          {
-            h: 'Recommendation',
-            cell: (a) => a.recommendation && (
-              <small>
-                <b>{a.recommendation.action === 'COUNTER_OFFER' ? 'Counter-offer' : a.recommendation.action === 'APPROVE' ? 'Approve' : 'Decline'}</b>{' '}
-                {a.recommendation.action !== 'DECLINE' && pesos0(a.recommendation.amountCentavos)}
-                {a.recommendation.isOverride && <><br /><span className="pill warn">Override</span></>}
-              </small>
-            ),
-          },
-          { h: 'Authority', cell: (a) => amountOf(a) <= limit ? <small className="muted">Within your limit</small> : <span className="pill bad">Above your limit</span> },
-        ]} />
-      </div></div>
-    </Shell>
+      <section className="card" aria-label="Recommendations waiting">
+        <ListToolbar view={view} shown={rows.length} total={rows.length} />
+        <CaseList rows={rows} columns={columns} label="Recommendations waiting" noun="recommendations" view={view} page={view.query.page} onPage={view.setPage}
+          loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
+          empty="No recommendations waiting" emptyHint="Cases appear here when a loan officer sends a recommendation." />
+      </section>
+    </>
   );
 }

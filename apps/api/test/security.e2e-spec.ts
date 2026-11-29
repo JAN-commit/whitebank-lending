@@ -7,11 +7,6 @@ afterAll(() => h.stop());
 beforeEach(() => h.reset());
 
 describe('authentication', () => {
-  it('no public demo users list: the staff list is not served', async () => {
-    const r = await h.http().get('/api/auth/demo-users');
-    expect(r.status).toBe(404);
-    expect(JSON.stringify(r.body)).not.toContain('@whitebank.test');
-  });
   it('rejects requests without a token', async () => {
     const r = await h.http().get('/api/applications');
     expect(r.status).toBe(401);
@@ -20,6 +15,17 @@ describe('authentication', () => {
   it('rejects a wrong password', async () => {
     const r = await h.http().post('/api/auth/login').send({ email: 'paolo.tan@whitebank.test', password: 'nope' });
     expect(r.status).toBe(401);
+  });
+  it('spec staff-sign-in "Public staff list is gone": no public demo users list', async () => {
+    const r = await h.http().get('/api/auth/demo-users');
+    expect(r.status).toBe(404);
+    expect(JSON.stringify(r.body)).not.toContain('@whitebank.test');
+  });
+  it('a simulator mode change without a session is refused and changes nothing', async () => {
+    const r = await h.http().put('/api/simulators/credit_bureau').send({ mode: 'outage' });
+    expect(r.status).toBe(401);
+    const modes = await h.as('paolo', 'get', '/simulators');
+    expect(modes.body.find((m: { service: string }) => m.service === 'credit_bureau')?.mode).toBe('normal');
   });
 });
 
@@ -137,7 +143,7 @@ describe('validation against product limits', () => {
 });
 
 describe('authority limits', () => {
-  it('blocks an approver above their limit and lets a higher-authority approver act', async () => {
+  it('spec permission-aware-actions "API still refuses an over-limit approval when called directly": blocks an approver above their limit and lets a higher-authority approver act', async () => {
     const { id, detail } = await h.submitted('CUST-003', 400_000, 36);
     expect(detail.latestDecision.result.reasons.map((r: { code: string }) => r.code)).toEqual(['RF_ABOVE_AUTO_LIMIT']);
     await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'APPROVE' }).expect(200);
@@ -152,6 +158,23 @@ describe('authority limits', () => {
     const ok = await h.as('rina', 'post', `/applications/${id}/approval`, { action: 'APPROVE' });
     expect(ok.status).toBe(200);
     expect(ok.body.application.status).toBe('APPROVED');
+  });
+
+  it('revamp-ui D3: the API still accepts a direct decline from an over-limit approver (the UI hides it; the API is less strict)', async () => {
+    const { id } = await h.submitted('CUST-003', 400_000, 36);
+    await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'APPROVE' }).expect(200);
+    const r = await h.as('miguel', 'post', `/applications/${id}/approval`, { action: 'DECLINE', note: 'Declined by a direct API call' });
+    expect(r.status).toBe(200);
+    expect(r.body.application.status).toBe('DECLINED');
+  });
+
+  it('spec staff-form-validation "Business rule error goes to the banner" (API part): a second approver deciding an approved case gets 409 INVALID_STATE', async () => {
+    const { id } = await h.submitted('CUST-003', 400_000, 36);
+    await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'APPROVE' }).expect(200);
+    await h.as('rina', 'post', `/applications/${id}/approval`, { action: 'APPROVE' }).expect(200);
+    const late = await h.as('miguel', 'post', `/applications/${id}/approval`, { action: 'DECLINE', note: 'Too late, already decided' });
+    expect(late.status).toBe(409);
+    expect(late.body.code).toBe('INVALID_STATE');
   });
 
   it('allows approval exactly at the limit', async () => {

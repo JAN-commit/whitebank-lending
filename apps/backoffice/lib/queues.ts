@@ -66,5 +66,5 @@ export function navCounts(user: User, apps: QueueItem[]) {
   };
 }
 
-/** Where each role lands after sign-in (prototype: approvers on Approvals, operations on Booking). */
-export const LANDING: Record<Role, string> = { BRANCH_OFFICER: '/queues', LOAN_OFFICER: '/queues', APPROVER: '/approvals', LOAN_OPS: '/booking', LOAN_OPS_SUPERVISOR: '/booking' };
+/** Where each role lands after sign-in: Home, which shows that role's own work (spec staff-sign-in, revamp-ui D10). */
+export const LANDING: Record<Role, string> = { BRANCH_OFFICER: '/home', LOAN_OFFICER: '/home', APPROVER: '/home', LOAN_OPS: '/home', LOAN_OPS_SUPERVISOR: '/home' };

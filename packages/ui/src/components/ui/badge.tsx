@@ -2,21 +2,21 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
-/** Pill with a dot, as in the prototype. */
+/** Pill with a dot and its label (D3: color is never the only signal). Tones are the badge tokens in wb.css. */
 export const badgeVariants = cva(
-  "inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-[9px] py-0.5 text-[11.5px] font-bold before:size-1.5 before:rounded-full before:bg-current before:opacity-75 before:content-['']",
+  "inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium before:size-1.5 before:rounded-full before:bg-current before:content-['']",
   {
     variants: {
       tone: {
-        gray: 'bg-muted text-[var(--ink-700)]',
-        blue: 'bg-[var(--blue-050)] text-[var(--blue-700)]',
-        violet: 'bg-[var(--blue-050)] text-[var(--blue-700)]',
-        amber: 'bg-gold-soft text-gold-text',
-        green: 'bg-[var(--green-050)] text-[var(--green-700)]',
-        red: 'bg-destructive-soft text-destructive',
-        dark: 'bg-primary text-primary-foreground',
+        gray: 'bg-[var(--tone-gray-bg)] text-[var(--tone-gray-fg)]',
+        blue: 'bg-[var(--tone-blue-bg)] text-[var(--tone-blue-fg)]',
+        violet: 'bg-[var(--tone-violet-bg)] text-[var(--tone-violet-fg)]',
+        amber: 'bg-[var(--tone-amber-bg)] text-[var(--tone-amber-fg)]',
+        green: 'bg-[var(--tone-green-bg)] text-[var(--tone-green-fg)]',
+        red: 'bg-[var(--tone-red-bg)] text-[var(--tone-red-fg)]',
+        dark: 'bg-[var(--accent-soft)] text-[var(--accent-text)]',
       },
-      box: { true: 'rounded-[7px] border border-[var(--gold-200)]', false: '' },
+      box: { true: 'rounded-[7px] border border-current/25', false: '' },
     },
     defaultVariants: { tone: 'gray', box: false },
   },

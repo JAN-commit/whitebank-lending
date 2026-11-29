@@ -1,4 +1,4 @@
-import { addMonthsClamped, addOnInterest, buildSchedule, dtiPermille, formatPhp, incomeGapPermille, maxInstallment, pesos } from './money';
+import { addMonthsClamped, addOnInterest, buildSchedule, dtiPermille, formatPhp, incomeGapPermille, maxInstallment, pesos, regularInstallment, roundDownToStep } from './money';
 
 describe('money', () => {
   it('computes the pinned F1 example exactly: PHP 150,000 x 24 months at 1.20%/month', () => {
@@ -76,5 +76,24 @@ describe('incomeGapPermille', () => {
   });
   it('is 0 when income is not verified', () => {
     expect(incomeGapPermille(pesos(56_000), null)).toBe(0);
+  });
+});
+
+describe('roundDownToStep', () => {
+  it('rounds the suggested amount down to whole PHP 1,000 steps', () => {
+    expect(roundDownToStep(pesos(123_456), pesos(1_000))).toBe(pesos(123_000));
+    expect(roundDownToStep(pesos(100_000), pesos(1_000))).toBe(pesos(100_000));
+    expect(roundDownToStep(pesos(100_000) - 1, pesos(1_000))).toBe(pesos(99_000));
+  });
+  it('refuses a step that is not a positive integer', () => {
+    expect(() => roundDownToStep(pesos(1_000), 0)).toThrow();
+  });
+});
+
+describe('regularInstallment', () => {
+  it('equals the first row of the booked schedule, with and without remainders (ADR-001 R4)', () => {
+    for (const [principal, rate, tenor] of [[pesos(150_000), 120, 24], [10_000_033, 160, 7], [pesos(400_000), 160, 36]] as const) {
+      expect(regularInstallment(principal, rate, tenor)).toBe(buildSchedule(principal, rate, tenor, '2026-11-29').rows[0].totalCentavos);
+    }
   });
 });

@@ -1,26 +1,42 @@
 'use client';
-import { AppTable } from '@/components/AppTable';
-import { Icon } from '@whitebank/ui/icons';
+import { CaseList, ListToolbar } from '@/components/CaseList';
 import { Shell } from '@/components/Shell';
-import { ErrorBanner, Kpi, PageHeader } from '@whitebank/ui/ui';
+import { Icon } from '@whitebank/ui/icons';
+import { Kpi, PageHeader } from '@whitebank/ui/ui';
+import { byStage, stageOptions } from '@/lib/list-query';
+import type { QueueItem } from '@/lib/types-list';
 import { useApps } from '@/lib/use-apps';
+import { useListView } from '@/lib/use-list-view';
+
+/** Open cases with a timer, least time left first. */
+const timed = (apps: QueueItem[]) => apps.filter((a) => a.sla).sort((x, y) => x.sla!.hoursLeft - y.sla!.hoursLeft);
 
 export default function SlaPage() {
-  const { apps, error } = useApps();
-  const list = (apps ?? []).filter((a) => a.sla).sort((x, y) => x.sla!.hoursLeft - y.sla!.hoursLeft);
-  const breached = list.filter((a) => a.sla!.state === 'BREACHED').length;
-  const warn = list.filter((a) => a.sla!.state === 'WARN').length;
+  return <Shell crumbs={[{ label: 'My work' }, { label: 'SLA watch' }]}><Sla /></Shell>;
+}
+
+function Sla() {
+  const { apps: all } = useApps();
+  const view = useListView();
+  const every = timed(all ?? []);
+  const breached = every.filter((a) => a.sla!.state === 'BREACHED').length;
+  const warn = every.filter((a) => a.sla!.state === 'WARN').length;
+  const rows = timed(view.apps ?? []);
+  const shown = byStage(rows, view.query.stage);
   return (
-    <Shell crumbs={[{ label: 'My work' }, { label: 'SLA watch' }]}>
+    <>
       <PageHeader icon={<Icon.clock />} title="SLA watch"
-        desc="Every open case ordered by time left in its current stage. Targets: review 8h, manual review 4h, approval 4h, borrower offer 24h, booking 8h, booking check and failed bookings 2h (wall-clock hours)." />
+        desc="Every open case, least time left first. Targets: review 8h, manual review 4h, approval 4h, borrower offer 24h, booking 8h, booking check and failed bookings 2h (wall-clock hours)." />
       <div className="kpis k3">
-        <Kpi label="Breached" value={apps ? breached : '-'} sub="escalated to team lead" />
-        <Kpi label="Due within 2 hours" value={apps ? warn : '-'} sub="amber in queues" />
-        <Kpi label="On track" value={apps ? list.length - breached - warn : '-'} />
+        <Kpi label="Breached" value={all ? breached : '-'} sub="escalated to team lead" />
+        <Kpi label="Due within 2 hours" value={all ? warn : '-'} sub="amber in queues" />
+        <Kpi label="On track" value={all ? every.length - breached - warn : '-'} />
       </div>
-      <ErrorBanner error={error} />
-      <div className="card"><div className="bd np"><AppTable rows={list} loading={!apps && !error} empty="No open cases with a timer" /></div></div>
-    </Shell>
+      <section className="card" aria-label="Cases with a timer">
+        <ListToolbar view={view} stages={stageOptions(rows)} shown={shown.length} total={rows.length} />
+        <CaseList rows={shown} label="Cases with a timer" view={view} page={view.query.page} onPage={view.setPage} loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
+          empty="No open cases with a timer" emptyHint="Every case is closed or waiting on nobody." />
+      </section>
+    </>
   );
 }

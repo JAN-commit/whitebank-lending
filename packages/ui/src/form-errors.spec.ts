@@ -30,14 +30,22 @@ describe('applyServerErrors (spec staff-form-validation: Server field errors lan
     expect(banner).toEqual({ title: 'Please check the highlighted fields', message: null, fieldErrors: ['channel must be one of BRANCH, EMAIL'] });
   });
 
-  it('Scenario "Business rule error goes to the banner": authority limit shows plain words, not the code', () => {
+  it('Scenario "Business rule error goes to the banner" (revamp-ui): a second approver gets "Action not available right now", not INVALID_STATE', () => {
+    const { set, form } = fakeForm({ decision: 'APPROVE', note: '' });
+    const banner = applyServerErrors(form, new ApiError(409, 'INVALID_STATE', 'You cannot approve or decline while the application is approved.', { code: 'INVALID_STATE' }));
+    expect(set).toEqual({});
+    expect(banner?.title).toBe('Action not available right now');
+    expect(JSON.stringify(banner)).not.toContain('INVALID_STATE');
+  });
+
+  it('an authority-limit refusal (reached only by a direct API call now) still shows plain words', () => {
     const { form } = fakeForm({ decision: 'APPROVE' });
-    const banner = applyServerErrors(form, new ApiError(403, 'AUTHORITY_LIMIT_EXCEEDED', 'PHP 300,000 is above your PHP 250,000 limit', { code: 'AUTHORITY_LIMIT_EXCEEDED' }));
+    const banner = applyServerErrors(form, new ApiError(403, 'AUTHORITY_LIMIT_EXCEEDED', 'PHP 300,000 is above your PHP 150,000 limit', { code: 'AUTHORITY_LIMIT_EXCEEDED' }));
     expect(banner?.title).toBe('Above your approval authority');
     expect(JSON.stringify(banner)).not.toContain('AUTHORITY_LIMIT_EXCEEDED');
   });
 
-  it('Scenario "Wrong role still blocked by the API" (banner part): FORBIDDEN_ROLE shows "Not allowed for your role"', () => {
+  it('Scenario "Wrong role still blocked by the API" (title part): FORBIDDEN_ROLE reads "Not allowed for your role"', () => {
     const { form } = fakeForm({ action: 'APPROVE' });
     const banner = applyServerErrors(form, new ApiError(403, 'FORBIDDEN_ROLE', 'Only a loan officer can recommend', { code: 'FORBIDDEN_ROLE' }));
     expect(banner?.title).toBe('Not allowed for your role');

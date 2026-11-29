@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { SessionProvider } from '@whitebank/ui/session';
+import { THEME_HEAD_SCRIPT } from '@whitebank/ui/theme';
+import { ResultHost, Toaster } from '@whitebank/ui/ui';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -9,14 +11,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Sets the stored theme before the first paint, so a reload never flashes the other theme (D5). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_HEAD_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
       </head>
       <body>
         <SessionProvider>{children}</SessionProvider>
+        <Toaster />
+        <ResultHost />
       </body>
     </html>
   );

@@ -1,44 +1,51 @@
 'use client';
-import { useRouter } from 'next/navigation';
-import { Icon } from '@whitebank/ui/icons';
+import { CaseList, COL, ListToolbar, type Col } from '@/components/CaseList';
 import { Shell } from '@/components/Shell';
-import { Card, ErrorBanner, Kv, PageHeader, StagePill } from '@whitebank/ui/ui';
+import { Icon } from '@whitebank/ui/icons';
+import { Card, Kv, PageHeader } from '@whitebank/ui/ui';
+import { byStage, stageOptions } from '@/lib/list-query';
+import { EXCEPTION_STATUSES } from '@/lib/queues';
+import type { QueueItem } from '@/lib/types-list';
 import { useApps } from '@/lib/use-apps';
+import { useListView } from '@/lib/use-list-view';
+
+const COLUMNS: Col[] = [
+  COL.stage,
+  { h: 'Error', wide: true, cell: (a) => <span className="cell-note">{a.booking?.lastError ?? '-'}</span> },
+  { h: 'Idempotency key', cell: (a) => <span className="mono">{a.booking?.bookingKey}</span> },
+  { h: 'Attempts', num: true, cell: (a) => a.booking?.attempts ?? 0 },
+];
+const exceptions = (apps: QueueItem[]) => apps.filter((a) => EXCEPTION_STATUSES.includes(a.status));
 
 export default function ExceptionsPage() {
-  const router = useRouter();
-  const { apps, error } = useApps();
-  const all = apps ?? [];
-  const list = all.filter((a) => a.status === 'BOOKING_FAILED' || a.status === 'BOOKED');
-  const sent = all.filter((a) => a.booking && a.booking.attempts > 0).length;
-  const confirmed = all.filter((a) => a.booking?.coreReference).length;
+  return <Shell crumbs={[{ label: 'Closing and booking' }, { label: 'Booking exceptions' }]}><Exceptions /></Shell>;
+}
+
+function Exceptions() {
+  const { apps: all } = useApps();
+  const view = useListView();
+  const every = all ?? [];
+  const open = exceptions(every);
+  const rows = exceptions(view.apps ?? []);
+  const shown = byStage(rows, view.query.stage);
   return (
-    <Shell crumbs={[{ label: 'Closing and booking' }, { label: 'Booking exceptions' }]}>
+    <>
       <PageHeader icon={<Icon.alert />} title="Booking exceptions"
-        desc="Bookings or disbursements that failed in core. Retries reuse the same idempotency key, so a retry can never create a second account or a second payout." />
-      <ErrorBanner error={error} />
-      <div className="card"><div className="bd np">
-        {!apps && !error ? <div className="empty">Loading...</div> : list.length === 0 ? <div className="empty"><b>No exceptions</b>Every booking reconciled with core.</div> : (
-          <div className="tw"><table className="t">
-            <thead><tr><th>Applicant</th><th>Stage</th><th>Error</th><th>Idempotency key</th><th>Attempts</th><th></th></tr></thead>
-            <tbody>{list.map((a) => (
-              <tr key={a.id} className="cl" onClick={() => router.push(`/cases/${a.id}`)}>
-                <td><b className="strong">{a.applicant?.fullName}</b><br /><small className="mono muted">{a.ref}</small></td>
-                <td><StagePill status={a.status} /></td>
-                <td style={{ maxWidth: 320 }}><small>{a.booking?.lastError ?? '-'}</small></td>
-                <td className="mono" style={{ fontSize: 11 }}>{a.booking?.bookingKey}</td>
-                <td>{a.booking?.attempts}</td>
-                <td><span className="btn sm pri">Open and retry</span></td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-        )}
-      </div></div>
-      <div style={{ marginTop: 14 }}>
+        desc="Bookings or payouts that failed in core. Open a case to retry: retries reuse the same idempotency key, so they never create a second account or a second payout." />
+      <section className="card" aria-label="Open exceptions">
+        <ListToolbar view={view} stages={stageOptions(rows)} shown={shown.length} total={rows.length} />
+        <CaseList rows={shown} columns={COLUMNS} label="Open exceptions" noun="exceptions" view={view} page={view.query.page} onPage={view.setPage} loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
+          empty="No exceptions" emptyHint="Every booking reconciled with core." />
+      </section>
+      <div className="section-gap">
         <Card title="Reconciliation">
-          <Kv items={[['Bookings sent to core', sent], ['Accounts confirmed by core', confirmed], ['Open exceptions', list.length], ['Duplicates detected', 0]]} />
+          <Kv items={[
+            ['Bookings sent to core', all ? every.filter((a) => a.booking && a.booking.attempts > 0).length : '-'],
+            ['Accounts confirmed by core', all ? every.filter((a) => a.booking?.coreReference).length : '-'],
+            ['Open exceptions', all ? open.length : '-'],
+          ]} />
         </Card>
       </div>
-    </Shell>
+    </>
   );
 }

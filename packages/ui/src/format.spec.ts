@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, groupPesosInput, labelOf, pesosToCentavos } from './format';
+import { byLastName, listName, matchesCustomer, BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, fileDepthText, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
+
+describe('longDate', () => {
+  it('spells out a calendar date with the month name', () => {
+    expect(longDate('1997-11-11')).toBe('November 11, 1997');
+    expect(longDate('1990-01-05')).toBe('January 5, 1990');
+  });
+  it('keeps the day even when the value carries a time (no timezone shift)', () => {
+    expect(longDate('1997-11-11T00:00:00.000Z')).toBe('November 11, 1997');
+  });
+  it('returns anything it cannot read unchanged', () => {
+    expect(longDate('')).toBe('');
+    expect(longDate(null)).toBe('');
+    expect(longDate('not a date')).toBe('not a date');
+  });
+});
 
 /** Reason labels: fixed wording per code, never one case's message (no raw codes in user-facing text). */
 describe('reason labels', () => {
@@ -70,5 +85,88 @@ describe('peso input grouping', () => {
     expect(caretSkippingComma('1,234', 3, 3, 'Backspace')).toBeNull();
     expect(caretSkippingComma('1,234', 0, 5, 'Backspace')).toBeNull();
     expect(caretSkippingComma('1,234', 2, 2, 'a')).toBeNull();
+  });
+});
+
+describe('customer display helpers (revamp-ui)', () => {
+  it('splits a full name into last and first name, keeping surname particles', async () => {
+    const { splitName } = await import('./format');
+    expect(splitName('Maria Santos')).toEqual({ last: 'Santos', first: 'Maria', middle: null });
+    expect(splitName('Mark Dela Cruz')).toEqual({ last: 'Dela Cruz', first: 'Mark', middle: null });
+    expect(splitName('Juan Miguel de los Reyes')).toEqual({ last: 'de los Reyes', first: 'Juan Miguel', middle: null });
+    expect(splitName('Cher')).toEqual({ last: 'Cher', first: '', middle: null });
+  });
+
+});
+
+describe('customer names in the list (revamp-ui)', () => {
+  const maria = { fullName: 'Maria Santos', firstName: 'Maria', middleName: 'Villanueva', lastName: 'Santos' };
+  const mark = { fullName: 'Mark Dela Cruz', firstName: 'Mark', middleName: 'Santiago', lastName: 'Dela Cruz' };
+  const old = { fullName: 'Joel Reyes' };
+
+  it('uses the recorded name parts, and splits fullName only for rows without them', async () => {
+    const { nameParts } = await import('./format');
+    expect(nameParts(maria)).toEqual({ last: 'Santos', first: 'Maria', middle: 'Villanueva' });
+    expect(nameParts(old)).toEqual({ last: 'Reyes', first: 'Joel', middle: null });
+  });
+
+  it('shows last name first with the middle name, sorted alphabetically by last name', async () => {
+    const { byLastName, listName } = await import('./format');
+    expect(listName(maria)).toBe('Santos, Maria Villanueva');
+    expect(byLastName([maria, old, mark]).map(listName)).toEqual(['Dela Cruz, Mark Santiago', 'Reyes, Joel', 'Santos, Maria Villanueva']);
+  });
+});
+
+describe('customer list search (searchable-customer-picker)', () => {
+  // Same names, Customer IDs and CIFs as the seeded synthetic customers (packages/ui may not import fixtures, ADR-002 R2).
+  const c = (ref: string, firstName: string, middleName: string, lastName: string, cif: string | null) =>
+    ({ ref, fullName: `${firstName} ${lastName}`, firstName, middleName, lastName, cif });
+  const seeded = [
+    c('CUST-001', 'Maria', 'Villanueva', 'Santos', 'CIF-0031552'), c('CUST-002', 'Joel', 'Mercado', 'Reyes', null),
+    c('CUST-003', 'Rafael', 'Castillo', 'Gomez', 'CIF-0021180'), c('CUST-004', 'Ramon', 'Pascual', 'Cruz', null),
+    c('CUST-005', 'Ben', 'Salazar', 'Ocampo', 'CIF-0018840'), c('CUST-006', 'Jessa', 'Rivera', 'Manalo', 'CIF-0046612'),
+    c('CUST-007', 'Lito', 'Mendoza', 'Garcia', null), c('CUST-008', 'Liza', 'Fernandez', 'Navarro', 'CIF-0048213'),
+    c('CUST-009', 'Nico', 'Herrera', 'Villareal', 'CIF-0040392'), c('CUST-010', 'Bea', 'Soriano', 'Ramirez', 'CIF-0049920'),
+    c('CUST-011', 'Paulo', 'Aguilar', 'Esguerra', 'CIF-0051907'), c('CUST-012', 'Hannah', 'Valdez', 'Lopez', 'CIF-0039114'),
+    c('CUST-013', 'Mark', 'Santiago', 'Dela Cruz', 'CIF-0050318'), c('CUST-014', 'Kristine', 'Go', 'Uy', null),
+    c('CUST-015', 'Ana', 'Lim', 'Dizon', 'CIF-0052201'), c('CUST-016', 'Ivy', 'Ramos', 'Domingo', 'CIF-0052877'),
+  ];
+  const search = (q: string, list = seeded) => byLastName(list.filter((a) => matchesCustomer(a, q))).map(listName);
+
+  it('Search by name: "garc" finds only Lito Garcia, in last name order', () => {
+    expect(search('garc')).toEqual(['Garcia, Lito Mendoza']);
+    expect(search('cruz')).toEqual(['Cruz, Ramon Pascual', 'Dela Cruz, Mark Santiago']);
+  });
+
+  it('Search by Customer ID or CIF', () => {
+    expect(search('cust-005')).toEqual(['Ocampo, Ben Salazar']);
+    expect(search('0046612')).toEqual(['Manalo, Jessa Rivera']);
+  });
+
+  it('Search ignores case, spaces and accents', () => {
+    expect(search('  SANTOS ')).toEqual(['Santos, Maria Villanueva']);
+    expect(search('maria   villanueva')).toEqual(['Santos, Maria Villanueva']);
+    expect(search('sántos')).toEqual(['Santos, Maria Villanueva']);
+    const pena = c('CUST-900', 'Rosa', 'Lim', 'Peña', null);
+    expect(search('pena', [pena])).toEqual(['Peña, Rosa Lim']);
+  });
+
+  it('every word must match, in any field', () => {
+    expect(search('maria cust-001')).toEqual(['Santos, Maria Villanueva']);
+    expect(search('maria reyes')).toEqual([]);
+  });
+
+  it('No customer matches: "zzz" finds none, an empty or blank query finds everyone', () => {
+    expect(search('zzz')).toEqual([]);
+    expect(search('')).toHaveLength(16);
+    expect(search('   ')).toHaveLength(16);
+  });
+});
+
+describe('fileDepthText (bureau file depth never shown as a code)', () => {
+  it('translates the code inside the engine rule value and scorecard factor', () => {
+    expect(fileDepthText('NO_HIT, 0 trade line(s)')).toBe('No hit, 0 trade line(s)');
+    expect(fileDepthText('THIN, 2 trade line(s)')).toBe('Thin file, 2 trade line(s)');
+    expect(fileDepthText('FULL')).toBe('Full file');
   });
 });
