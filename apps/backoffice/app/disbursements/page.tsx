@@ -38,7 +38,7 @@ function Disbursements() {
       <section className="card" aria-labelledby="rel-h">
         <div className="hd"><h3 id="rel-h">Released loans</h3><span className="tag"><SimTag /> core banking</span></div>
         <ListToolbar view={view} shown={rows.length} total={rows.length} />
-        <CaseList rows={rows} columns={COLUMNS} label="Released loans" noun="loans" view={view} loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
+        <CaseList rows={rows} columns={COLUMNS} label="Released loans" noun="loans" view={view} page={view.query.page} onPage={view.setPage} loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
           empty="No disbursements yet" emptyHint="Loans appear here once a supervisor confirms the booking." />
       </section>
     </>

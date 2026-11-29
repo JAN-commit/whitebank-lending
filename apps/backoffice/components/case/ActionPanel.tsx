@@ -131,7 +131,7 @@ function SimpleAction({ detail, reload, action, title, path, button, text, compa
       <>
         <Button onClick={() => { setError(null); setOpen(true); }}>{button}</Button>
         <ConfirmDialog open={open} title={c.title} confirmLabel={c.confirmLabel} summary={c.rows} busy={busy} onConfirm={run} onCancel={() => setOpen(false)}>
-          <p className="mt-0">{text}</p>
+          {/* The confirm consequence already says what `text` says; showing both repeated it. */}
           <p className="muted m-0">{c.consequence}</p>
           {error ? <div className="mt-2.5"><ErrorBanner error={error} /></div> : null}
         </ConfirmDialog>

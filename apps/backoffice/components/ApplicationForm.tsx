@@ -2,12 +2,12 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@whitebank/ui/api';
-import { byLastName, centavosToPesosInput, CLOSED, listName, longDate, nameParts, pesos0, pesosToCentavos, php } from '@whitebank/ui/format';
+import { byLastName, centavosToPesosInput, CLOSED, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php } from '@whitebank/ui/format';
 import { useApps } from '@/lib/use-apps';
 import type { Applicant, Application, Product, Quote } from '@whitebank/ui/types';
 import { applyServerErrors, contextZodResolver, Controller, focusFirstInvalid, useForm, useWatch } from '@whitebank/ui/form';
 import { applicationSchema, canOpenStep, CONSENTS_MESSAGE, consentsComplete, PURPOSE_OPTIONS, PURPOSE_OTHER, STEPS, stepErrors, stepFields, type ApplicationOutput, type ApplicationValues, type ProductLimits, type Step } from '@whitebank/ui/schemas/application';
-import { Banner, Button, Card, Checkbox, ConfirmDialog, EmptyState, Field, Input, Kv, MoneyInput, Select, SimTag, Stepper, toast } from '@whitebank/ui/ui';
+import { Banner, Button, Card, Checkbox, Combobox, ConfirmDialog, EmptyState, Field, Input, Kv, MoneyInput, Select, SimTag, Stepper, toast } from '@whitebank/ui/ui';
 
 /** The three borrower consents (PRD LND-INT-006). The API stores each with its own time and refuses submit until all are given. */
 const CONSENTS = [
@@ -135,8 +135,8 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   };
 
   /**
-   * On choosing a customer: the loan request is left as the officer typed it; if the case list shows an open
-   * application for them, ask before going further.
+   * On choosing a customer: the loan request is left as the officer typed it (spec assisted-application-stepper "Loan
+   * request starts empty"); if the case list shows an open application for them, ask before going further.
    */
   const chooseCustomer = (id: string) => {
     const open = (openList ?? []).find((x) => x.applicantId === id && !CLOSED.includes(x.status) && x.id !== draft?.id);
@@ -220,8 +220,10 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
         <div className="cust-top">
           <Field label="Existing customer" required error={errors.applicantId?.message}>
             <Controller control={form.control} name="applicantId" render={({ field }) => (
-              <Select value={field.value} onValueChange={(v) => { field.onChange(v); chooseCustomer(v); }} disabled={!!draft} invalid={!!errors.applicantId} placeholder="Select customer..." aria-label="Existing customer"
-                options={byLastName(applicants).map((a) => [a.id, listName(a)])} />
+              <Combobox value={field.value} onValueChange={(v) => { field.onChange(v); chooseCustomer(v); }} disabled={!!draft} invalid={!!errors.applicantId} placeholder="Select customer..." aria-label="Existing customer"
+                searchPlaceholder="Search name, Customer ID or CIF" filter={matchesCustomer}
+                emptyText={(q) => (q ? `No customer matches "${q}"` : 'No customers to show')}
+                options={byLastName(applicants).map((a) => [a.id, listName(a), a])} />
             )} />
           </Field>
           {applicant && name && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
+import { byLastName, listName, matchesCustomer, BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
 
 describe('longDate', () => {
   it('spells out a calendar date with the month name', () => {
@@ -114,5 +114,51 @@ describe('customer names in the list (revamp-ui)', () => {
     const { byLastName, listName } = await import('./format');
     expect(listName(maria)).toBe('Santos, Maria Villanueva');
     expect(byLastName([maria, old, mark]).map(listName)).toEqual(['Dela Cruz, Mark Santiago', 'Reyes, Joel', 'Santos, Maria Villanueva']);
+  });
+});
+
+describe('customer list search (searchable-customer-picker)', () => {
+  // Same names, Customer IDs and CIFs as the seeded synthetic customers (packages/ui may not import fixtures, ADR-002 R2).
+  const c = (ref: string, firstName: string, middleName: string, lastName: string, cif: string | null) =>
+    ({ ref, fullName: `${firstName} ${lastName}`, firstName, middleName, lastName, cif });
+  const seeded = [
+    c('CUST-001', 'Maria', 'Villanueva', 'Santos', 'CIF-0031552'), c('CUST-002', 'Joel', 'Mercado', 'Reyes', null),
+    c('CUST-003', 'Rafael', 'Castillo', 'Gomez', 'CIF-0021180'), c('CUST-004', 'Ramon', 'Pascual', 'Cruz', null),
+    c('CUST-005', 'Ben', 'Salazar', 'Ocampo', 'CIF-0018840'), c('CUST-006', 'Jessa', 'Rivera', 'Manalo', 'CIF-0046612'),
+    c('CUST-007', 'Lito', 'Mendoza', 'Garcia', null), c('CUST-008', 'Liza', 'Fernandez', 'Navarro', 'CIF-0048213'),
+    c('CUST-009', 'Nico', 'Herrera', 'Villareal', 'CIF-0040392'), c('CUST-010', 'Bea', 'Soriano', 'Ramirez', 'CIF-0049920'),
+    c('CUST-011', 'Paulo', 'Aguilar', 'Esguerra', 'CIF-0051907'), c('CUST-012', 'Hannah', 'Valdez', 'Lopez', 'CIF-0039114'),
+    c('CUST-013', 'Mark', 'Santiago', 'Dela Cruz', 'CIF-0050318'), c('CUST-014', 'Kristine', 'Go', 'Uy', null),
+    c('CUST-015', 'Ana', 'Lim', 'Dizon', 'CIF-0052201'), c('CUST-016', 'Ivy', 'Ramos', 'Domingo', 'CIF-0052877'),
+  ];
+  const search = (q: string, list = seeded) => byLastName(list.filter((a) => matchesCustomer(a, q))).map(listName);
+
+  it('Search by name: "garc" finds only Lito Garcia, in last name order', () => {
+    expect(search('garc')).toEqual(['Garcia, Lito Mendoza']);
+    expect(search('cruz')).toEqual(['Cruz, Ramon Pascual', 'Dela Cruz, Mark Santiago']);
+  });
+
+  it('Search by Customer ID or CIF', () => {
+    expect(search('cust-005')).toEqual(['Ocampo, Ben Salazar']);
+    expect(search('0046612')).toEqual(['Manalo, Jessa Rivera']);
+  });
+
+  it('Search ignores case, spaces and accents', () => {
+    expect(search('  SANTOS ')).toEqual(['Santos, Maria Villanueva']);
+    expect(search('maria   villanueva')).toEqual(['Santos, Maria Villanueva']);
+    expect(search('sántos')).toEqual(['Santos, Maria Villanueva']);
+    const pena = c('CUST-900', 'Rosa', 'Lim', 'Peña', null);
+    expect(search('pena', [pena])).toEqual(['Peña, Rosa Lim']);
+  });
+
+  it('every word must match, in any field', () => {
+    expect(search('maria cust-001')).toEqual(['Santos, Maria Villanueva']);
+    expect(search('maria reyes')).toEqual([]);
+  });
+
+  it('No customer matches: "zzz" finds none, an empty or blank query finds everyone', () => {
+    expect(search('zzz')).toEqual([]);
+    expect(search('')).toHaveLength(16);
+    expect(search('   ')).toHaveLength(16);
   });
 });

@@ -50,7 +50,7 @@ function Approvals() {
       </div>
       <section className="card" aria-label="Recommendations waiting">
         <ListToolbar view={view} shown={rows.length} total={rows.length} />
-        <CaseList rows={rows} columns={columns} label="Recommendations waiting" noun="recommendations" view={view}
+        <CaseList rows={rows} columns={columns} label="Recommendations waiting" noun="recommendations" view={view} page={view.query.page} onPage={view.setPage}
           loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
           empty="No recommendations waiting" emptyHint="Cases appear here when a loan officer sends a recommendation." />
       </section>

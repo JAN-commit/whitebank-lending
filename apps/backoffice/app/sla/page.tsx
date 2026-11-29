@@ -34,7 +34,7 @@ function Sla() {
       </div>
       <section className="card" aria-label="Cases with a timer">
         <ListToolbar view={view} stages={stageOptions(rows)} shown={shown.length} total={rows.length} />
-        <CaseList rows={shown} label="Cases with a timer" view={view} loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
+        <CaseList rows={shown} label="Cases with a timer" view={view} page={view.query.page} onPage={view.setPage} loading={!view.apps && !view.error} error={view.error} onRetry={view.reload}
           empty="No open cases with a timer" emptyHint="Every case is closed or waiting on nobody." />
       </section>
     </>

@@ -1,4 +1,4 @@
-import { dtiPermille as dtiPermilleOf, incomeGapPermille, maxInstallment } from '@whitebank/shared';
+import { dtiPermille as dtiPermilleOf, incomeGapPermille, maxInstallment, roundDownToStep } from '@whitebank/shared';
 import { DecisionInputs, DecisionResult, Reason, RuleResult, RuleSetConfig, Suggestion } from './types';
 
 /** 1.1.0: sanctions come from the KYC and AML screening, which can be unavailable; identity not verified refers. */
@@ -150,7 +150,7 @@ export function decide(inputs: DecisionInputs, rs: RuleSetConfig): DecisionResul
 function suggest(inputs: DecisionInputs, rs: RuleSetConfig, thin: boolean, rateBp: number): Suggestion {
   const { requestedAmountCentavos: req, requestedTenorMonths: tenor } = inputs.application;
   const step = rs.suggestionRoundingCentavos;
-  const roundDown = (v: number) => Math.floor(v / step) * step;
+  const roundDown = (v: number) => roundDownToStep(v, step);
   let amount = thin && req > rs.thinFileCapCentavos ? roundDown(rs.thinFileCapCentavos) : req;
   // Largest amount that keeps DTI within the referral cap, stepping down in whole rounding units.
   while (amount >= inputs.product.minAmountCentavos && dtiPermille(inputs, amount, tenor, rateBp) > rs.referral.dtiReferPct * 10) {

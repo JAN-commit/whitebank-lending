@@ -8,8 +8,8 @@ import { useCaseSearch } from './use-apps';
 export const SEARCH_DELAY_MS = 300;
 
 /**
- * Search box and stage filter of a list screen, kept in the address so a link or Back reopens the same view (spec
- * case-list-search). The box updates at once; the address, and so the API search, follow after a short pause.
+ * Search box, stage filter, tab and page of a list screen, kept in the address so a link or Back reopens the same view
+ * (spec case-list-search, table-paging D3 and D5). A new search, stage or tab starts again at page 1. The box updates at once; the address, and so the API search, follow after a short pause.
  * Needs a Suspense boundary above it (useSearchParams); the shared AppShell provides one around every page.
  */
 export function useListView() {
@@ -51,6 +51,9 @@ export function useListView() {
     text,
     setText,
     setStage: (stage: string | null) => go({ stage }),
+    /** The tab to show; null for the screen's default, which keeps it out of the address. */
+    setTab: (tab: string | null) => go({ tab }),
+    setPage: (page: number) => go({ page }),
     clear: () => { setText(''); go({ q: '', stage: null }); },
   };
 }

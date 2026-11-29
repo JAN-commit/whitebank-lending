@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { Icon } from '@whitebank/ui/icons';
 import { CHANNEL_LABEL, pesos0 } from '@whitebank/ui/format';
 import { Button, Grade, initials, ListState, SearchInput, Select, SlaCell, StagePill } from '@whitebank/ui/ui';
-import { isFiltered, SEARCH_MAX, type StageOption } from '@/lib/list-query';
+import { isFiltered, pageOf, PAGE_SIZE, SEARCH_MAX, type Page, type StageOption } from '@/lib/list-query';
 import type { ListView } from '@/lib/use-list-view';
 import type { QueueItem } from '@/lib/types-list';
 
@@ -63,14 +64,22 @@ function Who({ a }: { a: QueueItem }) {
  * Case list: a table when the list is at least 820 px wide, one card per case when narrower (design D14). The switch
  * follows the list's own width (a container query), so a half-width list on a wide screen also gets cards. A row or card opens the case. Loading, error
  * and empty states come from `ListState`; a search or stage filter with no match says so and offers to clear it.
+ * Shows `PAGE_SIZE` rows at a time with a pager under a longer list (spec case-list-search, table-paging D4 and D6):
+ * the page comes from the screen (`page`, `onPage`, kept in the address) or, when not given, from the list's own state.
  */
-export function CaseList({ rows, columns = DEFAULT_COLS, loading, error, onRetry, empty = 'Queue is clear', emptyHint, view, noun = 'cases', label }: {
+export function CaseList({ rows: all, columns = DEFAULT_COLS, loading, error, onRetry, empty = 'Queue is clear', emptyHint, view, noun = 'cases', label, page: asked, onPage }: {
   rows: QueueItem[]; columns?: Col[]; loading?: boolean; error?: unknown; onRetry?: () => void; empty?: string; emptyHint?: React.ReactNode;
   /** The screen's search and filter, to word the empty state and offer "Clear search". */
   view?: Pick<ListView, 'query' | 'clear'>; noun?: string;
   /** Accessible name of the table, such as "Applications". */
   label?: string;
+  /** The page from the address, with `onPage` to change it. Leave both out to page in the list's own state (D4). */
+  page?: number; onPage?: (page: number) => void;
 }) {
+  const [own, setOwn] = useState(1);
+  const pg = pageOf(all, asked ?? own);
+  const rows = pg.rows;
+  const go = onPage ?? setOwn;
   const router = useRouter();
   const open = (a: QueueItem) => router.push(`/cases/${a.id}`);
   const filtered = !!view && isFiltered(view.query);
@@ -78,7 +87,7 @@ export function CaseList({ rows, columns = DEFAULT_COLS, loading, error, onRetry
   const lines = columns.filter((c) => !c.head);
   const heads = columns.filter((c) => c.head);
   return (
-    <ListState loading={!!loading} error={error} onRetry={onRetry} empty={!rows.length && emptyTitle}
+    <ListState loading={!!loading} error={error} onRetry={onRetry} empty={!all.length && emptyTitle}
       emptyHint={filtered ? 'Check the spelling, search by last name or application number, or clear the filters.' : emptyHint}
       emptyAction={filtered && <Button variant="secondary" size="sm" onClick={view!.clear}>Clear search</Button>}>
       <div className="cl-wrap">
@@ -111,7 +120,24 @@ export function CaseList({ rows, columns = DEFAULT_COLS, loading, error, onRetry
           ))}
         </ul>
       </div>
+      {pg.total > PAGE_SIZE && <Pager pg={pg} label={label} onPage={go} />}
     </ListState>
+  );
+}
+
+/**
+ * "Showing 11-20 of 22" with Previous and Next, under the table or the cards (D6). Steps from the clamped page, so
+ * Previous from `page=99` on a three-page list goes to page 2.
+ */
+function Pager({ pg, label, onPage }: { pg: Page<unknown>; label?: string; onPage: (page: number) => void }) {
+  return (
+    <nav className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3" aria-label={label ? `Pages of ${label}` : 'Pages'}>
+      <p className="muted m-0 text-[13px]" aria-live="polite">Showing {pg.from}-{pg.to} of {pg.total}</p>
+      <div className="flex gap-2">
+        <Button variant="secondary" size="sm" disabled={pg.page <= 1} onClick={() => onPage(pg.page - 1)}>Previous</Button>
+        <Button variant="secondary" size="sm" disabled={pg.page >= pg.pages} onClick={() => onPage(pg.page + 1)}>Next</Button>
+      </div>
+    </nav>
   );
 }
 

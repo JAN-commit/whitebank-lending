@@ -191,3 +191,22 @@ export function listName(a: Parameters<typeof nameParts>[0]): string {
 export function byLastName<T extends Parameters<typeof nameParts>[0]>(list: T[]): T[] {
   return [...list].sort((x, y) => listName(x).localeCompare(listName(y), 'en-PH', { sensitivity: 'base' }));
 }
+
+/** Lower case, accents stripped ("Peña" -> "pena"), spaces collapsed: the form both sides take before matching. */
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * Customer list search (spec assisted-application-stepper "Search the customer list"): true when every word typed
+ * appears in the last, first or middle name, Customer ID or CIF. "maria villanueva" finds Santos, Maria Villanueva;
+ * "cust-005" and "0046612" find by ID and CIF. An empty query matches everyone. Order is left to the caller.
+ */
+export function matchesCustomer(
+  a: Parameters<typeof nameParts>[0] & { ref: string; cif: string | null },
+  query: string,
+): boolean {
+  const words = fold(query).split(' ').filter(Boolean);
+  if (words.length === 0) return true;
+  const n = nameParts(a);
+  const haystack = fold([n.last, n.first, n.middle, a.ref, a.cif].filter(Boolean).join(' '));
+  return words.every((w) => haystack.includes(w));
+}
