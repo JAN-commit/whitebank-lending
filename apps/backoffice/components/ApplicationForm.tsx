@@ -5,6 +5,7 @@ import { api, ApiError } from '@whitebank/ui/api';
 import { byLastName, centavosToPesosInput, CLOSED, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php } from '@whitebank/ui/format';
 import { useApps } from '@/lib/use-apps';
 import type { Applicant, Application, Product, Quote } from '@whitebank/ui/types';
+import { regularInstallment } from '@whitebank/ui/decision-math';
 import { applyServerErrors, contextZodResolver, Controller, focusFirstInvalid, useForm, useWatch } from '@whitebank/ui/form';
 import { applicationSchema, canOpenStep, CONSENTS_MESSAGE, consentsComplete, PURPOSE_OPTIONS, PURPOSE_OTHER, STEPS, stepErrors, stepFields, type ApplicationOutput, type ApplicationValues, type ProductLimits, type Step } from '@whitebank/ui/schemas/application';
 import { Banner, Button, Card, Checkbox, Combobox, ConfirmDialog, EmptyState, Field, Input, Kv, MoneyInput, Select, SimTag, Stepper, toast } from '@whitebank/ui/ui';
@@ -16,19 +17,11 @@ const CONSENTS = [
   { field: 'consentTerms', column: 'consentTermsAt', label: 'Terms and conditions', detail: 'personal loan terms, consent version PL-CONSENT-v2' },
 ] as const;
 
-const GRADE_C_RATE_BP = 160;
-
 /** Age in whole years on today's date (display only; the engine uses the submission date). */
 function ageOf(birthDate: string) {
   const [y, m, d] = birthDate.split('-').map(Number);
   const now = new Date();
   return now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0);
-}
-
-/** Indicative regular installment at grade C add-on pricing, integer centavos (same rounding as the schedule). */
-function indicativeInstallment(principal: number, tenor: number) {
-  const interest = Math.floor((principal * GRADE_C_RATE_BP * tenor + 5_000) / 10_000);
-  return Math.floor(principal / tenor) + Math.floor(interest / tenor);
 }
 
 type ConsentField = (typeof CONSENTS)[number]['field'];
@@ -206,7 +199,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   };
 
   // No estimate while the terms are outside the product: a figure for PHP 300 billion would only mislead.
-  const install = !termsValid ? null : quote ? quote.regularInstallmentCentavos : indicativeInstallment(amountCentavos!, tenorN!);
+  const install = !termsValid ? null : quote ? quote.regularInstallmentCentavos : product?.indicativeRateBpMonthly != null ? regularInstallment(amountCentavos!, product.indicativeRateBpMonthly, tenorN!) : null;
   const declared = applicant?.declaredMonthlyIncomeCentavos ?? 0;
   const name = applicant ? nameParts(applicant) : null;
   /** Read-only facts from core, shown as text: they are not inputs, so nothing looks editable or takes focus. */

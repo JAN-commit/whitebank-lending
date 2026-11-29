@@ -9,7 +9,7 @@ export type Status =
   | 'READY_FOR_BOOKING' | 'BOOKING_PENDING_CHECK' | 'BOOKING_FAILED' | 'BOOKED' | 'DISBURSED';
 
 export interface User { id: string; email: string; name: string; role: Role; authorityLimitCentavos: number | null }
-export interface Product { id: string; code: string; name: string; version: string; minAmountCentavos: number; maxAmountCentavos: number; minTenorMonths: number; maxTenorMonths: number; autoApproveLimitCentavos: number; activeRuleSetVersion: string }
+export interface Product { id: string; code: string; name: string; version: string; minAmountCentavos: number; maxAmountCentavos: number; minTenorMonths: number; maxTenorMonths: number; autoApproveLimitCentavos: number; activeRuleSetVersion: string; indicativeRateBpMonthly?: number }
 export interface Applicant {
   id: string; ref: string; fullName: string; firstName?: string | null; middleName?: string | null; lastName?: string | null; cif: string | null; birthDate: string; employer: string; employmentYears: number;
   declaredMonthlyIncomeCentavos: number; verifiedMonthlyIncomeCentavos: number | null; monthlyObligationsCentavos: number;
