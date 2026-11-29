@@ -1,12 +1,12 @@
 # AI-Assisted Development and Verification Evidence
 
-Summary of [ai-evidence-log.md](ai-evidence-log.md) (E1 to E10, one entry per stage of the `main` history); each claim cites its entry.
+Summary of [ai-evidence-log.md](ai-evidence-log.md) (E1 to E10); each claim cites its entry.
 
 ![How I used and controlled the AI: my context, AI build steps, gates and my decisions](ai-workflow.svg)
 
 ## i. Task and context
 
-Task: the WhiteBank Lending MVP slice (application, decision, referral approval, booking): F1, F2 and the failure case. Context I gave the AI:
+Task: the MVP slice from application to booking: F1, F2 and the failure case. Context I gave the AI:
 
 - Challenge mechanics, PRD, participant guide and prototype (E1).
 - `docs/build-plan.md`, ADR-001 to ADR-004 and the `AGENTS.md` non-negotiables: centavo money, API-side maker-checker, reproducible decisions, idempotent booking (E1).
@@ -17,11 +17,11 @@ Task: the WhiteBank Lending MVP slice (application, decision, referral approval,
 | | A. Customer catalog permission | B. Demo hint leak |
 |---|---|---|
 | AI output | Catalog and quote endpoints (E3) | Seed hint naming the expected outcome (E3) |
-| What was wrong | No `@Roles`: any role could read customers' income and birth date; found by `/code-review` in a separate agent (E5) | The AI's first fix stripped it in the catalog only; a second review pass found the case list and detail still served it (E5) |
+| What was wrong | No `@Roles`: any role could read customers' income and birth date; found by `/code-review` in a separate agent (E5) | The first fix covered the catalog only; a second review found the case list and detail still served it (E5) |
 | Correction | Branch and loan officers only; e2e test for 403 and for officer access (E5) | Column never selected (`select: false`); one e2e test over all three responses (E5) |
 | Later checks | PR #2 review: fix holds (E7) | PR #2 review: holds; 452 tests, no cache (E7) |
 
-Other corrections: the API accepted a public JWT secret in production, now it refuses to start (E5). The capture form had its own rate and rounding; the AI first moved it into `ui`, then into `shared` so rounding lives in one place (E6). A seed comment the AI left stale was caught in review (E7). The proposal-verifier rejected a first draft; `/spec-review` caught overlong requirements (E9). The PDF and this summary lagged the code and were refreshed (E8, E10).
+Other corrections: the API now refuses to start in production with a public JWT secret (E5). The capture form duplicated rate and rounding; the AI moved it to `ui` first, then to `shared` so rounding lives in one place (E6). The proposal-verifier rejected a first draft; `/spec-review` caught overlong requirements (E9). The PDF and this summary lagged the code and were refreshed (E8, E10).
 
 ## v. AI assistance versus my decisions
 
@@ -32,7 +32,7 @@ Other corrections: the API accepted a public JWT secret in production, now it re
 | Drafted the ADRs | TypeORM, centavos with no `decimal.js`, package layout, lint rules (E1) |
 | Built booking and maker-checker | Supervisor as booking checker; one checker action books and disburses (E1, E3) |
 | Ran tests and reviews | Remove demo shortcuts (E4), later restore them for Demo Day (E9) |
-| Fixed findings | Backend fixes in PR #1, UI fixes in PR #2, all 10 review items fixed (E5, E7) |
+| Fixed findings | All 10 review items fixed: backend in PR #1, UI in PR #2 (E5, E7) |
 | Split the work into commits | Three PRs, small commits; I review and merge every PR (E4, E6, E9) |
 
 ## vi. Tools and limitations
@@ -48,4 +48,4 @@ Limitations:
 
 ---
 
-Word count: under 500 including headings (diagram excluded)
+Word count: 483 including headings and tables (diagram and this line excluded)

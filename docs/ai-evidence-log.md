@@ -235,3 +235,5 @@ No OpenSpec change (docs only).
 | `node docs/render-pdf.mjs` | PDF written; the intermediate HTML contains the new "Demo accounts" paragraph |
 
 **Not verified.** The PDF pages were not opened or read back (no PDF text tool on this machine). `docs/ai-workflow.svg` was checked by grep only; it cites no entries, so it was left unchanged.
+
+**Correction (Mon 30 Nov 2026).** The "kept under 500 words" claim above was wrong: a check against the challenge mechanics counted 523 words (headings and tables included, markdown symbols and the diagram line excluded). The AI had not counted after adding E9 and E10. On Andrei's go it trimmed the wording and dropped one minor example (the stale seed comment, E7, which the summary still cites elsewhere) to reach 483 words, and the summary's footer now states the counted number and the method.
