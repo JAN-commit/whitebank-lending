@@ -32,7 +32,10 @@ describe('role boundaries (enforced by the API)', () => {
       expect((await h.as(who, 'get', '/catalog/quote?amountCentavos=10000000&tenorMonths=12')).status).toBe(403);
     }
     for (const who of ['grace', 'paolo'] as const) {
-      expect((await h.as(who, 'get', '/catalog/applicants')).status).toBe(200);
+      const list = await h.as(who, 'get', '/catalog/applicants');
+      expect(list.status).toBe(200);
+      expect(list.body.length).toBeGreaterThan(0);
+      expect(list.body.every((a: Record<string, unknown>) => !('demoHint' in a))).toBe(true);
       expect((await h.as(who, 'get', '/catalog/quote?amountCentavos=10000000&tenorMonths=12')).status).toBe(200);
     }
   });

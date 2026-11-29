@@ -35,7 +35,6 @@ export class AuthController {
     return { accessToken: await this.jwt.signAsync({ sub: user.id }), user: publicUser(user) };
   }
 
-
   @Get('me')
   me(@CurrentUser() user: User) {
     return publicUser(user);
