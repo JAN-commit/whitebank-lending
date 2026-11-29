@@ -7,7 +7,7 @@ import type { Activity } from '@whitebank/ui/types';
 const LABEL: Record<string, string> = {
   APPLICATION_CREATED: 'Created application', INFO_REQUESTED: 'Requested documents from the borrower', DOCUMENTS_RECEIVED: 'Received the borrower documents (simulated upload)', STATEMENTS_ANALYSED: 'Analysed the bank statements (simulated)', RETURNED_TO_REVIEW: 'Returned the case to review', CONSENT_RECORDED: 'Recorded borrower consent', CONSENT_WITHDRAWN: 'Withdrew borrower consent', DRAFT_UPDATED: 'Edited draft', APPLICATION_SUBMITTED: 'Submitted application',
   DECISION_APPROVE: 'auto-approved the application', DECISION_REFER: 'referred to human review', DECISION_DECLINE: 'auto-declined the application',
-  DECISION_PENDING_MANUAL_REVIEW: 'Bureau unavailable: routed to manual review', RECOMMENDED: 'Recommended', APPROVED: 'Approved',
+  DECISION_PENDING_MANUAL_REVIEW: 'Routed to manual review: a service was unavailable', RECOMMENDED: 'Recommended', APPROVED: 'Approved',
   APPROVAL_BLOCKED_AUTHORITY: 'Approval blocked: above authority limit', DECLINED_BY_APPROVER: 'Declined by approver', RETURNED_TO_OFFICER: 'Returned to officer',
   BORROWER_ACCEPTED_AND_SIGNED: 'Borrower accepted and e-signed (simulated)', BOOKING_PREPARED: 'Prepared booking (maker)',
   LOAN_BOOKED: 'Booked loan in core banking (checker)', LOAN_DISBURSED: 'Disbursed', BOOKING_FAILED: 'Booking failed', DISBURSEMENT_FAILED: 'Disbursement failed',
