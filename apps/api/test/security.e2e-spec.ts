@@ -33,6 +33,7 @@ describe('role boundaries (enforced by the API)', () => {
     }
     for (const who of ['grace', 'paolo'] as const) {
       expect((await h.as(who, 'get', '/catalog/applicants')).status).toBe(200);
+      expect((await h.as(who, 'get', '/catalog/quote?amountCentavos=10000000&tenorMonths=12')).status).toBe(200);
     }
   });
 
