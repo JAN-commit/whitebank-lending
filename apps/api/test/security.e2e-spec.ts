@@ -24,6 +24,16 @@ describe('authentication', () => {
 });
 
 describe('role boundaries (enforced by the API)', () => {
+  it('the seeded demo hint (expected outcome) is in no response: catalog, case list or case detail', async () => {
+    const { id } = await h.submitted('CUST-002', 200_000, 36);
+    const detail = await h.as('paolo', 'get', `/applications/${id}`);
+    expect(detail.status).toBe(200);
+    const list = await h.as('paolo', 'get', '/applications');
+    expect(list.status).toBe(200);
+    const catalog = await h.as('paolo', 'get', '/catalog/applicants');
+    for (const body of [detail.body, list.body, catalog.body]) expect(JSON.stringify(body)).not.toMatch(/demoHint|demo_hint/);
+  });
+
   it('only branch and loan officers can read the customer catalog and the capture quote', async () => {
     for (const who of ['rina', 'marco', 'ella'] as const) {
       const list = await h.as(who, 'get', '/catalog/applicants');

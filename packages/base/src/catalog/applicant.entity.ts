@@ -18,5 +18,6 @@ export class Applicant {
   @Column({ name: 'existing_default', default: false }) existingDefault: boolean;
   @Column({ name: 'salary_crediting_customer', default: false }) salaryCreditingCustomer: boolean;
   @Column({ name: 'bureau_profile_key' }) bureauProfileKey: string;
-  @Column({ name: 'demo_hint', type: 'jsonb', nullable: true }) demoHint: { amountCentavos: number; tenorMonths: number; expected: string } | null;
+  /** Seeded test data naming the expected outcome; never selected, so no API response carries it. */
+  @Column({ name: 'demo_hint', type: 'jsonb', nullable: true, select: false }) demoHint: { amountCentavos: number; tenorMonths: number; expected: string } | null;
 }
