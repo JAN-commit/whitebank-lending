@@ -212,3 +212,26 @@ Change: `openspec/changes/archive/2026-11-29-restore-demo-shortcuts/`. Branch `f
 **Build plan.** Andrei gave the OK to update `docs/build-plan.md` section 10.
 
 **Not verified.** The walk ran at 1280 px in the light theme only.
+
+---
+
+## E10 - Docs re-aligned after PR #3 (Sun 29 Nov 2026)
+
+No OpenSpec change (docs only).
+
+**Task.** Andrei asked whether all documents were updated and aligned after PR #3.
+
+**What the AI did.** Compared the docs with the code and the git history, read-only first, and reported three gaps: `docs/design-notes.pdf` was rendered before PR #3 and still said the sign-in screen has no demo user shortcut; `docs/ai-evidence-summary.md` covered E1 to E8 only, still listed "Remove demo shortcuts" as Andrei's standing decision and quoted 270 Scenarios; `docs/build-plan.md` section 10 quoted 452 tests. After Andrei's go: ran the tests, updated the build plan numbers, added E9 and E10 to the summary (kept under 500 words), rendered the PDF again and wrote this entry.
+
+**What Andrei decided.** Fix all three in one docs change, and allowed the AI to run the tests for the real numbers.
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm turbo test --force` | 17 of 17 tasks, 0 cached; 443 tests: api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 181, backoffice 72, web 4 |
+| `node --test "eslint/*.test.mjs"` in `packages/config` (turbo did not print its count) | 18 of 18 passed; total 461 |
+| `pnpm turbo lint --force` | 17 of 17 tasks, 0 cached, 0 errors (warnings only) |
+| Scenario count | `grep '^#### Scenario' openspec/specs/*/spec.md`: 279 across 17 specs |
+| `node docs/render-pdf.mjs` | PDF written; the intermediate HTML contains the new "Demo accounts" paragraph |
+
+**Not verified.** The PDF pages were not opened or read back (no PDF text tool on this machine). `docs/ai-workflow.svg` was checked by grep only; it cites no entries, so it was left unchanged.
