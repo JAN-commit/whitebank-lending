@@ -30,3 +30,19 @@ Commit: `chore: initial repo with workspace, tooling and build plan`.
 - Scope: F1, F2 and the failure case with five roles; the other PRD flows are deferred (build plan section 8).
 
 **Not verified at this commit.** There is no app code yet, so nothing was run. Lint and tests first run with the core slice.
+
+---
+
+## E2 - OpenSpec specs and change records (Sun 29 Nov 2026)
+
+Commit: `docs: add OpenSpec specs for the core features`.
+
+**Task.** Commit the specs the code is checked against, so every later review can cite a Scenario.
+
+**Context given.** The build plan, the PRD flows F1 and F2, the failure case, ADR-001 to ADR-004.
+
+**What the AI produced.** 17 capability specs in `openspec/specs/` with 270 Scenarios in this commit: loan application, credit decision, referral approval, loan booking, API rate limiting, code standards, and the staff screens (sign-in, home, layout, case list, case detail, assisted application stepper, permission-aware actions, form validation, feedback, theme, public landing). Also 13 archived change records in `openspec/changes/archive/` (proposal, design, spec deltas and tasks per change).
+
+**Verification.** The change records carry the proposal-verifier results, for example `revamp-ui` task 9.5 (REJECT, issues fixed, then APPROVE) and `enforce-code-standards` design D (the verifier asked whether Next apps may import `shared`; John chose `ui` only).
+
+**Not verified.** `openspec validate` is not recorded for this commit. The specs describe the full target app, including the screens that land with the UI/UX PR, so until then the specs are ahead of the code.
