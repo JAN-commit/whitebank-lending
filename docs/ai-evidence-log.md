@@ -142,3 +142,22 @@ Commits (PR #2): `feat: revamp the staff screens with a guided application and c
 | Admin console fold and the five fix commits (`apps/admin` removed, so 28 tasks) | `pnpm turbo lint test --force`: 28 of 28 tasks, 0 cached (api e2e 116) |
 
 **Not verified.** No browser walk of each step. The revamp commit does not pass lint on its own (see above). Intermediate commits were not reviewed one by one; the house review covers the branch diff.
+
+---
+
+## E7 - House code review of PR #2 (Sun 29 Nov 2026)
+
+Commit: `docs: sync notes, comments and test numbers with the UI/UX code`.
+
+**Task.** Run `/code-review` on the PR #2 branch diff in a separate agent.
+
+**Result.** No code issue: the demo rules from E4 and the PR #1 fixes from E5 hold. It asked for 5 doc fixes and listed 5 nits. One doc fix was an AI error: the seed-data comment still said the form fills the loan request from the seed.
+
+**What John decided.** Fix all 10: the seed-data comment, design notes on the hidden over-limit and own-booking actions and on how errors are shown, the README demo hint and service count, the build plan test numbers, the `splitName` comment, a test name, and the seed runner no longer printing API details.
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm turbo lint test --force` after the fixes | 28 of 28 tasks, 0 cached; 452 tests: api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 176, backoffice 68, web 4, config 18 |
+
+**Not verified.** No browser walk after the fixes.

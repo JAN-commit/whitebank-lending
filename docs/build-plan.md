@@ -200,7 +200,7 @@ Time plan (rough): Fri night setup + plan; Sat items 1-6; Sun items 7-9; Mon ite
 
 ## 10. Implementation status (updated 29 Nov 2026)
 
-Backend items 1-8 are done (`apps/api`). On 29 Nov 2026, `pnpm turbo test --force` (18 of 18 tasks, 0 cached) runs 447 tests, all passing (API e2e against a real Postgres 111, API unit 5, base 10, decision 25, shared 15, core 8, ui 179, backoffice 63, admin 9, web 4, config 18); `pnpm lint` has 0 errors (warnings only). Every acceptance criterion in section 6 has at least one automated test:
+Backend items 1-8 are done (`apps/api`). On 29 Nov 2026, `pnpm turbo lint test --force` (28 of 28 tasks, 0 cached) runs 452 tests, all passing (API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 176, backoffice 68, web 4, config 18); lint has 0 errors (warnings only). Every acceptance criterion in section 6 has at least one automated test:
 
 | Area | Test file |
 |---|---|

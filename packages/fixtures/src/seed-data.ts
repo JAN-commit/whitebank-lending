@@ -55,9 +55,9 @@ export interface SeedApplicant {
   salaryCreditingCustomer: boolean;
   bureauProfileKey: string;
   /**
-   * Suggested demo request, used by tests only; the API never returns it. A new application fills the loan request
-   * (purpose, amount, tenor) from it when this customer is picked, so each customer starts on their own terms.
-   * `purpose` is one of the form's purpose options; it does not feed the credit decision.
+   * Suggested demo request, used only by tests and the `--demo-cases` seed runner; the API never returns it and the
+   * back office never reads it (the loan request starts empty). `purpose` is one of the form's purpose options; it
+   * does not feed the credit decision.
    */
   demo: { purpose: string; amountCentavos: number; tenorMonths: number; expected: string };
 }

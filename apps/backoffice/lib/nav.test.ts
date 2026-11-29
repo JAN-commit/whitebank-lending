@@ -13,7 +13,7 @@ describe('back office navigation', () => {
     for (const role of ['APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(local(role)).not.toContain('/applications/new');
   });
 
-  it('the loan ops supervisor gets the loan ops screens and landing (spec loan-booking, PRD 4.1), ', () => {
+  it('the loan ops supervisor gets the loan ops screens and landing (spec loan-booking, PRD 4.1)', () => {
     expect(local('LOAN_OPS_SUPERVISOR')).toEqual(local('LOAN_OPS'));
     expect(local('LOAN_OPS_SUPERVISOR')).toEqual(expect.arrayContaining(['/booking', '/disbursements', '/exceptions']));
     expect(LANDING.LOAN_OPS_SUPERVISOR).toBe('/home');
