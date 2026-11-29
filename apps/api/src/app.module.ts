@@ -5,7 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthGuard, BaseModule } from '@whitebank/base';
-import { ProblemDetailsFilter, throttleConfig } from '@whitebank/core';
+import { jwtSecret, ProblemDetailsFilter, throttleConfig } from '@whitebank/core';
 import { dataSourceOptions } from './database/data-source';
 import { SimulatorsModule } from './simulators/simulators.module';
 
@@ -16,7 +16,7 @@ import { SimulatorsModule } from './simulators/simulators.module';
     TypeOrmModule.forRootAsync({ useFactory: () => ({ ...dataSourceOptions(process.env.DATABASE_URL), migrationsRun: true }) }),
     JwtModule.registerAsync({
       global: true,
-      useFactory: () => ({ secret: process.env.JWT_SECRET ?? 'dev-only-secret-change-me', signOptions: { expiresIn: '8h' } }),
+      useFactory: () => ({ secret: jwtSecret(), signOptions: { expiresIn: '8h' } }),
     }),
     // Per address and per route; values read when the module is built (design D2, D4). Sign-in has its own limit.
     ThrottlerModule.forRootAsync({
