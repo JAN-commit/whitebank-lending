@@ -29,8 +29,9 @@ Start here.
 | Failure | A credit bureau outage sends the case to manual review instead of declining it; a core banking timeout during booking is retried with the same idempotency key and no duplicate loan is created | any case, toggles on the back office Simulated services screen |
 | Controls | Roles, maker-checker and authority limits enforced by the API (Miguel Torres, limit PHP 150,000, is blocked on Rafael Gomez's PHP 400,000 case and Rina Aquino approves it; the booking maker cannot confirm his own booking) | Rafael Gomez, PHP 400,000 / 36 months |
 
-On a new application the loan request starts empty and the customer list shows names only: type the amount and tenor
-from the Persona column.
+On a new application the customer list shows each customer with the planned outcome and a short reason (for example
+"Garcia, Lito Mendoza | Decline: credit score below 600"), and picking one fills amount, tenor and purpose from the seeded request; change
+them to try other terms (for Rafael Gomez's controls case, type PHP 400,000).
 
 Every simulated service has an outage mode and a timeout mode. Where each required capability is enforced and tested:
 [design notes, section 5](docs/design-notes.md#5-security-boundaries) and the tests listed in section 2.
@@ -54,8 +55,9 @@ the required slice. They are deferred: see [build plan section 8](docs/build-pla
 
 Sign in with email and password at `/login`. Every user has the test-only password `demo1234`. Everyone signs in on
 the back office (http://localhost:3000/login), where every role lands on Home, which shows that role's own work. The simulator toggles are a back office screen
-that every role opens from the sidebar (Integrations, Simulated services). The sign-in screen has
-no demo user shortcut: type the email from the table below and the shared test password.
+that every role opens from the sidebar (Integrations, Simulated services). The sign-in screen has a
+"Demo accounts" button that opens a dialog: picking a user fills the email and the shared test password, then press Sign in. The API still has no public
+staff list.
 A wrong email or password always shows "Email or password is incorrect"; too many attempts show the wait the API returns.
 
 | Role | Users | Can |

@@ -1,4 +1,4 @@
-import type { Channel, Role, Sla, Status } from './types';
+import type { Channel, DemoHint, Role, Sla, Status } from './types';
 
 /** Centavos (integer) to "PHP 1,234.56". Display only; no float math on money. */
 export function php(centavos: number | null | undefined): string {
@@ -212,4 +212,25 @@ export function matchesCustomer(
   const n = nameParts(a);
   const haystack = fold([n.last, n.first, n.middle, a.ref, a.cif].filter(Boolean).join(' '));
   return words.every((w) => haystack.includes(w));
+}
+
+/**
+ * Customer picker label (spec assisted-application-stepper "Customer step shows the core banking record"):
+ * "Garcia, Lito Mendoza | Decline: credit score below 600". No reason shows the outcome alone; a customer with no demo
+ * hint, or a hint with no outcome, shows the name only.
+ */
+export function pickerLabel(a: Parameters<typeof nameParts>[0] & { demoHint?: DemoHint | null }): string {
+  const h = a.demoHint;
+  if (!h?.outcome) return listName(a);
+  return `${listName(a)} | ${h.outcome}${h.reason ? `: ${h.reason}` : ''}`;
+}
+
+/**
+ * The seeded loan request as form values (spec "Picking a customer fills the seeded request"): amount as grouped pesos
+ * ("150,000"), tenor in months as text, and the purpose. Null when the customer has no demo hint.
+ */
+export function demoRequest(a: { demoHint?: DemoHint | null }): { amount: string; tenor: string; purpose: string } | null {
+  const h = a.demoHint;
+  if (!h) return null;
+  return { amount: centavosToPesosInput(h.amountCentavos), tenor: String(h.tenorMonths), purpose: h.purpose ?? '' };
 }

@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@whitebank/ui/api';
-import { byLastName, centavosToPesosInput, CLOSED, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php } from '@whitebank/ui/format';
+import { byLastName, centavosToPesosInput, CLOSED, demoRequest, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php, pickerLabel } from '@whitebank/ui/format';
 import { useApps } from '@/lib/use-apps';
 import type { Applicant, Application, Product, Quote } from '@whitebank/ui/types';
 import { regularInstallment } from '@whitebank/ui/decision-math';
@@ -128,12 +128,21 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   };
 
   /**
-   * On choosing a customer: the loan request is left as the officer typed it (spec assisted-application-stepper "Loan
-   * request starts empty"); if the case list shows an open application for them, ask before going further.
+   * On choosing a customer: fill amount, tenor and purpose from their seeded demo request (spec
+   * assisted-application-stepper "Picking a customer fills the seeded request"); the officer may change them. A customer
+   * with no demo hint leaves the request as it was. The picker is locked on a saved draft, so a reopened draft keeps its
+   * saved values. If the case list shows an open application for them, ask before going further.
    */
   const chooseCustomer = (id: string) => {
     const open = (openList ?? []).find((x) => x.applicantId === id && !CLOSED.includes(x.status) && x.id !== draft?.id);
     const who = applicants.find((a) => a.id === id);
+    const req = who ? demoRequest(who) : null;
+    if (req && !draft) {
+      setOtherPurpose(!!req.purpose && !(PURPOSE_OPTIONS as readonly string[]).includes(req.purpose));
+      form.setValue('amount', req.amount, { shouldValidate: true });
+      form.setValue('tenor', req.tenor, { shouldValidate: true });
+      form.setValue('purpose', req.purpose, { shouldValidate: true });
+    }
     // Open the dialog after the list has closed, so the Enter that picked the customer cannot also press a dialog button.
     if (open && who) setTimeout(() => setConflict({ id: open.id, ref: open.ref, name: who.fullName, message: `${who.fullName} already has an open ${open.product?.name ?? 'personal loan'} application (${open.ref}).` }), 150);
   };
@@ -216,7 +225,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
               <Combobox value={field.value} onValueChange={(v) => { field.onChange(v); chooseCustomer(v); }} disabled={!!draft} invalid={!!errors.applicantId} placeholder="Select customer..." aria-label="Existing customer"
                 searchPlaceholder="Search name, Customer ID or CIF" filter={matchesCustomer}
                 emptyText={(q) => (q ? `No customer matches "${q}"` : 'No customers to show')}
-                options={byLastName(applicants).map((a) => [a.id, listName(a), a])} />
+                options={byLastName(applicants).map((a) => [a.id, pickerLabel(a), a])} />
             )} />
           </Field>
           {applicant && name && (
@@ -245,6 +254,9 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
                 {ro('Declared monthly income', php(declared), true)}
                 {ro('Monthly obligations', php(applicant.monthlyObligationsCentavos), true)}
               </div>
+              {applicant.demoHint && (
+                <p className="note mt-3 mb-0"><span><b>Demo scenario:</b> {applicant.demoHint.expected}</span></p>
+              )}
             </>
           ) : (
             <EmptyState title="No customer chosen yet">Pick a customer to load their details from core banking.</EmptyState>

@@ -36,6 +36,9 @@ export const SEED_PRODUCT = {
   version: 'v6', // prototype product config version
 };
 
+/** Planned demo result shown in the back office customer picker. */
+export type DemoOutcome = 'Auto-approve' | 'Refer' | 'Decline';
+
 export interface SeedApplicant {
   ref: string;
   fullName: string;
@@ -55,11 +58,13 @@ export interface SeedApplicant {
   salaryCreditingCustomer: boolean;
   bureauProfileKey: string;
   /**
-   * Suggested demo request, used only by tests and the `--demo-cases` seed runner; the API never returns it and the
-   * back office never reads it (the loan request starts empty). `purpose` is one of the form's purpose options; it
-   * does not feed the credit decision.
+   * Suggested demo request (change `restore-demo-shortcuts`). The customer catalog returns it to branch and loan
+   * officers only, so the back office picker can show `outcome` and fill the loan request; the case list and case detail
+   * never carry it. `purpose` is one of the form's purpose options; it does not feed the credit decision. `outcome` is
+   * the result under normal simulators and `reason` the short why shown next to it in the picker; outage variants are in
+   * `expected`.
    */
-  demo: { purpose: string; amountCentavos: number; tenorMonths: number; expected: string };
+  demo: { purpose: string; amountCentavos: number; tenorMonths: number; outcome: DemoOutcome; reason: string; expected: string };
 }
 
 const P = pesos;
@@ -74,68 +79,68 @@ export const SEED_APPLICANTS: SeedApplicant[] = [
   { ref: 'CUST-001', fullName: 'Maria Santos', firstName: 'Maria', middleName: 'Villanueva', lastName: 'Santos', cif: 'CIF-0031552', birthDate: '1995-03-14', employer: 'Lumen Health Systems', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(78_000), verifiedMonthlyIncomeCentavos: P(78_000), monthlyObligationsCentavos: P(12_000),
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'MARIA',
-    demo: { purpose: 'Home improvement', amountCentavos: P(150_000), tenorMonths: 24, expected: 'F1: auto-approve, score 742 (A)' } },
+    demo: { purpose: 'Home improvement', amountCentavos: P(150_000), tenorMonths: 24, outcome: 'Auto-approve', reason: 'score 742 (A)', expected: 'F1: auto-approve, score 742 (A)' } },
   { ref: 'CUST-002', fullName: 'Joel Reyes', firstName: 'Joel', middleName: 'Mercado', lastName: 'Reyes', cif: null, birthDate: '1999-08-02', employer: 'Brightline BPO Services', employmentYears: 3,
     declaredMonthlyIncomeCentavos: P(56_000), verifiedMonthlyIncomeCentavos: null, monthlyObligationsCentavos: P(6_000),
     existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'JOEL',
-    demo: { purpose: 'Education', amountCentavos: P(200_000), tenorMonths: 36, expected: 'F2: refer, thin file and score 612 (C)' } },
+    demo: { purpose: 'Education', amountCentavos: P(200_000), tenorMonths: 36, outcome: 'Refer', reason: 'thin credit file, score 612', expected: 'F2: refer, thin file and score 612 (C)' } },
   { ref: 'CUST-003', fullName: 'Rafael Gomez', firstName: 'Rafael', middleName: 'Castillo', lastName: 'Gomez', cif: 'CIF-0021180', birthDate: '1979-07-07', employer: 'Gomez Hardware (owner)', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(180_000), verifiedMonthlyIncomeCentavos: P(165_000), monthlyObligationsCentavos: P(35_000),
     existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'RAFAEL',
-    demo: { purpose: 'Small business', amountCentavos: P(500_000), tenorMonths: 36, expected: 'Refer: above the PHP 300,000 auto-approval limit, 705 (B); needs an approver limit of PHP 500,000' } },
+    demo: { purpose: 'Small business', amountCentavos: P(500_000), tenorMonths: 36, outcome: 'Refer', reason: 'above the PHP 300,000 auto-approval limit', expected: 'Refer: above the PHP 300,000 auto-approval limit, 705 (B); needs an approver limit of PHP 500,000' } },
   { ref: 'CUST-004', fullName: 'Ramon Cruz', firstName: 'Ramon', middleName: 'Pascual', lastName: 'Cruz', cif: null, birthDate: '1974-05-20', employer: 'Undisclosed trading company', employmentYears: 4,
     declaredMonthlyIncomeCentavos: P(60_000), verifiedMonthlyIncomeCentavos: null, monthlyObligationsCentavos: 0,
     existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'RAMON',
-    demo: { purpose: 'Travel', amountCentavos: P(50_000), tenorMonths: 12, expected: 'Decline: sanctions knockout, not scored' } },
+    demo: { purpose: 'Travel', amountCentavos: P(50_000), tenorMonths: 12, outcome: 'Decline', reason: 'sanctions match', expected: 'Decline: sanctions knockout, not scored' } },
   { ref: 'CUST-005', fullName: 'Ben Ocampo', firstName: 'Ben', middleName: 'Salazar', lastName: 'Ocampo', cif: 'CIF-0018840', birthDate: '1956-06-01', employer: 'Retired', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(40_000), verifiedMonthlyIncomeCentavos: P(40_000), monthlyObligationsCentavos: 0,
     existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'BEN',
-    demo: { purpose: 'Medical', amountCentavos: P(50_000), tenorMonths: 12, expected: 'Decline: age outside 21-65' } },
+    demo: { purpose: 'Medical', amountCentavos: P(50_000), tenorMonths: 12, outcome: 'Decline', reason: 'age outside 21 to 65', expected: 'Decline: age outside 21-65' } },
   { ref: 'CUST-006', fullName: 'Jessa Manalo', firstName: 'Jessa', middleName: 'Rivera', lastName: 'Manalo', cif: 'CIF-0046612', birthDate: '1985-12-12', employer: 'Isla Foods Corporation', employmentYears: 3,
     declaredMonthlyIncomeCentavos: P(55_000), verifiedMonthlyIncomeCentavos: P(55_000), monthlyObligationsCentavos: P(4_000),
     existingDefault: true, salaryCreditingCustomer: true, bureauProfileKey: 'JESSA',
-    demo: { purpose: 'Debt consolidation', amountCentavos: P(60_000), tenorMonths: 12, expected: 'Decline: existing default' } },
+    demo: { purpose: 'Debt consolidation', amountCentavos: P(60_000), tenorMonths: 12, outcome: 'Decline', reason: 'existing default', expected: 'Decline: existing default' } },
   { ref: 'CUST-007', fullName: 'Lito Garcia', firstName: 'Lito', middleName: 'Mendoza', lastName: 'Garcia', cif: null, birthDate: '1988-01-10', employer: 'Pacific Sun Electronics', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(35_000), verifiedMonthlyIncomeCentavos: P(35_000), monthlyObligationsCentavos: P(2_000),
     existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'LITO',
-    demo: { purpose: 'Vehicle', amountCentavos: P(80_000), tenorMonths: 12, expected: 'Decline: score below 600, 578' } },
+    demo: { purpose: 'Vehicle', amountCentavos: P(80_000), tenorMonths: 12, outcome: 'Decline', reason: 'credit score below 600', expected: 'Decline: score below 600, 578' } },
   { ref: 'CUST-008', fullName: 'Liza Navarro', firstName: 'Liza', middleName: 'Fernandez', lastName: 'Navarro', cif: 'CIF-0048213', birthDate: '1992-06-15', employer: 'Meridian Logistics Inc.', employmentYears: 3,
     declaredMonthlyIncomeCentavos: P(85_000), verifiedMonthlyIncomeCentavos: P(64_000), monthlyObligationsCentavos: P(9_000),
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'LIZA',
-    demo: { purpose: 'Home repair', amountCentavos: P(200_000), tenorMonths: 24, expected: 'Refer: declared PHP 85,000 vs verified PHP 64,000, score 695 (C)' } },
+    demo: { purpose: 'Home repair', amountCentavos: P(200_000), tenorMonths: 24, outcome: 'Refer', reason: 'declared and verified income differ', expected: 'Refer: declared PHP 85,000 vs verified PHP 64,000, score 695 (C)' } },
   { ref: 'CUST-009', fullName: 'Nico Villareal', firstName: 'Nico', middleName: 'Herrera', lastName: 'Villareal', cif: 'CIF-0040392', birthDate: '1990-09-09', employer: 'Sierra Telecom', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(70_000), verifiedMonthlyIncomeCentavos: P(70_000), monthlyObligationsCentavos: P(18_500),
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'NICO',
-    demo: { purpose: 'Debt consolidation', amountCentavos: P(250_000), tenorMonths: 24, expected: 'Debt-to-income above 40%, 668 (C)' } },
+    demo: { purpose: 'Debt consolidation', amountCentavos: P(250_000), tenorMonths: 24, outcome: 'Refer', reason: 'debt-to-income above 40%', expected: 'Debt-to-income above 40%, 668 (C)' } },
   { ref: 'CUST-010', fullName: 'Bea Ramirez', firstName: 'Bea', middleName: 'Soriano', lastName: 'Ramirez', cif: 'CIF-0049920', birthDate: '1993-02-02', employer: 'Harbor Pharmacy', employmentYears: 3,
     declaredMonthlyIncomeCentavos: P(38_000), verifiedMonthlyIncomeCentavos: P(38_000), monthlyObligationsCentavos: P(3_000),
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'BEA',
-    demo: { purpose: 'Wedding or family event', amountCentavos: P(90_000), tenorMonths: 18, expected: 'Auto-approve, 721 (B); refer during a bureau outage' } },
+    demo: { purpose: 'Wedding or family event', amountCentavos: P(90_000), tenorMonths: 18, outcome: 'Auto-approve', reason: 'score 721 (B)', expected: 'Auto-approve, 721 (B); refer during a bureau outage' } },
   { ref: 'CUST-011', fullName: 'Paulo Esguerra', firstName: 'Paulo', middleName: 'Aguilar', lastName: 'Esguerra', cif: 'CIF-0051907', birthDate: '1997-11-11', employer: 'Northwind Retail Corp.', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(42_000), verifiedMonthlyIncomeCentavos: P(42_000), monthlyObligationsCentavos: P(3_500),
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'PAULO',
-    demo: { purpose: 'Travel', amountCentavos: P(60_000), tenorMonths: 18, expected: 'Auto-approve, 703 (B)' } },
+    demo: { purpose: 'Travel', amountCentavos: P(60_000), tenorMonths: 18, outcome: 'Auto-approve', reason: 'score 703 (B)', expected: 'Auto-approve, 703 (B)' } },
   { ref: 'CUST-012', fullName: 'Hannah Lopez', firstName: 'Hannah', middleName: 'Valdez', lastName: 'Lopez', cif: 'CIF-0039114', birthDate: '1996-04-04', employer: 'Cordillera Foods', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(52_000), verifiedMonthlyIncomeCentavos: P(52_000), monthlyObligationsCentavos: P(5_000),
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'HANNAH',
-    demo: { purpose: 'Education', amountCentavos: P(120_000), tenorMonths: 24, expected: 'Refer: score 683 in the referral band' } },
+    demo: { purpose: 'Education', amountCentavos: P(120_000), tenorMonths: 24, outcome: 'Refer', reason: 'score in the referral band', expected: 'Refer: score 683 in the referral band' } },
   { ref: 'CUST-013', fullName: 'Mark Dela Cruz', firstName: 'Mark', middleName: 'Santiago', lastName: 'Dela Cruz', cif: 'CIF-0050318', birthDate: '1991-10-10', employer: 'Cordillera Foods', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(40_000), verifiedMonthlyIncomeCentavos: P(40_000), monthlyObligationsCentavos: P(2_000),
     existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'MARK',
-    demo: { purpose: 'Home repair', amountCentavos: P(60_000), tenorMonths: 12, expected: 'Auto-approve, 732 (B)' } },
+    demo: { purpose: 'Home repair', amountCentavos: P(60_000), tenorMonths: 12, outcome: 'Auto-approve', reason: 'score 732 (B)', expected: 'Auto-approve, 732 (B)' } },
   { ref: 'CUST-014', fullName: 'Kristine Uy', firstName: 'Kristine', middleName: 'Go', lastName: 'Uy', cif: null, birthDate: '1998-01-20', employer: 'Tala Software Studio', employmentYears: 1,
     declaredMonthlyIncomeCentavos: P(35_000), verifiedMonthlyIncomeCentavos: P(35_000), monthlyObligationsCentavos: 0,
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'KRISTINE',
-    demo: { purpose: 'Medical', amountCentavos: P(40_000), tenorMonths: 12, expected: 'Auto-approve, 713 (B); refer during a KYC and AML outage' } },
+    demo: { purpose: 'Medical', amountCentavos: P(40_000), tenorMonths: 12, outcome: 'Auto-approve', reason: 'score 713 (B)', expected: 'Auto-approve, 713 (B); refer during a KYC and AML outage' } },
   { ref: 'CUST-015', fullName: 'Ana Dizon', firstName: 'Ana', middleName: 'Lim', lastName: 'Dizon', cif: 'CIF-0052201', birthDate: '1988-01-25', employer: 'Cordillera Foods', employmentYears: 6,
     declaredMonthlyIncomeCentavos: P(46_000), verifiedMonthlyIncomeCentavos: P(46_000), monthlyObligationsCentavos: P(4_000),
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'ANA',
-    demo: { purpose: 'Wedding or family event', amountCentavos: P(80_000), tenorMonths: 12, expected: 'Auto-approve, 728 (B)' } },
+    demo: { purpose: 'Wedding or family event', amountCentavos: P(80_000), tenorMonths: 12, outcome: 'Auto-approve', reason: 'score 728 (B)', expected: 'Auto-approve, 728 (B)' } },
   { ref: 'CUST-016', fullName: 'Ivy Domingo', firstName: 'Ivy', middleName: 'Ramos', lastName: 'Domingo', cif: 'CIF-0052877', birthDate: '1993-05-05', employer: 'Summit BPO Philippines', employmentYears: 6,
     // PHP 5,083.34 keeps the centavos: debt-to-income is exactly 40.00% for PHP 250,000 / 24 months under the workbook formula.
     declaredMonthlyIncomeCentavos: P(50_000), verifiedMonthlyIncomeCentavos: P(50_000), monthlyObligationsCentavos: 508_334,
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'IVY',
-    demo: { purpose: 'Vehicle', amountCentavos: P(250_000), tenorMonths: 24, expected: 'Auto-approve at the 40% debt-to-income line, 721 (B)' } },
+    demo: { purpose: 'Vehicle', amountCentavos: P(250_000), tenorMonths: 24, outcome: 'Auto-approve', reason: 'debt-to-income exactly at 40%', expected: 'Auto-approve at the 40% debt-to-income line, 721 (B)' } },
 ];
 
 /**

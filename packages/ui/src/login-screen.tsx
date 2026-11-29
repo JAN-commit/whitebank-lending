@@ -7,18 +7,63 @@ import { useZodForm } from './form';
 import { Mark } from './icons';
 import { signInSchema, type SignInValues } from './schemas/sign-in';
 import { useSession } from './session';
+import { ROLE_LABEL } from './format';
 import { reasonMessage, signInMessage } from './sign-in';
 import type { Role } from './types';
-import { Button, Field, Input, ThemeToggle } from './ui';
+import { Button, Field, Input, ThemeToggle, ViewDialog } from './ui';
+
+/** A seeded staff user offered as a one-click fill on the sign-in screen. `note` says what the account is there to show. */
+export interface DemoAccount { name: string; role: Role; email: string; note?: string }
+
+/** Demo accounts are grouped under their role, in the order a loan moves through the roles. */
+const DEMO_ROLE_ORDER: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'];
+
+/**
+ * "Demo accounts" button and its dialog (spec staff-sign-in "Demo accounts fill the form"): accounts grouped under
+ * their role; a pick closes the dialog and hands the account to `onPick`, which fills the form. Never signs in.
+ */
+function DemoAccounts({ accounts = [], password, onPick }: { accounts?: DemoAccount[]; password?: string; onPick: (email: string, password: string) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!accounts.length || !password) return null;
+  const roles = DEMO_ROLE_ORDER.filter((r) => accounts.some((a) => a.role === r));
+  const pick = (a: DemoAccount) => { setOpen(false); onPick(a.email, password); };
+  return (
+    <>
+      <Button variant="secondary" className="demo-open mt-3 w-full" aria-haspopup="dialog" onClick={() => setOpen(true)}>Demo accounts</Button>
+      <ViewDialog open={open} title="Demo accounts" onClose={() => setOpen(false)}>
+        <p className="muted mt-0 mb-3 text-[13px]">Synthetic users with the test password {password}. Pick one to fill the form, then press Sign in.</p>
+        {roles.map((r) => (
+          <section key={r} className="demo-role" aria-labelledby={`demo-role-${r}`}>
+            <p id={`demo-role-${r}`} className="demo-role-t">{ROLE_LABEL[r]}</p>
+            <div className="demo-accts-grid">
+              {accounts.filter((a) => a.role === r).map((a) => (
+                <Button key={a.email} variant="secondary" size="sm" className="demo-acct h-auto flex-col items-start justify-center text-left whitespace-normal" aria-label={`Fill sign-in as ${a.name}, ${ROLE_LABEL[a.role]}`} onClick={() => pick(a)}>
+                  <b>{a.name}</b>
+                  {a.note && <small>{a.note}</small>}
+                </Button>
+              ))}
+            </div>
+          </section>
+        ))}
+      </ViewDialog>
+    </>
+  );
+}
 
 /**
  * Staff sign-in used by the back office (spec staff-sign-in). Email and password checked with Zod
  * before sending; one generic message for bad credentials; rate-limit and session-timeout messages; redirect by role.
- * No demo user shortcut (spec staff-sign-in "No demo user shortcut"): staff type their email and password. No auth
- * logic lives here: the API checks everything.
+ * Optional demo accounts (spec staff-sign-in "Demo accounts fill the form"): a "Demo accounts" button opens a dialog;
+ * picking an account fills the email and the shared test password and never submits, so sign-in still goes through the same form, rate limit and messages. The list is
+ * passed in by the app; the API has no public staff list. No auth logic lives here: the API checks everything.
  * Layout: the form on the left and an illustrated bank front on the right (hidden under 900 px).
  */
-export function LoginScreen({ brand, landing }: { brand: string; landing: (role: Role) => string }) {
+export function LoginScreen({ brand, landing, demoAccounts, demoPassword }: {
+  brand: string;
+  landing: (role: Role) => string;
+  demoAccounts?: DemoAccount[];
+  demoPassword?: string;
+}) {
   const { login } = useSession();
   const router = useRouter();
   const form = useZodForm(signInSchema, { defaultValues: { email: '', password: '' } });
@@ -29,6 +74,15 @@ export function LoginScreen({ brand, landing }: { brand: string; landing: (role:
   // Read after mount: the query string is not known during server render.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of ?reason= after hydration
   useEffect(() => { setReason(reasonMessage(new URLSearchParams(window.location.search).get('reason'))); }, []);
+
+  /** Fill only: the user still presses Sign in. */
+  const fillDemo = (email: string, password: string) => {
+    setFailure(null);
+    form.setValue('email', email, { shouldValidate: true });
+    form.setValue('password', password, { shouldValidate: true });
+    // After the dialog has closed and handed focus back, move it to Sign in.
+    setTimeout(() => document.querySelector<HTMLButtonElement>('.auth-submit')?.focus(), 0);
+  };
 
   const submit = form.handleSubmit(async (v: SignInValues) => {
     setFailure(null);
@@ -71,6 +125,7 @@ export function LoginScreen({ brand, landing }: { brand: string; landing: (role:
               </Field>
               <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting || undefined} className="auth-submit mt-2 w-full">{isSubmitting ? 'Signing in...' : 'Sign in'}</Button>
             </form>
+            <DemoAccounts accounts={demoAccounts} password={demoPassword} onPick={fillDemo} />
             <p className="auth-notice"><LockKeyhole aria-hidden="true" className="size-4" />WhiteBank will never ask for your password by email, text or phone call.</p>
           </div>
         </section>

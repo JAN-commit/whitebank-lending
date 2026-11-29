@@ -22,6 +22,9 @@ export class Applicant {
   @Column({ name: 'existing_default', default: false }) existingDefault: boolean;
   @Column({ name: 'salary_crediting_customer', default: false }) salaryCreditingCustomer: boolean;
   @Column({ name: 'bureau_profile_key' }) bureauProfileKey: string;
-  /** Seeded test data naming the expected outcome; never selected, so no API response carries it. */
-  @Column({ name: 'demo_hint', type: 'jsonb', nullable: true, select: false }) demoHint: { purpose?: string; amountCentavos: number; tenorMonths: number; expected: string } | null;
+  /**
+   * Seeded demo request and planned outcome. Not selected by default, so case responses never carry it; only the
+   * customer catalog adds it, for branch and loan officers (change restore-demo-shortcuts).
+   */
+  @Column({ name: 'demo_hint', type: 'jsonb', nullable: true, select: false }) demoHint: { purpose?: string; amountCentavos: number; tenorMonths: number; outcome?: string; reason?: string; expected: string } | null;
 }

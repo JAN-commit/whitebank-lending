@@ -179,3 +179,26 @@ Commit: `docs: align notes and diagrams with the required slice and add the AI e
 **What John decided.** Fix the doc gaps. Repository access, the video and the dev deployment stay with him.
 
 **Not verified.** No tests or lint were run (docs only). The PDF was checked by reading its pages, not printed. Still open outside the docs: reviewers need repository access, the video shows the UI from before the 29 Nov restyle, and the app is not yet on the challenge dev environment (Render is the fallback, `render.yaml`).
+
+---
+
+## E9 - Demo shortcuts restored for Demo Day (Sun 29 Nov 2026)
+
+Change: `openspec/changes/restore-demo-shortcuts/`. Commit: `feat: restore the demo account dialog and scenario hints in the customer picker` on branch `feat/restore-demo-shortcuts`.
+
+**Task.** Andrei asked for one-click demo accounts on sign-in that fill email and password, and for each customer in the picker to show the planned scenario ("Maria Santos | Auto-approve") with the loan request filled in.
+
+**What the AI did.** Flagged that both requests reverse Andrei's earlier `remove-demo-shortcuts` decision and contradict two specs (staff-sign-in "No demo user shortcut", assisted-application-stepper "name only" and "Loan request starts empty"), and offered options. Wrote the OpenSpec change. The proposal-verifier rejected the first draft (proposal over 400 words, no Scenario for roles refused the catalog, one e2e test not named in the tasks); fixed, then approved. Implemented: `outcome` on each seeded demo, the catalog alone selects the demo hint, `pickerLabel` and `demoRequest` helpers, an optional `demoAccounts` list on the sign-in screen, in a dialog opened by a "Demo accounts" button after Andrei asked for a modal (fill only, no submit), the back office demo account list with a drift test against the seed, and the form filling the request on pick.
+
+**What Andrei decided.** Demo accounts always on, in every build including the deployed one, over a development-only flag or a cheat sheet; picker shows name, outcome and a short reason (added after Andrei saw the outcome alone on screen) and fills the request. The AI advised against renaming the customers' `fullName` (it would reach loan accounts, case history and tests); not done.
+
+**Kept.** `GET /api/auth/demo-users` still answers 404; the case list and case detail still never carry the demo hint; the catalog stays limited to branch and loan officers.
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm turbo lint test --force` | 28 of 28 tasks, 0 cached, 0 lint errors; api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 181, backoffice 71, web 4 |
+| Lint warnings on changed files | `LoginScreen` went from complexity 13 to 16 and over 80 lines; the AI moved the dialog into `DemoAccounts`, back to 13 (same as `main`). `ApplicationForm` warnings were there before |
+| `pnpm turbo lint test --force` for ui and backoffice after that refactor | 5 of 5 tasks, 0 cached; ui 181, backoffice 71 |
+
+**Not verified.** Andrei looked at the picker and the dialog on screen and asked for the reason and the role grouping (both done), but the Scenario walks in tasks 3.4 and 3.5 are not recorded. `docs/build-plan.md` section 10 still says "no demo user shortcut": waiting for Andrei's OK to edit the source of truth.

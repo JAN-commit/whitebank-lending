@@ -23,11 +23,15 @@ export class CatalogController {
     @InjectRepository(Product) private readonly products: Repository<Product>,
   ) {}
 
-  /** Customer records carry income, obligations and birth date: only the roles that capture applications read them. */
+  /**
+   * Customer records carry income, obligations and birth date: only the roles that capture applications read them.
+   * The seeded demo hint (planned outcome and request) is selected here only (change restore-demo-shortcuts); the
+   * entity keeps it `select: false`, so the case list and case detail never carry it.
+   */
   @Get('applicants')
   @Roles('BRANCH_OFFICER', 'LOAN_OFFICER')
   listApplicants() {
-    return this.applicants.find({ order: { ref: 'ASC' } });
+    return this.applicants.createQueryBuilder('a').addSelect('a.demoHint').orderBy('a.ref', 'ASC').getMany();
   }
 
   /** Each product carries the grade C rate the capture quote uses, so the form's fallback estimate has no rate of its own. */

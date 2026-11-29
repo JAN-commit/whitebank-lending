@@ -14,7 +14,10 @@ export interface Applicant {
   id: string; ref: string; fullName: string; firstName?: string | null; middleName?: string | null; lastName?: string | null; cif: string | null; birthDate: string; employer: string; employmentYears: number;
   declaredMonthlyIncomeCentavos: number; verifiedMonthlyIncomeCentavos: number | null; monthlyObligationsCentavos: number;
   existingDefault: boolean; salaryCreditingCustomer: boolean; bureauProfileKey: string;
+  /** Seeded demo request and planned outcome; only the customer catalog returns it (change restore-demo-shortcuts). */
+  demoHint?: DemoHint | null;
 }
+export interface DemoHint { purpose?: string; amountCentavos: number; tenorMonths: number; outcome?: 'Auto-approve' | 'Refer' | 'Decline'; reason?: string; expected: string }
 export interface Application {
   id: string; ref: string; status: Status; applicantId: string; productId: string; applicant?: Applicant; product?: Product;
   requestedAmountCentavos: number | null; requestedTenorMonths: number | null; purpose: string | null;
