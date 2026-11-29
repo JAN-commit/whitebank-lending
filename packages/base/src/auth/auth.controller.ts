@@ -35,12 +35,6 @@ export class AuthController {
     return { accessToken: await this.jwt.signAsync({ sub: user.id }), user: publicUser(user) };
   }
 
-  /** Demo sign-in picker: lists seeded staff (no passwords). */
-  @Public()
-  @Get('demo-users')
-  async demoUsers() {
-    return (await this.users.find({ order: { role: 'ASC', name: 'ASC' } })).map(publicUser);
-  }
 
   @Get('me')
   me(@CurrentUser() user: User) {

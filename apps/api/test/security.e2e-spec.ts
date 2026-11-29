@@ -7,6 +7,11 @@ afterAll(() => h.stop());
 beforeEach(() => h.reset());
 
 describe('authentication', () => {
+  it('no public demo users list: the staff list is not served', async () => {
+    const r = await h.http().get('/api/auth/demo-users');
+    expect(r.status).toBe(404);
+    expect(JSON.stringify(r.body)).not.toContain('@whitebank.test');
+  });
   it('rejects requests without a token', async () => {
     const r = await h.http().get('/api/applications');
     expect(r.status).toBe(401);

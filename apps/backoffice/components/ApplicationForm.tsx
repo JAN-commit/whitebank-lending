@@ -73,7 +73,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     },
   });
   const { errors } = form.formState;
-  const [applicantId, amount, tenor, purpose] = useWatch({ control: form.control, name: ['applicantId', 'amount', 'tenor', 'purpose'] });
+  const [applicantId, amount, tenor] = useWatch({ control: form.control, name: ['applicantId', 'amount', 'tenor'] });
 
   useEffect(() => {
     Promise.all([api<Applicant[]>('/catalog/applicants'), api<Product[]>('/catalog/products')])
@@ -160,13 +160,6 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     }
   };
 
-  const useDemo = () => {
-    if (!applicant?.demoHint) return;
-    form.setValue('amount', centavosToPesosInput(applicant.demoHint.amountCentavos), { shouldValidate: form.formState.isSubmitted });
-    form.setValue('tenor', String(applicant.demoHint.tenorMonths), { shouldValidate: form.formState.isSubmitted });
-    if (!purpose) form.setValue('purpose', 'Home improvement');
-  };
-
   const wide = !existing;
   const install = quote ? quote.regularInstallmentCentavos : amountCentavos !== null && tenorN && tenorN > 0 ? indicativeInstallment(amountCentavos, tenorN) : null;
   const declared = applicant?.declaredMonthlyIncomeCentavos ?? 0;
@@ -213,14 +206,6 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
         <Field label="Monthly obligations (₱)"><Input value={applicant ? php(applicant.monthlyObligationsCentavos) : ''} disabled /></Field>
       </div>
       <div className="mc">Indicative monthly repayment <b className="num">{install !== null ? php(install) : '-'}</b> <span className="muted">{quote ? 'at grade C pricing · calculated by core' : quoteErr ? 'estimate: core banking is not responding, final figures come from core at the offer' : 'at grade C pricing'}</span>{quote && <SimTag />}</div>
-      {applicant?.demoHint && (
-        <div style={{ marginTop: 10 }}>
-          <Banner tone="info" title="Demo scenario:">
-            {applicant.demoHint.expected} with {php(applicant.demoHint.amountCentavos)} / {applicant.demoHint.tenorMonths} months.{' '}
-            <Button size="sm" variant="secondary" className="mt-1" onClick={useDemo}>Use these values</Button>
-          </Banner>
-        </div>
-      )}
     </Card>
   );
 
