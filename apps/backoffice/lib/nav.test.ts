@@ -13,12 +13,26 @@ describe('back office navigation', () => {
     for (const role of ['APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(local(role)).not.toContain('/applications/new');
   });
 
-  it('the loan ops supervisor gets the loan ops screens and landing (spec loan-booking, PRD 4.1), plus the simulator link', () => {
+  it('the loan ops supervisor gets the loan ops screens and landing (spec loan-booking, PRD 4.1), ', () => {
     expect(local('LOAN_OPS_SUPERVISOR')).toEqual(local('LOAN_OPS'));
     expect(local('LOAN_OPS_SUPERVISOR')).toEqual(expect.arrayContaining(['/booking', '/disbursements', '/exceptions']));
-    expect(LANDING.LOAN_OPS_SUPERVISOR).toBe('/booking');
-    const external = hrefs('LOAN_OPS_SUPERVISOR').filter((h) => !h.startsWith('/'));
-    expect(external.map((h) => h.replace(/^https?:\/\/[^/]+/, ''))).toEqual(['/simulators']);
-    expect(hrefs('LOAN_OPS').some((h) => !h.startsWith('/'))).toBe(false);
+    expect(LANDING.LOAN_OPS_SUPERVISOR).toBe('/home');
+  });
+
+  it('Scenario "Simulated services link for every role": the sidebar ends with the admin console simulators link', () => {
+    for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) {
+      const groups = navFor(role);
+      const last = groups[groups.length - 1];
+      expect(last.group).toBe('Integrations');
+      expect(last.items.map((i) => i.href.replace(/^https?:\/\/[^/]+/, ''))).toEqual(['/simulators']);
+    }
+  });
+});
+
+describe('spec permission-aware-actions', () => {
+  it('Scenario "Navigation for an approver": no new application, booking or disbursement link', () => {
+    const h = local('APPROVER');
+    expect(h).toContain('/approvals');
+    for (const x of ['/applications/new', '/booking', '/disbursements']) expect(h).not.toContain(x);
   });
 });

@@ -1,8 +1,8 @@
 'use client';
-import { LoginScreen, ROLE_ORDER } from '@whitebank/ui/login-screen';
+import { LoginScreen } from '@whitebank/ui/login-screen';
 import { LANDING } from '@/lib/queues';
 
-/** Every role can sign in here. What each role can do is checked by the API, not by this picker. */
+/** Every role can sign in here. What each role can do is checked by the API, not by this screen. */
 export default function LoginPage() {
-  return <LoginScreen brand="Lending Ops" roles={ROLE_ORDER} landing={(role) => LANDING[role]} />;
+  return <LoginScreen brand="Lending Ops" landing={(role) => LANDING[role]} />;
 }

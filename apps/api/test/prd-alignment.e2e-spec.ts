@@ -7,7 +7,7 @@ afterAll(() => h.stop());
 beforeEach(() => h.reset());
 
 describe('LND-INT-006 consent capture', () => {
-  it('records each of the three consents with time, version and channel, and blocks submission until all are given', async () => {
+  it('spec assisted-application-stepper "API refuses a submission without consent": records each of the three consents with time, version and channel, and blocks submission until all are given', async () => {
     const draft = await h.as('paolo', 'post', '/applications', {
       applicantId: h.applicantId('CUST-001'), productId: h.productId, requestedAmountCentavos: pesos(150_000), requestedTenorMonths: 24, purpose: 'Home improvement',
     });
@@ -166,5 +166,17 @@ describe('LND-BKG-001 pre-booking checklist', () => {
     expect(r.body.code).toBe('PRE_BOOKING_CHECK_FAILED');
     expect(r.body.failed.map((f: { id: string }) => f.id)).toEqual(['CONSENT']);
     expect(await h.count('bookings')).toBe(0);
+  });
+});
+
+describe('applicant name parts (revamp-ui, migration ApplicantNameParts)', () => {
+  it('the seeded customers carry last, first and middle name; fullName stays the display name', async () => {
+    const r = await h.as('paolo', 'get', '/catalog/applicants');
+    expect(r.status).toBe(200);
+    const maria = r.body.find((a: { ref: string }) => a.ref === 'CUST-001');
+    expect(maria).toMatchObject({ fullName: 'Maria Santos', firstName: 'Maria', middleName: 'Villanueva', lastName: 'Santos' });
+    const mark = r.body.find((a: { ref: string }) => a.ref === 'CUST-013');
+    expect(mark).toMatchObject({ firstName: 'Mark', lastName: 'Dela Cruz' });
+    expect(r.body.every((a: { middleName: string | null }) => !!a.middleName)).toBe(true);
   });
 });

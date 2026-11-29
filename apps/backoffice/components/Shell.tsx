@@ -2,7 +2,6 @@
 import { AppShell, type NavGroup } from '@whitebank/ui/app-shell';
 import { Icon } from '@whitebank/ui/icons';
 import type { User } from '@whitebank/ui/types';
-import { ADMIN_URL } from '@/lib/admin-link';
 import { navFor, type CountKey, type NavGroupDef } from '@/lib/nav';
 import { navCounts } from '@/lib/queues';
 import { useApps } from '@/lib/use-apps';
@@ -31,7 +30,7 @@ export function Shell({ children, crumbs }: { children: React.ReactNode; crumbs?
     return withIcons(navFor(user.role)).map((g) => ({ group: g.group, items: g.items.map(({ count, ...n }) => ({ ...n, count: count && counts ? counts[count] : 0 })) }));
   };
   return (
-    <AppShell brand="Lending Ops" nav={nav} simulatorsHref={`${ADMIN_URL}/simulators`} activeHref={(path, groups) => activeHref(path, groups as Group[])} crumbs={crumbs}>
+    <AppShell brand="Lending Ops" nav={nav} activeHref={(path, groups) => activeHref(path, groups as Group[])} crumbs={crumbs}>
       {children}
     </AppShell>
   );

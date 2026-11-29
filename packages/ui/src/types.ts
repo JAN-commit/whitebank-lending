@@ -11,7 +11,7 @@ export type Status =
 export interface User { id: string; email: string; name: string; role: Role; authorityLimitCentavos: number | null }
 export interface Product { id: string; code: string; name: string; version: string; minAmountCentavos: number; maxAmountCentavos: number; minTenorMonths: number; maxTenorMonths: number; autoApproveLimitCentavos: number; activeRuleSetVersion: string }
 export interface Applicant {
-  id: string; ref: string; fullName: string; cif: string | null; birthDate: string; employer: string; employmentYears: number;
+  id: string; ref: string; fullName: string; firstName?: string | null; middleName?: string | null; lastName?: string | null; cif: string | null; birthDate: string; employer: string; employmentYears: number;
   declaredMonthlyIncomeCentavos: number; verifiedMonthlyIncomeCentavos: number | null; monthlyObligationsCentavos: number;
   existingDefault: boolean; salaryCreditingCustomer: boolean; bureauProfileKey: string;
 }
@@ -39,7 +39,7 @@ export interface DecisionRecord {
   score: number | null; grade: string | null; inputs: Record<string, unknown> & { kyc: { provider: string; reference: string; identityVerified: boolean; sanctionsMatch: boolean } | null; kycError: string | null; bureau: { provider: string; bureauRef: string; fileDepth: string; tradeLines: number } | null; bureauError: string | null; asOfDate: string };
   result: DecisionResult; createdAt: string;
 }
-export interface Recommendation { id: string; officerName: string; action: string; amountCentavos: number | null; tenorMonths: number | null; isOverride: boolean; overrideReasonCode: string | null; note: string | null; active: boolean; createdAt: string }
+export interface Recommendation { id: string; officerId: string; officerName: string; action: string; amountCentavos: number | null; tenorMonths: number | null; isOverride: boolean; overrideReasonCode: string | null; note: string | null; active: boolean; createdAt: string }
 export interface Approval { id: string; approverName: string; action: string; amountCentavos: number | null; limitAtTimeCentavos: number | null; note: string | null; createdAt: string }
 export interface Booking { bookingKey: string; status: string; attempts: number; lastError: string | null; preparedByName: string; checkedByName: string | null; preparedById: string }
 export interface LoanAccount { coreReference: string; principalCentavos: number; totalInterestCentavos: number; rateBpMonthly: number; tenorMonths: number; bookingDate: string; bookedAt: string }

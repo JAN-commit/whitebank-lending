@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils';
 
 /** Pill with a dot, as in the prototype. */
 export const badgeVariants = cva(
-  "inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-[9px] py-0.5 text-[11.5px] font-bold before:size-1.5 before:rounded-full before:bg-current before:opacity-75 before:content-['']",
+  "inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold before:size-1.5 before:rounded-full before:bg-current before:opacity-75 before:content-['']",
   {
     variants: {
       tone: {

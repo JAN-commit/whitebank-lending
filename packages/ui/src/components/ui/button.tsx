@@ -15,7 +15,7 @@ export const buttonVariants = cva(
         danger: 'bg-background border-destructive-border text-destructive hover:bg-destructive-soft',
         ghost: 'bg-transparent border-transparent text-muted-foreground hover:text-foreground',
       },
-      size: { default: 'px-[13px] py-[7px] text-[13px]', sm: 'px-[9px] py-1 text-xs' },
+      size: { default: 'min-h-10 px-4 py-2 text-sm', sm: 'min-h-8 px-3 py-1 text-[13px]' },
     },
     defaultVariants: { variant: 'primary', size: 'default' },
   },

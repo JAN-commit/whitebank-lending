@@ -60,6 +60,15 @@ export const rate = (bp: number | null | undefined) => (bp == null ? '-' : `${(b
 /** Monthly add-on rate of a loan account, application or quote. */
 export const rateOf = (x: { rateBpMonthly?: number | null; approvedRateBpMonthly?: number | null }) => rate(x.approvedRateBpMonthly ?? x.rateBpMonthly);
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** A calendar date such as a birth date: "1997-11-11" -> "November 11, 1997". Read from the string, not new Date(), so no timezone can shift the day. */
+export function longDate(ymd: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd ?? '');
+  if (!m || !MONTHS[Number(m[2]) - 1]) return ymd ?? '';
+  return `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
+}
+
 export function dateTime(iso: string) {
   return new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
 }
@@ -148,4 +157,37 @@ export const STATUS_META: Record<Status, { label: string; tone: 'gray' | 'blue' 
 
 export function newIdempotencyKey() {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/** Filipino surname particles kept with the last name ("Dela Cruz", "De los Santos"). */
+const SURNAME_PARTICLES = new Set(['de', 'del', 'dela', 'delos', 'los', 'la', 'san', 'santa', 'sta', 'sta.', 'sto', 'sto.', 'van', 'von']);
+
+/**
+ * Splits the one `fullName` core returns into last and first name for display: the last word plus any particles
+ * before it is the last name. Core does not return a middle name, so it is null. Display only, never stored.
+ */
+export function splitName(fullName: string): { last: string; first: string; middle: string | null } {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return { last: words[0] ?? '', first: '', middle: null };
+  let i = words.length - 1;
+  while (i > 1 && SURNAME_PARTICLES.has(words[i - 1].toLowerCase())) i--;
+  return { last: words.slice(i).join(' '), first: words.slice(0, i).join(' '), middle: null };
+}
+
+
+/** The applicant's name parts: as recorded in core when present, otherwise split from `fullName` (older rows). */
+export function nameParts(a: { fullName: string; firstName?: string | null; middleName?: string | null; lastName?: string | null }) {
+  if (a.lastName && a.firstName) return { last: a.lastName, first: a.firstName, middle: a.middleName ?? null };
+  return splitName(a.fullName);
+}
+
+/** "Santos, Maria Villanueva": last name first, the order the customer list is sorted in. */
+export function listName(a: Parameters<typeof nameParts>[0]): string {
+  const n = nameParts(a);
+  return n.first ? `${n.last}, ${[n.first, n.middle].filter(Boolean).join(' ')}` : n.last;
+}
+
+/** Alphabetical by last name, then first name (Filipino locale rules for accents). */
+export function byLastName<T extends Parameters<typeof nameParts>[0]>(list: T[]): T[] {
+  return [...list].sort((x, y) => listName(x).localeCompare(listName(y), 'en-PH', { sensitivity: 'base' }));
 }

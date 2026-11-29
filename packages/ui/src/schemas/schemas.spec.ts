@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applicationSchema, CONSENTS_MESSAGE } from './application';
+import { applicationSchema, CONSENTS_MESSAGE, consentsComplete, PURPOSE_REQUIRED, stepErrors, stepFields } from './application';
 import { approvalSchema, recommendationSchema } from './decision';
 import { pesos, PESO_FORMAT_MESSAGE } from './money';
 
@@ -73,5 +73,48 @@ describe('recommendation and approval schemas (spec referral-approval note rules
     expect(firstError(approvalSchema.safeParse({ decision: 'DECLINE', note: 'no' }), 'note')).toBe('Write at least 5 characters');
     expect(firstError(approvalSchema.safeParse({ decision: 'RETURN', note: '  ab  ' }), 'note')).toBe('Write at least 5 characters');
     expect(approvalSchema.safeParse({ decision: 'APPROVE', note: '' }).success).toBe(true);
+  });
+});
+
+describe('spec staff-screen-feedback (revamp-ui)', () => {
+  it('Scenario "Decline needs a note": a note under 5 characters fails on note, so the decline is not sent', () => {
+    expect(firstError(approvalSchema.safeParse({ decision: 'DECLINE', note: 'bad' }), 'note')).toBe('Write at least 5 characters');
+    expect(approvalSchema.safeParse({ decision: 'DECLINE', note: 'Income not verified' }).success).toBe(true);
+  });
+});
+
+describe('application stepper (spec assisted-application-stepper, staff-form-validation, revamp-ui)', () => {
+  const values = (over: object = {}) => ({ applicantId: 'a1', amount: '150,000', tenor: '24', purpose: 'Home repair', consentCreditCheck: false, consentDataProcessing: false, consentTerms: false, ...over });
+
+  it('steps own their fields; Preview owns none', () => {
+    expect(stepFields('customer')).toEqual(['applicantId']);
+    expect(stepFields('request')).toEqual(['amount', 'tenor', 'purpose']);
+    expect(stepFields('preview')).toEqual([]);
+  });
+
+  it('Scenario "Next with no customer" and "Required field left empty": step 1 fails on the customer field only', () => {
+    expect(stepErrors(values({ applicantId: '', amount: '' }), PL, 'customer')).toEqual({ applicantId: 'Choose a customer' });
+  });
+
+  it('Scenario "Amount outside product limits": 10000 on step 2 fails on amount with the allowed range', () => {
+    const e = stepErrors(values({ amount: '10000' }), PL, 'request');
+    expect(Object.keys(e)).toEqual(['amount']);
+    expect(e.amount).toMatch(/^Amount must be between/);
+  });
+
+  it('step 2 needs amount and tenor before Preview, and ignores the consents', () => {
+    expect(Object.keys(stepErrors(values({ amount: '', tenor: '' }), PL, 'request')).sort()).toEqual(['amount', 'tenor']);
+    expect(stepErrors(values(), PL, 'request')).toEqual({});
+  });
+
+  it('step 2 needs a purpose to go on, as the API needs one to submit; a draft may leave it empty', () => {
+    expect(stepErrors(values({ purpose: '  ' }), PL, 'request')).toEqual({ purpose: PURPOSE_REQUIRED });
+    expect(applicationSchema(PL, 'draft').safeParse(values({ purpose: '' })).success).toBe(true);
+  });
+
+  it('Scenario "A consent missing": two of three is not complete, so the confirmation sends nothing', () => {
+    expect(consentsComplete(values({ consentCreditCheck: true, consentDataProcessing: true }))).toBe(false);
+    expect(consentsComplete(values({ consentCreditCheck: true, consentDataProcessing: true, consentTerms: true }))).toBe(true);
+    expect(CONSENTS_MESSAGE).toBe('All three consents are needed to submit');
   });
 });

@@ -11,5 +11,5 @@ const nav = (_user: User): NavGroup[] => [
 
 /** Admin console shell: simulator toggles. */
 export function Shell({ children, crumbs }: { children: React.ReactNode; crumbs?: { label: string; href?: string }[] }) {
-  return <AppShell brand="Lending Admin" nav={nav} simulatorsHref="/simulators" crumbs={crumbs}>{children}</AppShell>;
+  return <AppShell brand="Lending Admin" nav={nav} crumbs={crumbs}>{children}</AppShell>;
 }

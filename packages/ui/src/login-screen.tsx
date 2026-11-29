@@ -1,53 +1,81 @@
 'use client';
+import { Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useZodForm } from './form';
 import { Mark } from './icons';
+import { signInSchema, type SignInValues } from './schemas/sign-in';
 import { useSession } from './session';
+import { reasonMessage, signInMessage } from './sign-in';
 import type { Role } from './types';
-import { Button, ErrorBanner, Field, Input } from './ui';
+import { Button, Field, Input } from './ui';
 
 export const ROLE_ORDER: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'];
 
 /**
- * Staff sign-in with email and password, shared by the staff apps. `landing` says where each role goes after sign-in.
- * `roles` is kept for the callers' signature only: the API checks the role on every call, the screen lists no users.
+ * Staff sign-in shared by the back office and admin console (spec staff-sign-in). Email and password checked with Zod
+ * before sending; one generic message for bad credentials; rate-limit and session-timeout messages; redirect by role.
+ * No demo user shortcut: staff type their email and password. No auth logic lives here: the API checks everything.
  */
-export function LoginScreen({ brand, landing, note }: { brand: string; roles?: Role[]; landing: (role: Role) => string; note?: React.ReactNode }) {
+export function LoginScreen({ brand, landing, note }: { brand: string; landing: (role: Role) => string; note?: React.ReactNode }) {
   const { login } = useSession();
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
+  const form = useZodForm(signInSchema, { defaultValues: { email: '', password: '' } });
+  const { errors, isSubmitting } = form.formState;
+  const [failure, setFailure] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+  const [showPw, setShowPw] = useState(false);
+  // Read after mount: the query string is not known during server render.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of ?reason= after hydration
+  useEffect(() => { setReason(reasonMessage(new URLSearchParams(window.location.search).get('reason'))); }, []);
 
-  const signIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password) return;
-    setBusy(true);
-    setError(null);
+  const submit = form.handleSubmit(async (v: SignInValues) => {
+    setFailure(null);
     try {
-      const signedIn = await login(email.trim(), password);
-      const to = landing(signedIn.role);
+      const user = await login(v.email.trim(), v.password);
+      const to = landing(user.role);
       if (/^https?:\/\//.test(to)) window.location.assign(to); else router.replace(to);
-    } catch (err) { setError(err); setBusy(false); }
-  };
+    } catch (e) {
+      setFailure(signInMessage(e));
+    }
+  });
+
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gridTemplateRows: 'auto 1fr', background: 'var(--page)' }}>
-      <div style={{ background: 'var(--ink-800)', color: '#fff', padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 11 }}>
-        <div className="wb-brand" style={{ padding: 0 }}><Mark /><div><b>{brand}</b><small>Whitebank Lending</small></div></div>
+    <div className="auth-page">
+      <header className="auth-top">
+        <a href="/" className="auth-top-brand" aria-label="WhiteBank home"><span className="mk" aria-hidden="true"><Mark /></span>WhiteBank<small>{brand}</small></a>
+        <a href="/" className="auth-top-link"><span aria-hidden="true">←</span> Back to home</a>
+      </header>
+    <main className="auth">
+      <div className="w-full max-w-[400px]">
+        <div className="auth-card">
+          <p className="lbl mt-0 mb-1.5 text-gold-text">{brand}</p>
+          <h1>Sign in</h1>
+          <p className="muted mt-0 mb-[18px] text-[13px]">Staff access. All people and data in this demo are synthetic.</p>
+          {note}
+          {reason && !failure && <div className="trig info mb-3.5" role="status"><div>{reason}</div></div>}
+          {failure && <div className="trig bad mb-3.5" role="alert"><div>{failure}</div></div>}
+          <form onSubmit={submit} noValidate>
+            <Field label="Email" error={errors.email?.message}>
+              <Input type="email" autoComplete="username" inputMode="email" autoFocus aria-invalid={!!errors.email || undefined} {...form.register('email')} />
+            </Field>
+            <Field label="Password" error={errors.password?.message}>
+              <span className="pw">
+                <Input type={showPw ? 'text' : 'password'} aria-label="Password" autoComplete="current-password" aria-invalid={!!errors.password || undefined} {...form.register('password')} />
+                <Button type="button" variant="ghost" size="sm" className="pw-t h-8 w-8 p-0" aria-pressed={showPw} aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw((x) => !x)}>
+                  {showPw ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                </Button>
+              </span>
+            </Field>
+            <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting || undefined} className="mt-1 w-full py-2.5">{isSubmitting ? 'Signing in...' : 'Sign in'}</Button>
+          </form>
+        </div>
+        <p className="auth-foot">WhiteBank Lending demo. Simulated services, synthetic data.</p>
       </div>
-      <main style={{ maxWidth: 420, width: '100%', margin: '0 auto', padding: '28px 16px 60px' }}>
-        <h1 style={{ font: '800 26px/1.15 var(--font-display)', letterSpacing: '-.02em' }}>Sign in</h1>
-        <p className="muted" style={{ margin: '4px 0 16px' }}>Sign in with your staff email and password.</p>
-        {note}
-        <ErrorBanner error={error} />
-        <form className="stack" style={{ marginTop: 12 }} onSubmit={signIn} noValidate>
-          <Field label="Email" required><Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-          <Field label="Password" required><Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-          <Button type="submit" disabled={busy || !email.trim() || !password}>{busy ? 'Signing in...' : 'Sign in'}</Button>
-        </form>
-      </main>
+    </main>
     </div>
   );
 }
+
+/** Collapsible list of the seeded synthetic users (dev and the demo deployment only). Picking one fills the form. */

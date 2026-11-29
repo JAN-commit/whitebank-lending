@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, groupPesosInput, labelOf, pesosToCentavos } from './format';
+import { BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
+
+describe('longDate', () => {
+  it('spells out a calendar date with the month name', () => {
+    expect(longDate('1997-11-11')).toBe('November 11, 1997');
+    expect(longDate('1990-01-05')).toBe('January 5, 1990');
+  });
+  it('keeps the day even when the value carries a time (no timezone shift)', () => {
+    expect(longDate('1997-11-11T00:00:00.000Z')).toBe('November 11, 1997');
+  });
+  it('returns anything it cannot read unchanged', () => {
+    expect(longDate('')).toBe('');
+    expect(longDate(null)).toBe('');
+    expect(longDate('not a date')).toBe('not a date');
+  });
+});
 
 /** Reason labels: fixed wording per code, never one case's message (no raw codes in user-facing text). */
 describe('reason labels', () => {
@@ -70,5 +85,34 @@ describe('peso input grouping', () => {
     expect(caretSkippingComma('1,234', 3, 3, 'Backspace')).toBeNull();
     expect(caretSkippingComma('1,234', 0, 5, 'Backspace')).toBeNull();
     expect(caretSkippingComma('1,234', 2, 2, 'a')).toBeNull();
+  });
+});
+
+describe('customer display helpers (revamp-ui)', () => {
+  it('splits a full name into last and first name, keeping surname particles', async () => {
+    const { splitName } = await import('./format');
+    expect(splitName('Maria Santos')).toEqual({ last: 'Santos', first: 'Maria', middle: null });
+    expect(splitName('Mark Dela Cruz')).toEqual({ last: 'Dela Cruz', first: 'Mark', middle: null });
+    expect(splitName('Juan Miguel de los Reyes')).toEqual({ last: 'de los Reyes', first: 'Juan Miguel', middle: null });
+    expect(splitName('Cher')).toEqual({ last: 'Cher', first: '', middle: null });
+  });
+
+});
+
+describe('customer names in the list (revamp-ui)', () => {
+  const maria = { fullName: 'Maria Santos', firstName: 'Maria', middleName: 'Villanueva', lastName: 'Santos' };
+  const mark = { fullName: 'Mark Dela Cruz', firstName: 'Mark', middleName: 'Santiago', lastName: 'Dela Cruz' };
+  const old = { fullName: 'Joel Reyes' };
+
+  it('uses the recorded name parts, and splits fullName only for rows without them', async () => {
+    const { nameParts } = await import('./format');
+    expect(nameParts(maria)).toEqual({ last: 'Santos', first: 'Maria', middle: 'Villanueva' });
+    expect(nameParts(old)).toEqual({ last: 'Reyes', first: 'Joel', middle: null });
+  });
+
+  it('shows last name first with the middle name, sorted alphabetically by last name', async () => {
+    const { byLastName, listName } = await import('./format');
+    expect(listName(maria)).toBe('Santos, Maria Villanueva');
+    expect(byLastName([maria, old, mark]).map(listName)).toEqual(['Dela Cruz, Mark Santiago', 'Reyes, Joel', 'Santos, Maria Villanueva']);
   });
 });

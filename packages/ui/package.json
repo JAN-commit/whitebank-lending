@@ -16,6 +16,10 @@
     "./ui": "./src/ui.tsx",
     "./wb.css": "./src/wb.css",
     "./roles": "./src/roles.ts",
+    "./can": "./src/can.ts",
+    "./landing": "./src/landing.tsx",
+    "./sign-in": "./src/sign-in.ts",
+    "./action-text": "./src/action-text.ts",
     "./form": "./src/form.tsx",
     "./schemas/*": "./src/schemas/*.ts"
   },
@@ -25,6 +29,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5",
+    "@radix-ui/react-alert-dialog": "^1",
     "@radix-ui/react-checkbox": "^1",
     "@radix-ui/react-dialog": "^1",
     "@radix-ui/react-label": "^2",
@@ -36,6 +41,7 @@
     "clsx": "^2",
     "lucide-react": "^1.82.0",
     "react-hook-form": "^7",
+    "sonner": "^2",
     "tailwind-merge": "^3",
     "zod": "^4"
   },
