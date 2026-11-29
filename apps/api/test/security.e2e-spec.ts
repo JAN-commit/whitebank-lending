@@ -1,0 +1,153 @@
+import { pesos } from '@whitebank/shared';
+import { Harness, key } from './helpers';
+
+const h = new Harness();
+beforeAll(() => h.start());
+afterAll(() => h.stop());
+beforeEach(() => h.reset());
+
+describe('authentication', () => {
+  it('rejects requests without a token', async () => {
+    const r = await h.http().get('/api/applications');
+    expect(r.status).toBe(401);
+    expect(r.body).toMatchObject({ code: 'UNAUTHENTICATED', status: 401 });
+  });
+  it('rejects a wrong password', async () => {
+    const r = await h.http().post('/api/auth/login').send({ email: 'paolo.tan@whitebank.test', password: 'nope' });
+    expect(r.status).toBe(401);
+  });
+});
+
+describe('role boundaries (enforced by the API)', () => {
+  it('only branch and loan officers can create applications', async () => {
+    for (const who of ['rina', 'marco'] as const) {
+      const r = await h.as(who, 'post', '/applications', { applicantId: h.applicantId('CUST-001'), productId: h.productId });
+      expect(r.status).toBe(403);
+      expect(r.body.code).toBe('FORBIDDEN_ROLE');
+    }
+  });
+
+  it('spec loan-booking "Other role confirms": a loan officer gets FORBIDDEN_ROLE from the guard', async () => {
+    const id = await h.preparedBooking();
+    const r = await h.as('paolo', 'post', `/applications/${id}/booking/confirm`, undefined, { 'Idempotency-Key': key('lo') });
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe('FORBIDDEN_ROLE');
+    expect(await h.count('loan_accounts')).toBe(0);
+  });
+
+  it('a loan officer cannot approve and an approver cannot book', async () => {
+    const { id } = await h.submitted('CUST-003', 400_000, 36);
+    await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'APPROVE' }).expect(200);
+    expect((await h.as('paolo', 'post', `/applications/${id}/approval`, { action: 'APPROVE' })).status).toBe(403);
+    expect((await h.as('miguel', 'post', `/applications/${id}/booking/prepare`)).status).toBe(403);
+    expect((await h.as('miguel', 'post', `/applications/${id}/booking/confirm`, undefined, { 'Idempotency-Key': key('x') })).status).toBe(403);
+    expect((await h.as('marco', 'post', `/applications/${id}/recommendation`, { action: 'APPROVE' })).status).toBe(403);
+  });
+
+  it('spec staff-form-validation "Wrong role still blocked by the API": loan ops sending a valid recommendation gets 403', async () => {
+    const { id } = await h.submitted('CUST-002', 200_000, 36); // REFERRED: a loan officer could recommend now
+    const r = await h.as('marco', 'post', `/applications/${id}/recommendation`, { action: 'DECLINE', overrideReasonCode: 'OVR_RISK_CONCERN', note: 'Loan ops should not be able to send this' });
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe('FORBIDDEN_ROLE');
+    expect((await h.as('paolo', 'get', `/applications/${id}`)).body.application.status).toBe('REFERRED');
+  });
+
+  it('approvers and loan ops cannot view cases outside their queue', async () => {
+    const { id } = await h.submitted('CUST-002', 200_000, 36); // REFERRED, not yet recommended
+    expect((await h.as('rina', 'get', `/applications/${id}`)).status).toBe(403);
+    expect((await h.as('marco', 'get', `/applications/${id}`)).status).toBe(403);
+    expect((await h.as('rina', 'get', '/applications')).body).toHaveLength(0);
+    expect((await h.as('paolo', 'get', '/applications')).body).toHaveLength(1);
+  });
+});
+
+describe('validation against product limits', () => {
+  // Spec staff-form-validation "Server still rejects when the client check is skipped": the first row is a direct call.
+  it.each([
+    [{ requestedAmountCentavos: 0 }, 'requestedAmountCentavos'],
+    [{ requestedAmountCentavos: pesos(19_999) }, 'requestedAmountCentavos'],
+    [{ requestedAmountCentavos: pesos(500_001) }, 'requestedAmountCentavos'],
+    [{ requestedTenorMonths: 5 }, 'requestedTenorMonths'],
+    [{ requestedTenorMonths: 37 }, 'requestedTenorMonths'],
+  ])('rejects %o', async (terms, field) => {
+    const r = await h.as('paolo', 'post', '/applications', { applicantId: h.applicantId('CUST-001'), productId: h.productId, ...terms });
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('VALIDATION_FAILED');
+    expect(r.body.errors.map((e: { field: string }) => e.field)).toContain(field);
+  });
+
+  it('rejects non-integer money (centavos only)', async () => {
+    const r = await h.as('paolo', 'post', '/applications', { applicantId: h.applicantId('CUST-001'), productId: h.productId, requestedAmountCentavos: 15000000.5 });
+    expect(r.status).toBe(400);
+  });
+
+  it('saves an incomplete draft but refuses to submit it, and keeps it after re-entry', async () => {
+    const created = await h.as('paolo', 'post', '/applications', { applicantId: h.applicantId('CUST-001'), productId: h.productId, requestedAmountCentavos: pesos(150_000) });
+    expect(created.status).toBe(201);
+    const r = await h.as('paolo', 'post', `/applications/${created.body.id}/submit`);
+    expect(r.status).toBe(400);
+    expect(r.body.errors.map((e: { field: string }) => e.field).sort()).toEqual(['consentCreditCheck', 'consentDataProcessing', 'consentTerms', 'purpose', 'requestedTenorMonths']);
+    const again = await h.as('paolo', 'get', `/applications/${created.body.id}`);
+    expect(again.body.application).toMatchObject({ status: 'DRAFT', requestedAmountCentavos: pesos(150_000) });
+  });
+
+  it('rejects a counter-offer outside product limits', async () => {
+    const { id } = await h.submitted('CUST-002', 200_000, 36);
+    const r = await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'COUNTER_OFFER', amountCentavos: pesos(600_000), tenorMonths: 36, overrideReasonCode: 'OVR_INCOME_VERIFIED', note: 'Long enough note here' });
+    expect(r.status).toBe(400);
+  });
+
+  it('rejects actions in the wrong state', async () => {
+    const { id } = await h.submitted('CUST-001', 150_000, 24); // APPROVED
+    const r = await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'APPROVE' });
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('INVALID_STATE');
+  });
+});
+
+describe('authority limits', () => {
+  it('blocks an approver above their limit and lets a higher-authority approver act', async () => {
+    const { id, detail } = await h.submitted('CUST-003', 400_000, 36);
+    expect(detail.latestDecision.result.reasons.map((r: { code: string }) => r.code)).toEqual(['RF_ABOVE_AUTO_LIMIT']);
+    await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'APPROVE' }).expect(200);
+
+    const blocked = await h.as('miguel', 'post', `/applications/${id}/approval`, { action: 'APPROVE' });
+    expect(blocked.status).toBe(403);
+    expect(blocked.body).toMatchObject({ code: 'AUTHORITY_LIMIT_EXCEEDED', amountCentavos: pesos(400_000), limitCentavos: pesos(150_000) });
+    const after = (await h.as('paolo', 'get', `/applications/${id}`)).body;
+    expect(after.application.status).toBe('RECOMMENDED');
+    expect(after.activities.map((a: { action: string }) => a.action)).toContain('APPROVAL_BLOCKED_AUTHORITY');
+
+    const ok = await h.as('rina', 'post', `/applications/${id}/approval`, { action: 'APPROVE' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.application.status).toBe('APPROVED');
+  });
+
+  it('allows approval exactly at the limit', async () => {
+    const { id } = await h.submitted('CUST-002', 200_000, 36);
+    await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'COUNTER_OFFER', amountCentavos: pesos(150_000), tenorMonths: 36, overrideReasonCode: 'OVR_INCOME_VERIFIED', note: 'Verified income from statements' }).expect(200);
+    expect((await h.as('miguel', 'post', `/applications/${id}/approval`, { action: 'APPROVE' })).status).toBe(200);
+  });
+});
+
+describe('maker-checker', () => {
+  it('the user who prepared a booking cannot confirm it (checked before the supervisor rule, build plan F1 item 5)', async () => {
+    const id = await h.preparedBooking();
+    const r = await h.as('marco', 'post', `/applications/${id}/booking/confirm`, undefined, { 'Idempotency-Key': key('mc') });
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe('MAKER_CHECKER');
+    expect(await h.count('loan_accounts')).toBe(0);
+  });
+
+  it('the database also refuses a booking checked by its maker', async () => {
+    const id = await h.preparedBooking();
+    await expect(h.ds.query(`UPDATE bookings SET checked_by_id = prepared_by_id WHERE application_id = $1`, [id])).rejects.toThrow(/check/i);
+  });
+
+  it('an override needs a reason code and a note', async () => {
+    const { id } = await h.submitted('CUST-003', 400_000, 36);
+    const r = await h.as('paolo', 'post', `/applications/${id}/recommendation`, { action: 'COUNTER_OFFER', amountCentavos: pesos(300_000), tenorMonths: 36, overrideReasonCode: 'OVR_RISK_CONCERN', note: 'short' });
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('OVERRIDE_REASON_REQUIRED');
+  });
+});

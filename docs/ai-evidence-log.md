@@ -46,3 +46,31 @@ Commit: `docs: add OpenSpec specs for the core features`.
 **Verification.** The change records carry the proposal-verifier results, for example `revamp-ui` task 9.5 (REJECT, issues fixed, then APPROVE) and `enforce-code-standards` design D (the verifier asked whether Next apps may import `shared`; John chose `ui` only).
 
 **Not verified.** `openspec validate` is not recorded for this commit. The specs describe the full target app, including the screens that land with the UI/UX PR, so until then the specs are ahead of the code.
+
+---
+
+## E3 - Core lending slice with tests (Sun 29 Nov 2026)
+
+Commit: `feat: add the core lending slice with tests`.
+
+**Task.** Build the slice end to end: application, automated decision, referral review and approval within authority limits, idempotent booking and disbursement, with tests, behind the specs from E2.
+
+**Context given.** `docs/build-plan.md`, the `AGENTS.md` non-negotiables, ADR-001 to ADR-004, the specs from E2.
+
+**What the AI produced.** The parts that carry the most risk:
+- `packages/decision/src/engine.ts`: a pure `decide(inputs, ruleSet)` with versioned rule sets (`rule-set.pl-rs-1.ts`, `rule-set.pl-rs-2.ts`). Every decision stores its inputs, rule set version and outcome, and replay compares them structurally.
+- `packages/shared/src/money.ts`: integer-centavo add-on interest with one rounding rule; remainders go to the last installment (ADR-001 R4).
+- `packages/base/src/applications/`: referral review and approval with override detection, the authority limit and maker-checker, all checked in the API; every state change writes a case activity row.
+- `packages/base/src/booking/`: row lock, `Idempotency-Key` replay, unique constraints, and a database check that maker and checker differ, so one application never gets a second loan account.
+- `apps/api/src/simulators/`: one fake per port (credit bureau, KYC and AML, statement analysis, e-signature, core banking, disbursement), each with an outage and a timeout toggle.
+- Screens: back office (`apps/backoffice`), admin console (`apps/admin`), landing page (`apps/web`) and the shared `packages/ui`.
+- Tests: unit tests next to the code and e2e tests on real PostgreSQL in `apps/api/test/` (flows F1 and F2, booking retries, security, rate limits, KYC and AML, case list search).
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm turbo lint test --force` (no Turborepo cache) | 30 of 30 tasks pass |
+
+**What John decided.** The rule values and authority limits from E1; one checker action books and disburses.
+
+**Not verified.** No browser walk is recorded for this commit. Known limitation for the design notes: calls to the simulated core happen while the application row lock is held (fine for a simulator; a real integration would use an outbox).

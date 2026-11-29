@@ -1,0 +1,162 @@
+/**
+ * Synthetic seed data. All people are fictional. Users and applicants follow the WhiteBank prototype and the test case
+ * workbook (WhiteBank-Test-Cases-v2, sheet 'Seed data'). Amounts are integer centavos. Ages are as of 30 Nov 2026.
+ */
+import { pesos } from '@whitebank/shared';
+import { BureauReport } from '@whitebank/contracts';
+import type { Role } from '@whitebank/shared';
+
+export const DEMO_PASSWORD = 'demo1234'; // test-only credential for seeded demo users
+
+/**
+ * Workbook users (username = the part before @). Rowena Dizon (loan officer AND approver) is not seeded: a user has one
+ * role. Grace Lim and Andrea Lim are kept from the prototype so the branch officer role and officer-to-officer case
+ * visibility stay covered by tests.
+ */
+export const SEED_USERS: { email: string; name: string; role: Role; authorityLimitCentavos: number | null }[] = [
+  { email: 'paolo.tan@whitebank.test', name: 'Paolo Tan', role: 'LOAN_OFFICER', authorityLimitCentavos: null },
+  { email: 'rina.aquino@whitebank.test', name: 'Rina Aquino', role: 'APPROVER', authorityLimitCentavos: pesos(1_000_000) }, // PRD F2: PHP 1,000,000 authority
+  { email: 'miguel.torres@whitebank.test', name: 'Miguel Torres', role: 'APPROVER', authorityLimitCentavos: pesos(150_000) }, // below the PHP 500,000 product max, shows the limit block
+  { email: 'marco.bautista@whitebank.test', name: 'Marco Bautista', role: 'LOAN_OPS', authorityLimitCentavos: null }, // booking maker
+  { email: 'ella.reyes@whitebank.test', name: 'Ella Reyes', role: 'LOAN_OPS_SUPERVISOR', authorityLimitCentavos: null }, // PRD 4.1: booking checker
+  { email: 'grace.branch@whitebank.test', name: 'Grace Lim', role: 'BRANCH_OFFICER', authorityLimitCentavos: null }, // prototype: Quezon Avenue branch
+  { email: 'andrea.officer@whitebank.test', name: 'Andrea Lim', role: 'LOAN_OFFICER', authorityLimitCentavos: null }, // second officer
+];
+
+export const SEED_PRODUCT = {
+  code: 'PL',
+  name: 'Personal loan',
+  minAmountCentavos: pesos(20_000),
+  maxAmountCentavos: pesos(500_000),
+  minTenorMonths: 6,
+  maxTenorMonths: 36,
+  autoApproveLimitCentavos: pesos(300_000),
+  version: 'v6', // prototype product config version
+};
+
+export interface SeedApplicant {
+  ref: string;
+  fullName: string;
+  /** Core banking customer number; null = new to bank. */
+  cif: string | null;
+  birthDate: string;
+  employer: string;
+  employmentYears: number;
+  declaredMonthlyIncomeCentavos: number;
+  verifiedMonthlyIncomeCentavos: number | null;
+  monthlyObligationsCentavos: number;
+  existingDefault: boolean;
+  salaryCreditingCustomer: boolean;
+  bureauProfileKey: string;
+  /** Suggested demo request, used by tests and shown as a hint in the UI. */
+  demo: { amountCentavos: number; tenorMonths: number; expected: string };
+}
+
+const P = pesos;
+/**
+ * The workbook's 16 applicants. A person who was already seeded keeps their ref (Maria CUST-001, Joel 002, Rafael 003,
+ * Ramon 004, Liza Navarro 008, Nico 009, Bea 010, Paulo 011); the others take the freed refs.
+ * `employmentYears`, `salaryCreditingCustomer` and the bureau profile feed the PL-RS-2 scorecard; they are set so each
+ * score lands on the workbook's decision score, or as close as the scorecard's point steps allow in the same band and
+ * grade (see the score in each `expected`).
+ */
+export const SEED_APPLICANTS: SeedApplicant[] = [
+  { ref: 'CUST-001', fullName: 'Maria Santos', cif: 'CIF-0031552', birthDate: '1995-03-14', employer: 'Lumen Health Systems', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(78_000), verifiedMonthlyIncomeCentavos: P(78_000), monthlyObligationsCentavos: P(12_000),
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'MARIA',
+    demo: { amountCentavos: P(150_000), tenorMonths: 24, expected: 'F1: auto-approve, score 742 (A)' } },
+  { ref: 'CUST-002', fullName: 'Joel Reyes', cif: null, birthDate: '1999-08-02', employer: 'Brightline BPO Services', employmentYears: 3,
+    declaredMonthlyIncomeCentavos: P(56_000), verifiedMonthlyIncomeCentavos: null, monthlyObligationsCentavos: P(6_000),
+    existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'JOEL',
+    demo: { amountCentavos: P(200_000), tenorMonths: 36, expected: 'F2: refer, thin file and score 612 (C)' } },
+  { ref: 'CUST-003', fullName: 'Rafael Gomez', cif: 'CIF-0021180', birthDate: '1979-07-07', employer: 'Gomez Hardware (owner)', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(180_000), verifiedMonthlyIncomeCentavos: P(165_000), monthlyObligationsCentavos: P(35_000),
+    existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'RAFAEL',
+    demo: { amountCentavos: P(500_000), tenorMonths: 36, expected: 'Refer: above the PHP 300,000 auto-approval limit, 705 (B); needs an approver limit of PHP 500,000' } },
+  { ref: 'CUST-004', fullName: 'Ramon Cruz', cif: null, birthDate: '1974-05-20', employer: 'Undisclosed trading company', employmentYears: 4,
+    declaredMonthlyIncomeCentavos: P(60_000), verifiedMonthlyIncomeCentavos: null, monthlyObligationsCentavos: 0,
+    existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'RAMON',
+    demo: { amountCentavos: P(50_000), tenorMonths: 12, expected: 'Decline: sanctions knockout, not scored' } },
+  { ref: 'CUST-005', fullName: 'Ben Ocampo', cif: 'CIF-0018840', birthDate: '1956-06-01', employer: 'Retired', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(40_000), verifiedMonthlyIncomeCentavos: P(40_000), monthlyObligationsCentavos: 0,
+    existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'BEN',
+    demo: { amountCentavos: P(50_000), tenorMonths: 12, expected: 'Decline: age outside 21-65' } },
+  { ref: 'CUST-006', fullName: 'Jessa Manalo', cif: 'CIF-0046612', birthDate: '1985-12-12', employer: 'Isla Foods Corporation', employmentYears: 3,
+    declaredMonthlyIncomeCentavos: P(55_000), verifiedMonthlyIncomeCentavos: P(55_000), monthlyObligationsCentavos: P(4_000),
+    existingDefault: true, salaryCreditingCustomer: true, bureauProfileKey: 'JESSA',
+    demo: { amountCentavos: P(60_000), tenorMonths: 12, expected: 'Decline: existing default' } },
+  { ref: 'CUST-007', fullName: 'Lito Garcia', cif: null, birthDate: '1988-01-10', employer: 'Pacific Sun Electronics', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(35_000), verifiedMonthlyIncomeCentavos: P(35_000), monthlyObligationsCentavos: P(2_000),
+    existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'LITO',
+    demo: { amountCentavos: P(80_000), tenorMonths: 12, expected: 'Decline: score below 600, 578' } },
+  { ref: 'CUST-008', fullName: 'Liza Navarro', cif: 'CIF-0048213', birthDate: '1992-06-15', employer: 'Meridian Logistics Inc.', employmentYears: 3,
+    declaredMonthlyIncomeCentavos: P(85_000), verifiedMonthlyIncomeCentavos: P(64_000), monthlyObligationsCentavos: P(9_000),
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'LIZA',
+    demo: { amountCentavos: P(200_000), tenorMonths: 24, expected: 'Refer: declared PHP 85,000 vs verified PHP 64,000, score 695 (C)' } },
+  { ref: 'CUST-009', fullName: 'Nico Villareal', cif: 'CIF-0040392', birthDate: '1990-09-09', employer: 'Sierra Telecom', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(70_000), verifiedMonthlyIncomeCentavos: P(70_000), monthlyObligationsCentavos: P(18_500),
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'NICO',
+    demo: { amountCentavos: P(250_000), tenorMonths: 24, expected: 'Debt-to-income above 40%, 668 (C)' } },
+  { ref: 'CUST-010', fullName: 'Bea Ramirez', cif: 'CIF-0049920', birthDate: '1993-02-02', employer: 'Harbor Pharmacy', employmentYears: 3,
+    declaredMonthlyIncomeCentavos: P(38_000), verifiedMonthlyIncomeCentavos: P(38_000), monthlyObligationsCentavos: P(3_000),
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'BEA',
+    demo: { amountCentavos: P(90_000), tenorMonths: 18, expected: 'Auto-approve, 721 (B); refer during a bureau outage' } },
+  { ref: 'CUST-011', fullName: 'Paulo Esguerra', cif: 'CIF-0051907', birthDate: '1997-11-11', employer: 'Northwind Retail Corp.', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(42_000), verifiedMonthlyIncomeCentavos: P(42_000), monthlyObligationsCentavos: P(3_500),
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'PAULO',
+    demo: { amountCentavos: P(60_000), tenorMonths: 18, expected: 'Auto-approve, 703 (B)' } },
+  { ref: 'CUST-012', fullName: 'Hannah Lopez', cif: 'CIF-0039114', birthDate: '1996-04-04', employer: 'Cordillera Foods', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(52_000), verifiedMonthlyIncomeCentavos: P(52_000), monthlyObligationsCentavos: P(5_000),
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'HANNAH',
+    demo: { amountCentavos: P(120_000), tenorMonths: 24, expected: 'Refer: score 683 in the referral band' } },
+  { ref: 'CUST-013', fullName: 'Mark Dela Cruz', cif: 'CIF-0050318', birthDate: '1991-10-10', employer: 'Cordillera Foods', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(40_000), verifiedMonthlyIncomeCentavos: P(40_000), monthlyObligationsCentavos: P(2_000),
+    existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'MARK',
+    demo: { amountCentavos: P(60_000), tenorMonths: 12, expected: 'Auto-approve, 732 (B)' } },
+  { ref: 'CUST-014', fullName: 'Kristine Uy', cif: null, birthDate: '1998-01-20', employer: 'Tala Software Studio', employmentYears: 1,
+    declaredMonthlyIncomeCentavos: P(35_000), verifiedMonthlyIncomeCentavos: P(35_000), monthlyObligationsCentavos: 0,
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'KRISTINE',
+    demo: { amountCentavos: P(40_000), tenorMonths: 12, expected: 'Auto-approve, 713 (B); refer during a KYC and AML outage' } },
+  { ref: 'CUST-015', fullName: 'Ana Dizon', cif: 'CIF-0052201', birthDate: '1988-01-25', employer: 'Cordillera Foods', employmentYears: 6,
+    declaredMonthlyIncomeCentavos: P(46_000), verifiedMonthlyIncomeCentavos: P(46_000), monthlyObligationsCentavos: P(4_000),
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'ANA',
+    demo: { amountCentavos: P(80_000), tenorMonths: 12, expected: 'Auto-approve, 728 (B)' } },
+  { ref: 'CUST-016', fullName: 'Ivy Domingo', cif: 'CIF-0052877', birthDate: '1993-05-05', employer: 'Summit BPO Philippines', employmentYears: 6,
+    // PHP 5,083.34 keeps the centavos: debt-to-income is exactly 40.00% for PHP 250,000 / 24 months under the workbook formula.
+    declaredMonthlyIncomeCentavos: P(50_000), verifiedMonthlyIncomeCentavos: P(50_000), monthlyObligationsCentavos: 508_334,
+    existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'IVY',
+    demo: { amountCentavos: P(250_000), tenorMonths: 24, expected: 'Auto-approve at the 40% debt-to-income line, 721 (B)' } },
+];
+
+/**
+ * Simulated KYC and AML screening results by applicant ref (used only by the fake KYC/AML adapter). An applicant not
+ * listed here is unknown to the provider: identity not verified, no sanctions match. Only Ramon Cruz is a sanctions match.
+ */
+export const KYC_PROFILES: Record<string, { identityVerified: boolean; sanctionsMatch: boolean }> = Object.fromEntries([
+  ...SEED_APPLICANTS.map((a) => [a.ref, { identityVerified: true, sanctionsMatch: a.ref === 'CUST-004' }]),
+]);
+
+/**
+ * Simulated bureau responses by profile key (used only by the fake bureau adapter). Trade lines and file depth follow
+ * the workbook. The workbook's bureau score is in the comment: `BureauReport` has no score field, so the engine
+ * derives the score from these factors.
+ */
+export const BUREAU_PROFILES: Record<string, Omit<BureauReport, 'bureauRef' | 'provider'>> = {
+  NO_HIT: { fileDepth: 'NO_HIT', tradeLines: 0, delinquencies24m: 0, utilizationPct: null },
+  MARIA: { fileDepth: 'FULL', tradeLines: 6, delinquencies24m: 0, utilizationPct: 18 }, // bureau score 748
+  JOEL: { fileDepth: 'THIN', tradeLines: 1, delinquencies24m: 0, utilizationPct: null }, // no bureau score
+  RAMON: { fileDepth: 'NO_HIT', tradeLines: 0, delinquencies24m: 0, utilizationPct: null }, // never reached: sanctions first
+  NICO: { fileDepth: 'FULL', tradeLines: 5, delinquencies24m: 0, utilizationPct: 64 }, // bureau score 671
+  RAFAEL: { fileDepth: 'FULL', tradeLines: 9, delinquencies24m: 0, utilizationPct: 27 }, // bureau score 711
+  HANNAH: { fileDepth: 'FULL', tradeLines: 2, delinquencies24m: 1, utilizationPct: 45 }, // bureau score 690
+  BEA: { fileDepth: 'FULL', tradeLines: 3, delinquencies24m: 0, utilizationPct: 20 }, // bureau score 719
+  MARK: { fileDepth: 'FULL', tradeLines: 3, delinquencies24m: 0, utilizationPct: 22 }, // bureau score 733
+  ANA: { fileDepth: 'FULL', tradeLines: 3, delinquencies24m: 0, utilizationPct: 41 }, // bureau score 731
+  KRISTINE: { fileDepth: 'FULL', tradeLines: 3, delinquencies24m: 0, utilizationPct: 38 }, // bureau score 715
+  LIZA: { fileDepth: 'FULL', tradeLines: 4, delinquencies24m: 0, utilizationPct: null }, // bureau score 694; installment lines only
+  PAULO: { fileDepth: 'FULL', tradeLines: 3, delinquencies24m: 1, utilizationPct: 35 }, // bureau score 702
+  LITO: { fileDepth: 'FULL', tradeLines: 4, delinquencies24m: 3, utilizationPct: 85 }, // bureau score 580
+  BEN: { fileDepth: 'FULL', tradeLines: 5, delinquencies24m: 0, utilizationPct: 40 }, // bureau score 720
+  JESSA: { fileDepth: 'FULL', tradeLines: 4, delinquencies24m: 2, utilizationPct: 25 }, // bureau score 640
+  IVY: { fileDepth: 'FULL', tradeLines: 5, delinquencies24m: 0, utilizationPct: 40 }, // bureau score 720
+};

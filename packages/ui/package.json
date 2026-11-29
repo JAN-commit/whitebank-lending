@@ -1,0 +1,58 @@
+{
+  "name": "@whitebank/ui",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared React components, API client, session and formatting for the Next.js apps. Source only: each app compiles it (transpilePackages).",
+  "exports": {
+    "./api": "./src/api.ts",
+    "./app-shell": "./src/app-shell.tsx",
+    "./errors": "./src/errors.ts",
+    "./format": "./src/format.ts",
+    "./decision-math": "./src/decision-math.ts",
+    "./icons": "./src/icons.tsx",
+    "./login-screen": "./src/login-screen.tsx",
+    "./session": "./src/session.tsx",
+    "./types": "./src/types.ts",
+    "./ui": "./src/ui.tsx",
+    "./wb.css": "./src/wb.css",
+    "./roles": "./src/roles.ts",
+    "./form": "./src/form.tsx",
+    "./schemas/*": "./src/schemas/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint . && tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5",
+    "@radix-ui/react-checkbox": "^1",
+    "@radix-ui/react-dialog": "^1",
+    "@radix-ui/react-label": "^2",
+    "@radix-ui/react-select": "^2",
+    "@radix-ui/react-slot": "^1",
+    "@radix-ui/react-tabs": "^1",
+    "@whitebank/shared": "workspace:*",
+    "class-variance-authority": "^0.7",
+    "clsx": "^2",
+    "lucide-react": "^1.82.0",
+    "react-hook-form": "^7",
+    "tailwind-merge": "^3",
+    "zod": "^4"
+  },
+  "peerDependencies": {
+    "next": "^16.0.0",
+    "react": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@whitebank/config": "workspace:*",
+    "eslint": "^9",
+    "next": "^16.0.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "5.9.3",
+    "vitest": "^3.2.0"
+  }
+}

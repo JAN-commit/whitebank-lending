@@ -1,0 +1,44 @@
+{
+  "name": "@whitebank/decision",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Pure credit decision engine, rule sets, routing and test harness. No framework, DB, clock or randomness.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "test": "jest --passWithNoTests",
+    "lint": "eslint . && tsc --noEmit"
+  },
+  "dependencies": {
+    "@whitebank/contracts": "workspace:*",
+    "@whitebank/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.15.0",
+    "@whitebank/config": "workspace:*",
+    "@whitebank/fixtures": "workspace:*",
+    "eslint": "^9",
+    "jest": "^30.0.0",
+    "ts-jest": "^29.4.0",
+    "typescript": "5.9.3"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^@whitebank/(.*)$": "<rootDir>/../../$1/src"
+    }
+  }
+}
