@@ -1,4 +1,4 @@
-import { pesos } from '@whitebank/shared';
+import { pesos, regularInstallment } from '@whitebank/shared';
 import { ALL_CONSENTS, Harness } from './helpers';
 
 const h = new Harness();
@@ -178,5 +178,17 @@ describe('applicant name parts (revamp-ui, migration ApplicantNameParts)', () =>
     const mark = r.body.find((a: { ref: string }) => a.ref === 'CUST-013');
     expect(mark).toMatchObject({ firstName: 'Mark', lastName: 'Dela Cruz' });
     expect(r.body.every((a: { middleName: string | null }) => !!a.middleName)).toBe(true);
+  });
+});
+
+describe('capture form estimate (review fix: no rate or rounding of its own in the back office)', () => {
+  it('each product carries the indicative rate, and the estimate from it equals the core quote', async () => {
+    const products = await h.as('paolo', 'get', '/catalog/products');
+    expect(products.status).toBe(200);
+    const rateBp = products.body[0].indicativeRateBpMonthly;
+    expect(Number.isInteger(rateBp)).toBe(true);
+    const q = await h.as('paolo', 'get', '/catalog/quote?amountCentavos=10000033&tenorMonths=7');
+    expect(q.status).toBe(200);
+    expect(regularInstallment(10_000_033, rateBp, 7)).toBe(q.body.regularInstallmentCentavos);
   });
 });
