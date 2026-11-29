@@ -257,10 +257,16 @@ OpenSpec change `backoffice-api-wake-gate` (specs staff-screen-feedback, staff-h
 |---|---|
 | `pnpm exec openspec validate backoffice-api-wake-gate --strict` | valid |
 | `pnpm --filter @whitebank/ui test` | 12 files, 190 tests passed (8 new in `server-wait.spec.ts`) |
-| `pnpm test` | 17 turbo tasks, 14 from cache (packages this change does not touch); 452 tests passed: api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 190, backoffice 72, web 4 |
+| `pnpm turbo test --force` (final, after the review fixes and the render test) | 17 of 17 tasks, 0 cached; 472 tests passed, config's 18 counted by `node --test` directly: api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18. `pnpm turbo lint --force`: 0 errors, warnings only |
 | `tsc --noEmit` on `@whitebank/ui` and `@whitebank/backoffice`; eslint on the two new files | clean |
 | `curl` of the running dev back office | `/` renders its own page (not gated); `/login` renders only the empty gate on the server, no sign-in form |
 
 **House code review.** Run by a separate agent (`/code-review`, read-only): three nits, no blockers. On Andrei's go the AI fixed all three: the "Cannot reach the server" error is now one `networkError()` in `packages/ui/src/api.ts`, used by `api()` and the gate (it had been copied by hand; this touches `api.ts`, outside `tasks.md`, as a review fix); the test named "Retry after giving up" was renamed to what it checks, since the restart itself lives in the component and is covered by walk 4.4; and the design notes and README now say "after about 90 seconds", because the clock is read after each check, so the error shows at up to about 100 s. After the fixes: `tsc --noEmit` on `@whitebank/ui` clean, `pnpm --filter @whitebank/ui test` 190 passed. The complexity warning on `api()` in `api.ts` was there before this change.
 
+**Spec review.** `/spec-review` (run by the AI that wrote the code, so not independent) found that the gate's own rendering had no automated test, only walks. The AI added `packages/ui/src/server-gate.spec.ts` (2 tests, first paint rendered on the server): the root renders its page with no wait message; `/login`, `/queues` and `/home` hold the screen back. The timed loop (waiting, give-up, retry restart) stays covered by the rule tests and the walks. Archived as `2026-11-30-backoffice-api-wake-gate`; main specs now hold 286 Scenarios. `openspec validate --specs --strict` reports one failure, `credit-decision`, which is unchanged from main and outside this change.
+
 **Walks.** The AI had no browser tool, so Andrei walked every Scenario (walks 4.1 to 4.7 and 4.6a in `tasks.md`) after the AI stopped the API at Andrei's request, and reported that all passed. The AI did not see the walks and records them as Andrei reported them.
+
+**Docs.** On Andrei's go the AI updated the dated test line in `docs/build-plan.md` section 10 (now 472 tests), added E11 to `docs/ai-evidence-summary.md` (494 words by its stated method) and rendered `docs/design-notes.pdf` again (the intermediate HTML contains the new Render text).
+
+**Not verified.** The PDF pages were not opened or read back. The spec review was run by the same AI session that wrote the code. The walks are as Andrei reported them.
