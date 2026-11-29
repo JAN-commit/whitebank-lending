@@ -1,16 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { api } from '@whitebank/ui/api';
-import { dateTime, DECISION_OUTCOME_LABEL, labelOf, php, rate } from '@whitebank/ui/format';
+import { dateTime, DECISION_OUTCOME_LABEL, FILE_DEPTH_LABEL, fileDepthText, labelOf, php, rate } from '@whitebank/ui/format';
 import { decisionMath, type MathInputs } from '@whitebank/ui/decision-math';
 import type { CaseDetail } from '@whitebank/ui/types';
 import { Banner, Button, Card, ErrorBanner, Grade, Select, SimTag, Stat, ViewDialog } from '@whitebank/ui/ui';
 
 const IC = { PASS: ['p', '✓'], FAIL: ['f', '✕'], REFER: ['w', '!'], NOT_RUN: ['n', '-'] } as const;
-
-/** Bureau file depth in staff words. The engine's stored strings keep the code so decision replay still matches. */
-const FILE_DEPTH_LABEL: Record<string, string> = { FULL: 'Full file', THIN: 'Thin file', NO_HIT: 'No hit' };
-const fileDepthText = (v: string) => v.replace(/\b(FULL|THIN|NO_HIT)\b/, (code) => FILE_DEPTH_LABEL[code]);
 
 /** Decision summary, policy rule results, screening and bureau data for one decision record (latest by default). */
 /**
@@ -129,7 +125,7 @@ export function DecisionPanel({ detail, part = 'all', selected = null, onSelect 
           {b ? (
             <>
               <div className="svc-checks">
-                <SvcCheck ok={b.fileDepth === 'FULL'} warn={b.fileDepth !== 'FULL'} label="Credit file" value={b.fileDepth === 'FULL' ? 'Full file' : b.fileDepth === 'THIN' ? 'Thin file' : 'No hit'} />
+                <SvcCheck ok={b.fileDepth === 'FULL'} warn={b.fileDepth !== 'FULL'} label="Credit file" value={labelOf(FILE_DEPTH_LABEL, b.fileDepth)} />
                 <SvcCheck ok={b.tradeLines > 0} warn={b.tradeLines === 0} label="Trade lines" value={String(b.tradeLines)} />
               </div>
               <p className="svc-meta">{b.provider} · <span className="mono">{b.bureauRef}</span></p>

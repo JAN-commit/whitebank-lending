@@ -71,13 +71,8 @@ export function decisionMath(
   };
 }
 
-/** 375 -> "37.5%" (tenths of a percent, as the engine stores it). */
-/**
- * Regular (first) installment of an add-on loan, integer centavos, with the same rounding as the booked schedule
- * (ADR-001 R4: the interest comes from addOnInterest in @whitebank/shared, never re-implemented in an app).
- */
-export function regularInstallment(principalCentavos: number, rateBpMonthly: number, tenorMonths: number): number {
-  return Math.floor(principalCentavos / tenorMonths) + Math.floor(addOnInterest(principalCentavos, rateBpMonthly, tenorMonths) / tenorMonths);
-}
+/** The capture form's estimate, re-exported so the back office reaches @whitebank/shared only through ui (ADR-002 R2). */
+export { regularInstallment } from '@whitebank/shared';
 
+/** 375 -> "37.5%" (tenths of a percent, as the engine stores it). */
 export const permillePct = (p: number) => `${(p / 10).toFixed(1)}%`;

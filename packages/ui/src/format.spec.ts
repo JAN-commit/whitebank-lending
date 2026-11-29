@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byLastName, listName, matchesCustomer, BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
+import { byLastName, listName, matchesCustomer, BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, fileDepthText, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
 
 describe('longDate', () => {
   it('spells out a calendar date with the month name', () => {
@@ -160,5 +160,13 @@ describe('customer list search (searchable-customer-picker)', () => {
     expect(search('zzz')).toEqual([]);
     expect(search('')).toHaveLength(16);
     expect(search('   ')).toHaveLength(16);
+  });
+});
+
+describe('fileDepthText (bureau file depth never shown as a code)', () => {
+  it('translates the code inside the engine rule value and scorecard factor', () => {
+    expect(fileDepthText('NO_HIT, 0 trade line(s)')).toBe('No hit, 0 trade line(s)');
+    expect(fileDepthText('THIN, 2 trade line(s)')).toBe('Thin file, 2 trade line(s)');
+    expect(fileDepthText('FULL')).toBe('Full file');
   });
 });
