@@ -184,7 +184,7 @@ Commit: `docs: align notes and diagrams with the required slice and add the AI e
 
 ## E9 - Demo shortcuts restored for Demo Day (Sun 29 Nov 2026)
 
-Change: `openspec/changes/restore-demo-shortcuts/`. Commit: `feat: restore the demo account dialog and scenario hints in the customer picker` on branch `feat/restore-demo-shortcuts`.
+Change: `openspec/changes/archive/2026-11-29-restore-demo-shortcuts/`. Branch `feat/restore-demo-shortcuts`, PR #3 (four commits, led by `feat: restore the demo account dialog and scenario hints in the customer picker`).
 
 **Task.** Andrei asked for one-click demo accounts on sign-in that fill email and password, and for each customer in the picker to show the planned scenario ("Maria Santos | Auto-approve") with the loan request filled in.
 
@@ -204,6 +204,8 @@ Change: `openspec/changes/restore-demo-shortcuts/`. Commit: `feat: restore the d
 | `pnpm exec openspec validate restore-demo-shortcuts --strict` | First run failed on two requirements over 500 characters (found by `/spec-review`); split, then valid |
 
 **House code review** (`/code-review` in a separate agent): clean, no blocking or should-fix. Two of its three nits fixed: the scenario line no longer starts with the flow ids "F1:" and "F2:" (and Nico's now names its outcome), and the drift test also checks the authority limits shown in the approver notes. The third (the test's regex depends on key order) was left: a reformatted seed row still fails the equality check loudly. After the fixes: `pnpm turbo test lint --force` for ui, backoffice and fixtures (8 of 8 tasks, ui 181, backoffice 72) and `pnpm turbo test --force` for api and decision (8 of 8 tasks, api e2e 116, api unit 5, decision 25).
+
+**Second house code review** (on the final branch, separate agent): clean, 4 nits. Fixed: this entry's change path, and the focus move to Sign in now uses a ref instead of a DOM query by class. Left: the archived proposal's old example line (a historical record), and Rafael Gomez's seeded PHP 500,000 request versus the PHP 400,000 controls case in the README (flagged to Andrei).
 
 **Walk notes.** Maria Santos and Joel Reyes already had open applications in the local data, so the stepper walk used the customers with none: Ramon Cruz, then Ben Ocampo (both PHP 50,000 over 12 months, so "replaces the request" was shown by the purpose changing from Travel to Medical). The walk left a draft for Ben Ocampo at PHP 100,000 in the local database. The script was a one-off in the session scratchpad, not a committed test (a browser test runner stays deferred).
 

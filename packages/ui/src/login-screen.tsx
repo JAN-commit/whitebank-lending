@@ -1,7 +1,7 @@
 'use client';
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BankScene } from './bank-scene';
 import { useZodForm } from './form';
 import { Mark } from './icons';
@@ -71,6 +71,7 @@ export function LoginScreen({ brand, landing, demoAccounts, demoPassword }: {
   const [failure, setFailure] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const [showPw, setShowPw] = useState(false);
+  const submitRef = useRef<HTMLButtonElement>(null);
   // Read after mount: the query string is not known during server render.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of ?reason= after hydration
   useEffect(() => { setReason(reasonMessage(new URLSearchParams(window.location.search).get('reason'))); }, []);
@@ -81,7 +82,7 @@ export function LoginScreen({ brand, landing, demoAccounts, demoPassword }: {
     form.setValue('email', email, { shouldValidate: true });
     form.setValue('password', password, { shouldValidate: true });
     // After the dialog has closed and handed focus back, move it to Sign in.
-    setTimeout(() => document.querySelector<HTMLButtonElement>('.auth-submit')?.focus(), 0);
+    setTimeout(() => submitRef.current?.focus(), 0);
   };
 
   const submit = form.handleSubmit(async (v: SignInValues) => {
@@ -123,7 +124,7 @@ export function LoginScreen({ brand, landing, demoAccounts, demoPassword }: {
                   </Button>
                 </span>
               </Field>
-              <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting || undefined} className="auth-submit mt-2 w-full">{isSubmitting ? 'Signing in...' : 'Sign in'}</Button>
+              <Button ref={submitRef} type="submit" disabled={isSubmitting} aria-busy={isSubmitting || undefined} className="auth-submit mt-2 w-full">{isSubmitting ? 'Signing in...' : 'Sign in'}</Button>
             </form>
             <DemoAccounts accounts={demoAccounts} password={demoPassword} onPick={fillDemo} />
             <p className="auth-notice"><LockKeyhole aria-hidden="true" className="size-4" />WhiteBank will never ask for your password by email, text or phone call.</p>
