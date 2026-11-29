@@ -39,6 +39,8 @@ const html = `<!doctype html>
   out.querySelectorAll('pre code.language-mermaid').forEach((code) => {
     const div = document.createElement('div');
     div.className = 'mermaid';
+    div.setAttribute('role', 'img');
+    div.setAttribute('aria-label', code.textContent.trim());
     div.textContent = code.textContent;
     code.parentElement.replaceWith(div);
   });
