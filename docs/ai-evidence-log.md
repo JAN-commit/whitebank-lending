@@ -161,3 +161,21 @@ Commit: `docs: sync notes, comments and test numbers with the UI/UX code`.
 | `pnpm turbo lint test --force` after the fixes | 28 of 28 tasks, 0 cached; 452 tests: api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 176, backoffice 68, web 4, config 18 |
 
 **Not verified.** No browser walk after the fixes.
+
+---
+
+## E8 - Notes and diagrams aligned with the required slice; evidence summary (Sun 29 Nov 2026)
+
+Commit: `docs: align notes and diagrams with the required slice and add the AI evidence summary`.
+
+**Task.** After John merged PR #1 and PR #2, check the submission documents against the Program Mechanics and the code, and fix the gaps.
+
+**What the AI did.** Compared the design notes (Markdown and PDF), README, build plan and both diagrams with the mechanics and, through a read-only subagent, with the code and tests for each required capability (all met; over-limit approvals are blocked in the API, which the mechanics allow). Fixes:
+1. `docs/design-notes.pdf` was older than the Markdown and still said the UI lets the user try over-limit actions and shows error codes as-is. Rendered again from the current Markdown (6 pages).
+2. `INFO_REQUESTED` (the F2 information request, present in the code) was missing from both lifecycle diagrams; added to the design notes and the build plan.
+3. `docs/system-view.svg` now shows the statement analysis simulator.
+4. Wrote `docs/ai-evidence-summary.md` from this log, under 500 words with the workflow diagram.
+
+**What John decided.** Fix the doc gaps. Repository access, the video and the dev deployment stay with him.
+
+**Not verified.** No tests or lint were run (docs only). The PDF was checked by reading its pages, not printed. Still open outside the docs: reviewers need repository access, the video shows the UI from before the 29 Nov restyle, and the app is not yet on the challenge dev environment (Render is the fallback, `render.yaml`).

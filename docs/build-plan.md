@@ -45,6 +45,8 @@ Sign-in: email + shared demo password (documented in README, seed only), API iss
                v                     v               score < 600       v
         (auto-approve)          [REFERRED]              v        [PENDING_MANUAL_REVIEW]
                |                     |            [DECLINED]          |  officer: retry decision
+               |                     | <-> [INFO_REQUESTED]           |
+               |                     |   (documents, F2 steps 3-5)    |
                |                     | officer recommends             |  (new decision record)
                |                     v   (approve / decline /         +--> back through engine
                |              [RECOMMENDED]   counter-offer)

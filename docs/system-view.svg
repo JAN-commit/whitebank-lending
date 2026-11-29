@@ -39,7 +39,7 @@
   <text class="t" x="252" y="215">Ports (one interface per external service)</text>
 
   <!-- Simulated providers -->
-  <rect class="sim" x="610" y="10" width="280" height="272" rx="10"/>
+  <rect class="sim" x="610" y="10" width="280" height="314" rx="10"/>
   <text class="t" x="622" y="32" fill="#435289">Simulated providers</text>
   <text class="s" x="622" y="48">synthetic data; normal / outage / timeout</text>
   <rect class="box" x="622" y="60" width="256" height="34" rx="8"/><text class="t" x="632" y="82">Credit bureau</text>
@@ -47,6 +47,7 @@
   <rect class="box" x="622" y="144" width="256" height="34" rx="8"/><text class="t" x="632" y="166">Disbursement</text>
   <rect class="box" x="622" y="186" width="256" height="34" rx="8"/><text class="t" x="632" y="208">E-signature</text>
   <rect class="box" x="622" y="228" width="256" height="34" rx="8"/><text class="t" x="632" y="250">KYC and AML screening</text>
+  <rect class="box" x="622" y="270" width="256" height="34" rx="8"/><text class="t" x="632" y="292">Statement analysis</text>
 
   <!-- DB -->
   <ellipse cx="450" cy="272" rx="150" ry="10" fill="#fff" stroke="#9A9AAE"/>
@@ -60,5 +61,5 @@
   <text class="s" x="183" y="96">REST, token</text>
   <path class="ln" d="M548,211 H620"/>
   <path class="ln" d="M480,240 V260"/>
-  <path class="ln" d="M750,282 V300 H602"/>
+  <path class="ln" d="M610,300 H602"/>
 </svg>

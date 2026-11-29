@@ -86,6 +86,8 @@ stateDiagram-v2
   PENDING_MANUAL_REVIEW --> APPROVED: retry decision (new record)
   PENDING_MANUAL_REVIEW --> REFERRED
   PENDING_MANUAL_REVIEW --> DECLINED
+  REFERRED --> INFO_REQUESTED: officer requests documents (SLA paused)
+  INFO_REQUESTED --> REFERRED: documents received, statement analysed
   REFERRED --> RECOMMENDED: officer recommends (override needs reason)
   RECOMMENDED --> APPROVED: approver within authority
   RECOMMENDED --> DECLINED: approver declines
