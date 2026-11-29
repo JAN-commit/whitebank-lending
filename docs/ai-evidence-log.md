@@ -1754,3 +1754,23 @@ Tasks ticked with these notes: `adopt-reference-stack` 6.2, `revamp-ui` 5.6, 9.1
 | After demo removal, the two backend fixes and the demo hint fix | 30 of 30 tasks, 0 cached; api e2e 91 |
 
 **Not verified.** No browser walk of the new sign-in form. `main` docs and specs describe the final app (after the UI/UX PR), so until that PR lands they are ahead of the code (for example the searchable customer picker, table paging, the admin console folded into the back office). No spec Scenario covers who may read the customer catalog (spec gap). The catalog role fix and the JWT guard change API behavior without an OpenSpec change. Review nits left open: `asOfDate` comment vs `manilaToday()`, engine "limit" text built with `/ 100`, e-signature then core quote inside the acceptance lock, em dashes in the Next-generated `apps/*/AGENTS.md`.
+
+## E68 - UI/UX enhancement rebuilt as reviewable steps, demo-free from the first commit (Sun 29 Nov 2026)
+
+**Task.** Andrei asked for the UI/UX enhancement as its own PR after PR 1 (the core slice), split into more commits instead of one large one, with no PR opened until he says so.
+
+**What the AI did.** Rebuilt the branch on the merged `main` as one commit per old UI branch, taking the app code from each old merge: revamp-ui, polish-ui-production, case-action-modals, picker and table paging (with the submission docs sync), then the admin console fold, which lands on the final code. Into every step it applied the demo removal and the PR 1 backend fixes (catalog `@Roles`, `jwtSecret()`, the demo hint column never selected, demo script terms), so no commit brings back the demo sign-in shortcut, the demo outcome in the customer list or the seeded request auto-fill. A script (`strip_demo.py`, scratch only) did the demo stripping per step; each step's conflicts were resolved toward that step's own code. Then the UI review fixes from the earlier `/code-review` (E67): bureau file depth in plain words, the capture estimate on `regularInstallment` in `packages/shared` with the rate from `GET /catalog/products`, the service-neutral manual review label, with their tests.
+
+**Correction.** While building the steps, the demo hint fix did not apply to the polish step (the column had a different shape there), so the hint would have leaked again; the AI caught it from a check after each step and fixed the script. A cherry-picked test file once kept conflict markers; the two commits were redone.
+
+**What Andrei decided.** One PR at a time; UI fixes in this PR, backend fixes in PR 1; more commits in this PR; do not open it yet.
+
+| Check | Result |
+|---|---|
+| Revamp step | tests pass; lint fails with 2 errors that were in the original revamp-ui merge (raw `<button>` in the admin simulators page, a React hooks rule in `ConfirmDialog`); fixed by the polish step |
+| Polish step | `pnpm turbo lint test --force`: 30 of 30 tasks |
+| Case modals step | 30 of 30 tasks |
+| Picker and paging step | 30 of 30 tasks (api e2e 114) |
+| Final commit | see the PR body |
+
+**Not verified.** No browser walk of any step. The revamp commit does not pass lint on its own (see above). Intermediate commits are not reviewed one by one; the review covers the branch diff.
