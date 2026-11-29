@@ -74,3 +74,20 @@ export function homeModel(user: User, apps: QueueItem[]): HomeModel {
     stages: stageOptions(mine),
   };
 }
+
+/**
+ * Home's one primary action for the role (spec staff-home "Home has one primary action for the role",
+ * polish-ui-production D6). Every target is a screen the role can open, so it never offers what the API refuses.
+ */
+export function primaryActionFor(role: User['role']): Shortcut {
+  switch (role) {
+    case 'BRANCH_OFFICER':
+    case 'LOAN_OFFICER':
+      return { screen: '/applications/new', label: 'New application' };
+    case 'APPROVER':
+      return { screen: '/approvals', label: 'Open approvals' };
+    case 'LOAN_OPS':
+    case 'LOAN_OPS_SUPERVISOR':
+      return { screen: '/booking', label: 'Open booking' };
+  }
+}

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { ADMIN_URL } from '@/lib/admin-link';
-import { homeModel, screenLabel } from '@/lib/home';
+import { homeModel, primaryActionFor, screenLabel } from '@/lib/home';
 import { useApps } from '@/lib/use-apps';
 import { ROLE_LABEL, php, pesos0 } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
@@ -19,9 +19,12 @@ function Home() {
   if (!user) return null;
   const m = homeModel(user, apps ?? []);
   const first = user.name.split(' ')[0];
+  // The one primary action for the role (spec staff-home): New application, Approvals or Booking.
+  const primary = primaryActionFor(user.role);
   return (
     <>
-      <PageHeader title={`Good day, ${first}`} desc={<>{ROLE_LABEL[user.role]}{m.limitCentavos !== null && <> · approval limit <Money c={m.limitCentavos} /></>}. Here is your work right now.</>} />
+      <PageHeader title={`Good day, ${first}`} desc={<>{ROLE_LABEL[user.role]}{m.limitCentavos !== null && <> · approval limit <Money c={m.limitCentavos} /></>}. Here is your work right now.</>}
+        actions={<Link href={primary.screen} className="btn acc">{primary.label}</Link>} />
       <div className={cx('kpis', m.tiles.length === 3 && 'k3', m.tiles.length === 2 && 'k2')}>
         {m.tiles.map((t) => (
           <Link key={t.key} href={t.href} className={cx('card kpi home-tile', t.tone)}>

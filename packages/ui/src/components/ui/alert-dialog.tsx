@@ -10,7 +10,7 @@ import { cn } from '../../lib/utils';
 export const AlertDialog = AlertDialogPrimitive.Root;
 export const AlertDialogCancel = AlertDialogPrimitive.Cancel;
 export const AlertDialogTitle = React.forwardRef<React.ElementRef<typeof AlertDialogPrimitive.Title>, React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>>(
-  ({ className, ...props }, ref) => <AlertDialogPrimitive.Title ref={ref} className={cn('text-[17px] font-semibold text-foreground', className)} {...props} />,
+  ({ className, ...props }, ref) => <AlertDialogPrimitive.Title ref={ref} className={cn('text-base font-semibold text-foreground', className)} {...props} />,
 );
 AlertDialogTitle.displayName = 'AlertDialogTitle';
 export const AlertDialogDescription = React.forwardRef<React.ElementRef<typeof AlertDialogPrimitive.Description>, React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>>(
@@ -24,7 +24,7 @@ export const AlertDialogContent = React.forwardRef<React.ElementRef<typeof Alert
       <AlertDialogPrimitive.Overlay className="fixed inset-0 z-[90] bg-overlay" />
       <AlertDialogPrimitive.Content
         ref={ref}
-        className={cn('fixed left-1/2 top-1/2 z-[95] max-h-[90vh] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-md border border-border bg-background shadow-lg focus:outline-none', className)}
+        className={cn('fixed left-1/2 top-1/2 z-[95] max-h-[90vh] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-background shadow-lg focus:outline-none', className)}
         {...props}
       >
         {children}
@@ -35,7 +35,7 @@ export const AlertDialogContent = React.forwardRef<React.ElementRef<typeof Alert
 AlertDialogContent.displayName = 'AlertDialogContent';
 
 export const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('px-5 pb-2 pt-5', className)} {...props} />;
-export const AlertDialogBody = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('px-5 py-2 text-[13.5px]', className)} {...props} />;
+export const AlertDialogBody = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('px-5 py-2 text-sm', className)} {...props} />;
 export const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn('mt-2 flex flex-wrap justify-end gap-2 border-t border-border-soft px-5 pb-4 pt-3', className)} {...props} />
 );

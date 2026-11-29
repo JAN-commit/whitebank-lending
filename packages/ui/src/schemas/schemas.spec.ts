@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applicationSchema, CONSENTS_MESSAGE, consentsComplete, PURPOSE_REQUIRED, stepErrors, stepFields } from './application';
+import { applicationSchema, canOpenStep, CONSENTS_MESSAGE, consentsComplete, PURPOSE_REQUIRED, stepErrors, stepFields } from './application';
 import { approvalSchema, recommendationSchema } from './decision';
 import { pesos, PESO_FORMAT_MESSAGE } from './money';
 
@@ -116,5 +116,18 @@ describe('application stepper (spec assisted-application-stepper, staff-form-val
     expect(consentsComplete(values({ consentCreditCheck: true, consentDataProcessing: true }))).toBe(false);
     expect(consentsComplete(values({ consentCreditCheck: true, consentDataProcessing: true, consentTerms: true }))).toBe(true);
     expect(CONSENTS_MESSAGE).toBe('All three consents are needed to submit');
+  });
+});
+
+/** Spec assisted-application-stepper (polish-ui-production) "Reopen a finished step from the indicator". */
+describe('step indicator', () => {
+  it('Scenario "Back to Customer from Preview": a done step or the current one opens', () => {
+    expect(canOpenStep('customer', 'preview')).toBe(true);
+    expect(canOpenStep('request', 'preview')).toBe(true);
+    expect(canOpenStep('preview', 'preview')).toBe(true);
+  });
+  it('Scenario "Later step is not a shortcut": Preview does not open from step 1', () => {
+    expect(canOpenStep('preview', 'customer')).toBe(false);
+    expect(canOpenStep('request', 'customer')).toBe(false);
   });
 });

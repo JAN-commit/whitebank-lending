@@ -54,6 +54,17 @@ function CaseView() {
     refreshApps();
   }, [fetchDetail]);
   useEffect(() => fetchDetail(), [fetchDetail]);
+  // Compact header (spec case-detail-layout "Compact case header stays in view"): a 1 px marker above the header leaves
+  // the view under the top bar once the header is stuck. The CSS applies the compact form only from 1024 px.
+  const [marker, setMarker] = useState<HTMLDivElement | null>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!marker || typeof IntersectionObserver === 'undefined') return;
+    const topBar = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--top-h'), 10) || 56;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < topBar + 1), { rootMargin: `-${topBar}px 0px 0px 0px`, threshold: 0 });
+    io.observe(marker);
+    return () => io.disconnect();
+  }, [marker]);
 
   const parent = loanOps ? { label: 'Work queues', href: '/queues' } : { label: 'All applications', href: '/applications' };
   const crumbs = [parent, { label: detail?.application.ref ?? '...' }];
@@ -137,7 +148,8 @@ function CaseView() {
 
   return (
     <Shell crumbs={crumbs}>
-      <div className="ph case-ph">
+      <div ref={setMarker} className="case-sentinel" aria-hidden="true" />
+      <div className={cx('ph case-ph', stuck && 'stuck')}>
         <div className="ttl">
           <div className="pic" aria-hidden="true"><Icon.doc /></div>
           <div className="min-w-0">
@@ -262,8 +274,8 @@ function KycCell({ detail }: { detail: CaseDetail }) {
   const d = detail.latestDecision;
   if (!d) return <span className="muted">Runs when the application is submitted</span>;
   const k = d.inputs.kyc;
-  if (!k) return <span className="text-gold-text">Not completed: service {d.inputs.kycError ?? 'unavailable'}. Retry the decision once it is back.</span>;
-  const red = { color: 'var(--red-700)' };
+  if (!k) return <span className="text-[var(--tone-amber-fg)]">Not completed: service {d.inputs.kycError ?? 'unavailable'}. Retry the decision once it is back.</span>;
+  const red = { color: 'var(--tone-red-fg)' };
   return (
     <span>
       {k.sanctionsMatch ? <b style={red}>Sanctions or watchlist match</b> : 'No sanctions match'}

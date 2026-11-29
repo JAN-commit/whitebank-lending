@@ -6,7 +6,7 @@ import { byLastName, centavosToPesosInput, CLOSED, listName, longDate, nameParts
 import { useApps } from '@/lib/use-apps';
 import type { Applicant, Application, Product, Quote } from '@whitebank/ui/types';
 import { applyServerErrors, contextZodResolver, Controller, focusFirstInvalid, useForm, useWatch } from '@whitebank/ui/form';
-import { applicationSchema, CONSENTS_MESSAGE, consentsComplete, PURPOSE_OPTIONS, PURPOSE_OTHER, STEPS, stepErrors, stepFields, type ApplicationOutput, type ApplicationValues, type ProductLimits, type Step } from '@whitebank/ui/schemas/application';
+import { applicationSchema, canOpenStep, CONSENTS_MESSAGE, consentsComplete, PURPOSE_OPTIONS, PURPOSE_OTHER, STEPS, stepErrors, stepFields, type ApplicationOutput, type ApplicationValues, type ProductLimits, type Step } from '@whitebank/ui/schemas/application';
 import { Banner, Button, Card, Checkbox, ConfirmDialog, EmptyState, Field, Input, Kv, MoneyInput, Select, SimTag, Stepper, toast } from '@whitebank/ui/ui';
 
 /** The three borrower consents (PRD LND-INT-006). The API stores each with its own time and refuses submit until all are given. */
@@ -16,8 +16,6 @@ const CONSENTS = [
   { field: 'consentTerms', column: 'consentTermsAt', label: 'Terms and conditions', detail: 'personal loan terms, consent version PL-CONSENT-v2' },
 ] as const;
 
-/** Prototype defaults for a new assisted application. */
-const NEW_DEFAULTS = { amount: '300,000', tenor: '24', purpose: 'Home improvement' };
 const GRADE_C_RATE_BP = 160;
 
 /** Age in whole years on today's date (display only; the engine uses the submission date). */
@@ -77,9 +75,9 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     resolver: contextZodResolver((p: ProductLimits) => applicationSchema(p, 'draft')),
     defaultValues: {
       applicantId: existing?.applicantId ?? '',
-      amount: existing ? centavosToPesosInput(existing.requestedAmountCentavos) : NEW_DEFAULTS.amount,
-      tenor: existing ? (existing.requestedTenorMonths ? String(existing.requestedTenorMonths) : '') : NEW_DEFAULTS.tenor,
-      purpose: existing ? existing.purpose ?? '' : NEW_DEFAULTS.purpose,
+      amount: existing ? centavosToPesosInput(existing.requestedAmountCentavos) : '',
+      tenor: existing?.requestedTenorMonths ? String(existing.requestedTenorMonths) : '',
+      purpose: existing?.purpose ?? '',
       ...(Object.fromEntries(CONSENTS.map((c) => [c.field, !!existing?.[c.column]])) as Record<ConsentField, boolean>),
     },
   });
@@ -135,7 +133,10 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     toast.error(e);
   };
 
-  /** On choosing a customer: if the case list shows an open application for them, ask before going further. */
+  /**
+   * On choosing a customer: the loan request is left as the officer typed it; if the case list shows an open
+   * application for them, ask before going further.
+   */
   const chooseCustomer = (id: string) => {
     const open = (openList ?? []).find((x) => x.applicantId === id && !CLOSED.includes(x.status) && x.id !== draft?.id);
     const who = applicants.find((a) => a.id === id);
@@ -363,7 +364,9 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
 
   return (
     <>
-      <Stepper steps={STEPS.map(([, label]) => label)} current={stepIndex} />
+      {/* A done or current step opens from the indicator, values kept (one form instance); later steps only by Next (D6). */}
+      <Stepper steps={STEPS.map(([, label]) => label)} current={stepIndex} disabled={busy}
+        canOpen={(i) => canOpenStep(STEPS[i][0], step)} onOpen={(i) => { if (canOpenStep(STEPS[i][0], step)) setStep(STEPS[i][0]); }} />
       {/* The action bar is docked at the bottom of the window (the wizard fills the height; sticky on a tall step). */}
       <div className="wizard">
         <div className="wizard-body">

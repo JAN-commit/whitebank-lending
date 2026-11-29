@@ -10,7 +10,7 @@ export const SelectTrigger = React.forwardRef<React.ElementRef<typeof SelectPrim
   ({ className, children, ...props }, ref) => (
     <SelectPrimitive.Trigger
       ref={ref}
-      className={cn('flex min-h-10 w-full items-center justify-between gap-2 rounded-sm border border-input bg-background px-3 py-2 text-left text-sm text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:bg-hover disabled:text-muted-foreground data-[placeholder]:text-subtle aria-[invalid=true]:border-destructive', className)}
+      className={cn('flex min-h-10 w-full items-center justify-between gap-2 rounded-sm border border-input bg-background px-3 py-2 text-left text-sm text-foreground disabled:bg-hover disabled:text-muted-foreground data-[placeholder]:text-subtle aria-[invalid=true]:border-destructive', className)}
       {...props}
     >
       <span className="truncate">{children}</span>

@@ -4,8 +4,8 @@ import { Icon } from '@whitebank/ui/icons';
 import { Shell } from '@/components/Shell';
 import { Badge, Button, Card, ErrorBanner, ListState, PageHeader, ViewDialog, toast } from '@whitebank/ui/ui';
 import { api } from '@whitebank/ui/api';
+import { serviceSummary, type Mode } from '@/lib/summary';
 
-type Mode = 'normal' | 'outage' | 'timeout';
 const MODE_LABEL: Record<Mode, string> = { normal: 'Normal', outage: 'Outage', timeout: 'Timeout' };
 /** Where in the loan flow the API calls each service (shown in the info dialog). */
 const USED: Record<string, { when: string; who: string }> = {
@@ -50,22 +50,52 @@ function Panel() {
       toast.success(`${INFO[service]?.name ?? 'Service'}: ${MODE_LABEL[mode]}`, mode === 'normal' ? 'Back to normal for every user.' : 'Applies to every user until switched back.');
     } catch (e) { setError(e); toast.error(e); }
   };
+  const summary = rows ? serviceSummary(rows, (s) => INFO[s]?.name ?? s) : null;
+  const [resetting, setResetting] = useState(false);
+  /**
+   * "Set all to normal" (spec staff-screen-layout): the existing per-service mode change for each service not in
+   * Normal, one at a time, then one outcome message. On a failure the problem text shows and the modes are read again
+   * from the API, so the screen shows what the API reports, not what was hoped for.
+   */
+  const setAllNormal = async () => {
+    if (!summary || summary.allNormal) return;
+    setError(null);
+    setResetting(true);
+    try {
+      for (const r of summary.notNormal) {
+        await api(`/simulators/${r.service}`, { method: 'PUT', body: { mode: 'normal' } });
+        setRows((cur) => (cur ?? []).map((x) => (x.service === r.service ? { ...x, mode: 'normal' } : x)));
+      }
+      toast.success('All services set to normal', 'Applies to every user.');
+    } catch (e) {
+      setError(e);
+      api<{ service: string; mode: Mode }[]>('/simulators').then(setRows).catch(() => { /* keep the modes last received */ });
+    } finally {
+      setResetting(false);
+    }
+  };
   return (
     <div className="stack">
+      {summary && (
+        <div className={summary.allNormal ? 'trig ok sim-sum' : 'trig sim-sum'} role="status">
+          <div><b>{summary.allNormal ? 'All normal.' : 'Not normal.'}</b> {summary.text}</div>
+          {!summary.allNormal && <Button variant="secondary" disabled={resetting} aria-busy={resetting || undefined} onClick={setAllNormal}>{resetting ? 'Setting...' : 'Set all to normal'}</Button>}
+        </div>
+      )}
       <ErrorBanner error={error} />
       {!rows && <div className="card"><ListState loading={!loadError} error={loadError} onRetry={load} empty={false}>{null}</ListState></div>}
       <div className="sim-grid">
         {(rows ?? []).map((r) => (
           <Card key={r.service} title={INFO[r.service]?.name ?? r.service} actions={<span className="inline-flex items-center gap-1.5">
             <Badge tone={r.mode === 'normal' ? 'green' : 'red'}>{MODE_LABEL[r.mode]}</Badge>
-            <button type="button" className="sim-info" aria-label={`What is ${INFO[r.service]?.name ?? r.service} for?`} title="What is this for?" onClick={() => setAbout(r.service)}><Icon.info /></button>
+            <Button variant="ghost" size="sm" className="sim-info size-11 min-h-11 rounded-full p-0" aria-label={`What is ${INFO[r.service]?.name ?? r.service} for?`} title="What is this for?" onClick={() => setAbout(r.service)}><Icon.info /></Button>
           </span>}>
             <div className="sim">
               <h4>Simulation mode</h4>
               <p>{INFO[r.service]?.effect[r.mode]}</p>
-              <div className="seg" role="group" aria-label="Simulation mode">
+              <div className="seg" role="group" aria-label={`${INFO[r.service]?.name ?? r.service} simulation mode`}>
                 {(['normal', 'outage', 'timeout'] as Mode[]).map((m) => (
-                  <Button key={m} size="sm" variant={r.mode === m ? 'primary' : 'ghost'} aria-pressed={r.mode === m} onClick={() => set(r.service, m)}>{MODE_LABEL[m]}</Button>
+                  <Button key={m} size="sm" variant="ghost" className="min-h-11" disabled={resetting} aria-pressed={r.mode === m} onClick={() => set(r.service, m)}>{MODE_LABEL[m]}</Button>
                 ))}
               </div>
             </div>

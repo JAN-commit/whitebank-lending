@@ -52,7 +52,7 @@ export function DecisionPanel({ detail, part = 'all', selected = null, onSelect 
               <div className="score">
                 <span className="big">{r.score}</span><Grade g={r.grade} />
                 <div className="score-band">
-                  <div className="scale" style={{ background: `linear-gradient(90deg,var(--red-100) 0 ${pos(600)},var(--gold-100) ${pos(600)} ${pos(700)},var(--green-100) ${pos(700)} 100%)` }}><i style={{ left: pos(r.score) }} /></div>
+                  <div className="scale" style={{ background: `linear-gradient(90deg,color-mix(in srgb,var(--tone-red-fg) 30%,transparent) 0 ${pos(600)},color-mix(in srgb,var(--tone-amber-fg) 30%,transparent) ${pos(600)} ${pos(700)},color-mix(in srgb,var(--tone-green-fg) 30%,transparent) ${pos(700)} 100%)` }}><i style={{ left: pos(r.score) }} /></div>
                   <small className="muted">Bands from {d.ruleSetVersion}: decline below 600, refer 600-699, approve 700+</small>
                 </div>
               </div>

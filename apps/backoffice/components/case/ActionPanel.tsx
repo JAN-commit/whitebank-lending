@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@whitebank/ui/api';
-import { centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateOf } from '@whitebank/ui/format';
+import { centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import type { CaseDetail, Quote, User } from '@whitebank/ui/types';
 import { ApplicationForm } from '../ApplicationForm';
@@ -104,7 +104,7 @@ function BlockedCard({ tag, note, detail }: { tag: string; note: string; detail:
       <div className="stack gap-2">
         {detail.booking
           ? <p className="m-0">Prepared by <b>{detail.booking.preparedByName}</b>. Waiting for a loan operations supervisor to confirm {php(detail.application.approvedAmountCentavos)}.</p>
-          : rec && <p className="m-0"><b>{rec.officerName}</b> recommends <b>{rec.action.replace('_', '-').toLowerCase()}</b>{rec.amountCentavos ? ` ${php(rec.amountCentavos)} over ${rec.tenorMonths} months` : ''}.</p>}
+          : rec && <p className="m-0"><b>{rec.officerName}</b> recommends <b>{RECOMMEND_ACTION_LABEL[rec.action]?.toLowerCase() ?? 'a decision'}</b>{rec.amountCentavos ? ` ${php(rec.amountCentavos)} over ${rec.tenorMonths} months` : ''}.</p>}
         <Note>{note}</Note>
       </div>
     </Card>
@@ -123,15 +123,15 @@ function SimpleAction({ detail, reload, action, title, path, button, text, compa
       const t = outcomeToast(action, detail, { status: next.application.status });
       toast.success(t.title, t.description);
       reload(next);
+      setOpen(false);
     } catch (e) { setError(e); toast.error(e); }
     setBusy(false);
-    setOpen(false);
   };
   const c = confirmSummary(action, detail);
   if (compact) {
     return (
       <>
-        <Button onClick={() => setOpen(true)}>{button}</Button>
+        <Button onClick={() => { setError(null); setOpen(true); }}>{button}</Button>
         <ConfirmDialog open={open} title={c.title} confirmLabel={c.confirmLabel} summary={c.rows} busy={busy} onConfirm={run} onCancel={() => setOpen(false)}>
           <p className="mt-0">{text}</p>
           <p className="muted m-0">{c.consequence}</p>
@@ -144,7 +144,7 @@ function SimpleAction({ detail, reload, action, title, path, button, text, compa
     <Card className="next-card" title="Next action" tag={title}>
       <p className="mt-0">{text}</p>
       <ErrorBanner error={error} />
-      <div className="acts mt-2.5"><Button onClick={() => setOpen(true)}>{button}</Button></div>
+      <div className="acts mt-2.5"><Button onClick={() => { setError(null); setOpen(true); }}>{button}</Button></div>
       <ConfirmDialog open={open} title={c.title} confirmLabel={c.confirmLabel} summary={c.rows} busy={busy} onConfirm={run} onCancel={() => setOpen(false)}><p className="muted m-0">{c.consequence}</p></ConfirmDialog>
     </Card>
   );
@@ -416,20 +416,20 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
       const t = outcomeToast(action, detail, { replayed: r.replayed, coreReference: r.loanAccount.coreReference });
       toast.success(t.title, t.description);
       reload();
+      setOpen(false);
     } catch (e) {
       setError(e);
       toast.error(e);
       reload();
     }
     setBusy(false);
-    setOpen(false);
   };
   const c = confirmSummary(action, detail);
 
   if (compact) {
     return (
       <>
-        <Button onClick={() => setOpen(true)}>{failed ? 'Retry booking' : 'Confirm booking'}</Button>
+        <Button onClick={() => { setError(null); setOpen(true); }}>{failed ? 'Retry booking' : 'Confirm booking'}</Button>
         <ConfirmDialog open={open} title={c.title} confirmLabel={c.confirmLabel} summary={c.rows} busy={busy} onConfirm={send} onCancel={() => setOpen(false)}>
           {failed && detail.booking?.lastError && <div className="mb-2.5"><Banner tone="warn" title="Last attempt failed.">{detail.booking.lastError}. Retrying is safe: core returns the loan it already created instead of making a second one.</Banner></div>}
           <p className="mt-0">Books the loan in the simulated core banking system and releases {php(detail.application.approvedAmountCentavos)} through the simulated disbursement service.</p>
@@ -451,7 +451,7 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
         {result && <Banner tone="ok" title={result.replayed ? 'Replayed.' : 'Booked.'}>{result.replayed ? 'The server returned the stored result for this key. Nothing new was created.' : `${result.loanAccount.coreReference} booked and disbursed.`}</Banner>}
       </div>
       <div className="acts mt-2.5">
-        <Button onClick={() => setOpen(true)}>{failed ? 'Retry booking' : 'Confirm booking'}</Button>
+        <Button onClick={() => { setError(null); setOpen(true); }}>{failed ? 'Retry booking' : 'Confirm booking'}</Button>
       </div>
       <ConfirmDialog open={open} title={c.title} confirmLabel={c.confirmLabel} summary={c.rows} busy={busy} onConfirm={send} onCancel={() => setOpen(false)}>
         <p className="muted m-0">{c.consequence}</p>
@@ -498,9 +498,9 @@ function AcceptanceAction({ detail, reload }: Props) {
       const t = outcomeToast('recordAcceptance', detail);
       toast.success(t.title, t.description);
       reload(next);
+      setOpen(false);
     } catch (e) { setError(e); toast.error(e); }
     setBusy(false);
-    setOpen(false);
   };
   const rows: [string, string][] = quote ? [
     ['Amount financed', php(quote.principalCentavos)],
@@ -518,7 +518,7 @@ function AcceptanceAction({ detail, reload }: Props) {
       <p className="mt-0">Show the borrower this disclosure statement, then record that they accepted and signed. Figures come from core banking (simulated); e-signature is simulated.</p>
       {quote ? <div className="sim mb-2.5"><h4>Disclosure statement</h4>{table}</div> : !error && <p className="muted">Loading disclosure...</p>}
       <ErrorBanner error={error} />
-      <div className="acts mt-2.5"><Button disabled={!quote} onClick={() => setOpen(true)}>Record acceptance and e-signature</Button></div>
+      <div className="acts mt-2.5"><Button disabled={!quote} onClick={() => { setError(null); setOpen(true); }}>Record acceptance and e-signature</Button></div>
       <ConfirmDialog open={open} title="Record acceptance and e-signature?" confirmLabel="Record acceptance" summary={confirmSummary('recordAcceptance', detail).rows} busy={busy} onConfirm={run} onCancel={() => setOpen(false)}>
         <p className="mt-0">Confirm the borrower reviewed the disclosure below, accepted the offer and signed.</p>
         {table}

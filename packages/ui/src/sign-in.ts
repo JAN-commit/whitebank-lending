@@ -30,3 +30,11 @@ export function reasonMessage(reason: string | null | undefined): string | null 
   return reason === 'expired' ? SESSION_ENDED : null;
 }
 
+/**
+ * Where a refused call sends the user (spec staff-sign-in "Session note only when a session really ended"): with the
+ * "session ended" note only when a stored session was refused. With no stored session (for example Back after signing
+ * out) the sign-in screen opens with no note.
+ */
+export function signInRedirect(hadSession: boolean): string {
+  return hadSession ? '/login?reason=expired' : '/login';
+}

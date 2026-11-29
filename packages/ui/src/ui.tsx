@@ -15,6 +15,7 @@ import { TabsList, TabsRoot, TabsTrigger } from './components/ui/tabs';
 import { cn } from './lib/utils';
 import { Icon } from './icons';
 import { describeError } from './errors';
+import { applyTheme, currentTheme, storeTheme, type Theme } from './theme';
 import { caretAfterGrouping, caretSkippingComma, groupPesosInput, php, slaText, STAGE, STATUS_META } from './format';
 import type { Sla, Status } from './types';
 
@@ -238,7 +239,8 @@ export function Stat({ items }: { items: [string, React.ReactNode][] }) {
  * A panel dialog (below) tells the confirm steps inside it where to draw themselves, and which cancel Escape should
  * run, so a confirmation replaces the panel's form instead of opening a second dialog on top (Andrei's review).
  */
-interface PanelHost { target: HTMLElement | null; cancel: React.MutableRefObject<(() => void) | null> }
+/** `setCancel` (not a shared ref) so a confirm step never mutates a value it got from context (react-hooks lint). */
+interface PanelHost { target: HTMLElement | null; setCancel: (fn: (() => void) | null) => void }
 const PanelContext = React.createContext<PanelHost | null>(null);
 
 /**
@@ -260,16 +262,20 @@ export function ConfirmDialog({ open, title, children, summary, confirmLabel, ca
     if (open && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) opener.current = document.activeElement;
   }, [open]);
   // In a panel: Escape steps back to the form instead of closing the panel; focus moves in, then back on close.
+  // The latest `busy` and `onCancel` sit in a ref, so a parent re-render (callers pass an inline `onCancel`) never re-runs
+  // the effect below and never pulls focus back to Confirm while the user is on Cancel.
+  const latest = React.useRef({ busy, onCancel });
+  React.useEffect(() => { latest.current = { busy, onCancel }; });
   React.useEffect(() => {
     if (!panel) return;
     if (open) {
-      panel.cancel.current = busy ? () => {} : onCancel;
+      panel.setCancel(() => { if (!latest.current.busy) latest.current.onCancel(); });
       confirmBtn.current?.focus();
-      return () => { panel.cancel.current = null; };
+      return () => panel.setCancel(null);
     }
     if (opener.current?.isConnected) opener.current.focus();
     opener.current = null;
-  }, [panel, open, busy, onCancel]);
+  }, [panel, open]);
   const titleId = React.useId();
   const body = (
     <>
@@ -335,7 +341,7 @@ export function ViewDialog({ open, title, children, onClose }: { open: boolean; 
 export function PanelDialog({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   const [target, setTarget] = React.useState<HTMLDivElement | null>(null);
   const cancel = React.useRef<(() => void) | null>(null);
-  const host = React.useMemo<PanelHost>(() => ({ target, cancel }), [target]);
+  const host = React.useMemo<PanelHost>(() => ({ target, setCancel: (fn) => { cancel.current = fn; } }), [target]);
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent aria-describedby={undefined} className="panel-dialog w-[min(640px,calc(100vw-32px))]"
@@ -408,17 +414,51 @@ export function ListState({ loading, error, onRetry, empty, emptyHint, emptyActi
 
 /**
  * Step indicator for a multi-step form (spec assisted-application-stepper): done steps show a tick, the current one is
- * marked `aria-current="step"` and the label says "Step n of m" to screen readers.
+ * marked `aria-current="step"` and the label says "Step n of m" to screen readers. With `onOpen`, every step that
+ * `canOpen` allows (done or current, polish-ui-production D6) is a button that opens it; later steps stay plain items,
+ * so Next is the only way forward. `disabled` blocks the buttons while the form is busy.
  */
-export function Stepper({ steps, current }: { steps: string[]; current: number }) {
+export function Stepper({ steps, current, canOpen, onOpen, disabled }: {
+  steps: string[]; current: number; canOpen?: (i: number) => boolean; onOpen?: (i: number) => void; disabled?: boolean;
+}) {
   return (
     <ol className="stepper" aria-label={`Step ${current + 1} of ${steps.length}`}>
-      {steps.map((s, i) => (
-        <li key={s} className={cx(i < current && 'done', i === current && 'cur')} aria-current={i === current ? 'step' : undefined}>
-          <span className="n" aria-hidden="true">{i < current ? '✓' : i + 1}</span><span className="t">{s}</span>
-        </li>
-      ))}
+      {steps.map((s, i) => {
+        const body = <><span className="n" aria-hidden="true">{i < current ? '✓' : i + 1}</span><span className="t">{s}</span>{i < current && <span className="sr-only"> (done)</span>}</>;
+        return (
+          <li key={s} className={cx(i < current && 'done', i === current && 'cur')} aria-current={i === current ? 'step' : undefined}>
+            {onOpen && (canOpen ? canOpen(i) : i <= current)
+              ? <button type="button" className="step-i" disabled={disabled} onClick={() => onOpen(i)}>{body}</button>
+              : <span className="step-i">{body}</span>}
+          </li>
+        );
+      })}
     </ol>
+  );
+}
+
+/**
+ * Light and dark switch (spec ui-theme, D5). Its accessible name says which theme it switches to; the icon is drawn by
+ * CSS from the page theme, so it is right before this runs. If storage is blocked the page still switches (no error).
+ */
+export function ThemeToggle({ className }: { className?: string }) {
+  const [theme, setTheme] = React.useState<Theme | null>(null);
+  // Read after mount: the server does not know the theme, so the first render must match it.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the page theme after hydration
+  React.useEffect(() => { setTheme(currentTheme()); }, []);
+  const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  const label = `Switch to ${next} theme`;
+  const toggle = () => {
+    const to: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
+    applyTheme(to);
+    storeTheme(to);
+    setTheme(to);
+  };
+  return (
+    <button type="button" className={cx('wb-theme', className)} aria-label={label} title={label} onClick={toggle}>
+      <span className="i-moon" aria-hidden="true"><Icon.moon /></span>
+      <span className="i-sun" aria-hidden="true"><Icon.sun /></span>
+    </button>
   );
 }
 
@@ -438,13 +478,17 @@ export function SimTag() {
 
 export const initials = (name: string) => name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
-/** Page title, one-line description and the page's primary action on the right. */
+/**
+ * Page header (spec staff-screen-layout "One title and one primary action per screen"): one title, an optional
+ * one-line description, and the page's actions on the right. Give it at most one primary-styled action (`btn acc` or a
+ * primary Button); anything else is secondary or ghost, so it reads quieter.
+ */
 export function PageHeader({ icon, title, desc, actions }: { icon?: React.ReactNode; title: string; desc?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <div className="ph">
       <div className="ttl">
         {icon && <div className="pic" aria-hidden="true">{icon}</div>}
-        <div><h1>{title}</h1>{desc && <p className="d">{desc}</p>}</div>
+        <div className="min-w-0"><h1>{title}</h1>{desc && <p className="d">{desc}</p>}</div>
       </div>
       {actions && <div className="acts">{actions}</div>}
     </div>

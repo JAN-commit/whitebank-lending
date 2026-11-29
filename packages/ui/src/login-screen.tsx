@@ -8,7 +8,7 @@ import { signInSchema, type SignInValues } from './schemas/sign-in';
 import { useSession } from './session';
 import { reasonMessage, signInMessage } from './sign-in';
 import type { Role } from './types';
-import { Button, Field, Input } from './ui';
+import { Button, Field, Input, ThemeToggle } from './ui';
 
 export const ROLE_ORDER: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'];
 
@@ -45,12 +45,15 @@ export function LoginScreen({ brand, landing, note }: { brand: string; landing: 
     <div className="auth-page">
       <header className="auth-top">
         <a href="/" className="auth-top-brand" aria-label="WhiteBank home"><span className="mk" aria-hidden="true"><Mark /></span>WhiteBank<small>{brand}</small></a>
-        <a href="/" className="auth-top-link"><span aria-hidden="true">←</span> Back to home</a>
+        <div className="auth-top-r">
+          <ThemeToggle />
+          <a href="/" className="auth-top-link" aria-label="Back to home"><span aria-hidden="true">←</span> <span className="lnk-t">Back to home</span></a>
+        </div>
       </header>
     <main className="auth">
       <div className="w-full max-w-[400px]">
         <div className="auth-card">
-          <p className="lbl mt-0 mb-1.5 text-gold-text">{brand}</p>
+          <p className="lbl mt-0 mb-1.5">{brand}</p>
           <h1>Sign in</h1>
           <p className="muted mt-0 mb-[18px] text-[13px]">Staff access. All people and data in this demo are synthetic.</p>
           {note}

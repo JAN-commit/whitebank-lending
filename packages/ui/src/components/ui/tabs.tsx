@@ -9,12 +9,12 @@ export const TabsList = React.forwardRef<React.ElementRef<typeof TabsPrimitive.L
 );
 TabsList.displayName = 'TabsList';
 
-/** Underlined tab with a gold bar when active. No box: keyboard focus shows as an underline on the label (revamp-ui). */
+/** Underlined tab with an accent bar when active; keyboard focus shows the accent ring like every control (spec ui-theme). */
 export const TabsTrigger = React.forwardRef<React.ElementRef<typeof TabsPrimitive.Trigger>, React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>>(
   ({ className, ...props }, ref) => (
     <TabsPrimitive.Trigger
       ref={ref}
-      className={cn('-mb-px cursor-pointer whitespace-nowrap rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 py-2.5 font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:shadow-none focus-visible:outline-none focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4 data-[state=active]:border-b-accent data-[state=active]:text-foreground', className)}
+      className={cn('-mb-px cursor-pointer whitespace-nowrap rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 py-2.5 font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-offset-[-2px] data-[state=active]:border-b-accent data-[state=active]:text-foreground data-[state=active]:font-semibold', className)}
       {...props}
     />
   ),
