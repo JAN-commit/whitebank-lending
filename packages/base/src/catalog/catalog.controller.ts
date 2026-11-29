@@ -1,4 +1,5 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
+import { Roles } from '@whitebank/core';
 import { Type } from 'class-transformer';
 import { IsInt, Max, Min } from 'class-validator';
 import { ACTIVE_RULE_SET } from '@whitebank/decision';
@@ -22,7 +23,9 @@ export class CatalogController {
     @InjectRepository(Product) private readonly products: Repository<Product>,
   ) {}
 
+  /** Customer records carry income, obligations and birth date: only the roles that capture applications read them. */
   @Get('applicants')
+  @Roles('BRANCH_OFFICER', 'LOAN_OFFICER')
   listApplicants() {
     return this.applicants.find({ order: { ref: 'ASC' } });
   }
@@ -34,6 +37,7 @@ export class CatalogController {
 
   /** Loan calculator on the capture form: core's figures at grade C pricing (the most conservative rate). */
   @Get('quote')
+  @Roles('BRANCH_OFFICER', 'LOAN_OFFICER')
   quote(@Query() q: QuoteQuery) {
     return this.core.quote({ principalCentavos: q.amountCentavos, rateBpMonthly: ACTIVE_RULE_SET.rateBpByGrade.C, tenorMonths: q.tenorMonths });
   }
