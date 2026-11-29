@@ -46,3 +46,69 @@ Commit: `docs: add OpenSpec specs for the core features`.
 **Verification.** The change records carry the proposal-verifier results, for example `revamp-ui` task 9.5 (REJECT, issues fixed, then APPROVE) and `enforce-code-standards` design D (the verifier asked whether Next apps may import `shared`; John chose `ui` only).
 
 **Not verified.** `openspec validate` is not recorded for this commit. The specs describe the full target app, including the screens that land with the UI/UX PR, so until then the specs are ahead of the code.
+
+---
+
+## E3 - Core lending slice with tests (Sun 29 Nov 2026)
+
+Commit: `feat: add the core lending slice with tests`.
+
+**Task.** Build the slice end to end: application, automated decision, referral review and approval within authority limits, idempotent booking and disbursement, with tests, behind the specs from E2.
+
+**Context given.** `docs/build-plan.md`, the `AGENTS.md` non-negotiables, ADR-001 to ADR-004, the specs from E2.
+
+**What the AI produced.** The parts that carry the most risk:
+- `packages/decision/src/engine.ts`: a pure `decide(inputs, ruleSet)` with versioned rule sets (`rule-set.pl-rs-1.ts`, `rule-set.pl-rs-2.ts`). Every decision stores its inputs, rule set version and outcome, and replay compares them structurally.
+- `packages/shared/src/money.ts`: integer-centavo add-on interest with one rounding rule; remainders go to the last installment (ADR-001 R4).
+- `packages/base/src/applications/`: referral review and approval with override detection, the authority limit and maker-checker, all checked in the API; every state change writes a case activity row.
+- `packages/base/src/booking/`: row lock, `Idempotency-Key` replay, unique constraints, and a database check that maker and checker differ, so one application never gets a second loan account.
+- `apps/api/src/simulators/`: one fake per port (credit bureau, KYC and AML, statement analysis, e-signature, core banking, disbursement), each with an outage and a timeout toggle.
+- Screens: back office (`apps/backoffice`), admin console (`apps/admin`), landing page (`apps/web`) and the shared `packages/ui`.
+- Tests: unit tests next to the code and e2e tests on real PostgreSQL in `apps/api/test/` (flows F1 and F2, booking retries, security, rate limits, KYC and AML, case list search).
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm turbo lint test --force` (no Turborepo cache) | 30 of 30 tasks pass |
+
+**What John decided.** The rule values and authority limits from E1; one checker action books and disburses.
+
+**Not verified.** No browser walk is recorded for this commit. Known limitation for the design notes: calls to the simulated core happen while the application row lock is held (fine for a simulator; a real integration would use an outbox).
+
+---
+
+## E4 - Email and password sign-in, demo shortcuts removed (Sun 29 Nov 2026)
+
+Commit: `feat: replace the demo sign-in picker with email and password and drop the demo shortcuts` (PR #1).
+
+**Task.** John asked for the demo shortcuts to be gone before the slice is merged: no staff picker on sign-in, no expected outcome shown on the application form.
+
+**What the AI produced.** An email and password form in `packages/ui/src/login-screen.tsx`; `GET /auth/demo-users` removed from `auth.controller.ts`; the "Demo scenario: Use these values" banner removed from `ApplicationForm.tsx`.
+
+**Verification.** New e2e test in `security.e2e-spec.ts`: `GET /api/auth/demo-users` returns 404 and no staff email.
+
+**What John decided.** Remove the demo shortcuts in PR #1; land the UI/UX work as a separate PR after it.
+
+**Not verified.** No browser walk of the new sign-in form.
+
+---
+
+## E5 - House code review of PR #1 and its fixes (Sun 29 Nov 2026)
+
+Commits: `fix: limit the customer catalog and quote to branch and loan officers`, `fix: refuse to start the API in production without JWT_SECRET`, `test: assert officers still get the capture quote`, `fix: keep the seeded demo hint out of the customer catalog`, `fix: never select the seeded demo hint so no response carries it`, `docs: log the core slice and its review fixes in the evidence log`.
+
+**Task.** Run `/code-review` on PR #1 in a separate agent (not the one that wrote the code) and fix what it finds.
+
+**Findings in AI-written code, and the corrections.**
+1. `/catalog/applicants` and `/catalog/quote` had no `@Roles`, so any signed-in role could read every customer's income, obligations and birth date. Now branch and loan officers only; e2e test: approver and loan operations get 403 `FORBIDDEN_ROLE`, officers still get the list and the quote.
+2. The API fell back to a JWT secret that is public in the repository, also in production. Now `jwtSecret()` in `packages/core` refuses to start with `NODE_ENV=production` and no `JWT_SECRET`; unit test `jwt-secret.spec.ts`.
+3. The seeded demo hint (the expected outcome, for example "auto-approve, score 742") was still served by the catalog. The AI's first fix stripped it in the catalog controller only. A second review pass found the case list and case detail still carried it through the applicant relation (an AI miss). Fixed at the source: the column is `select: false`, with one e2e test over the catalog, case list and case detail. The demo cases script uses its own terms and logs customer refs instead of names.
+
+**What John decided.** Backend findings are fixed in PR #1; the UI findings (bureau codes on the decision panel, the form's own installment rounding, the activity label wording) go to the UI/UX PR. John merges every PR himself.
+
+**Verification.**
+| Check | Result |
+|---|---|
+| `pnpm turbo lint test --force` after the sign-in change and all review fixes | 30 of 30 tasks, 0 cached; api e2e 91 pass |
+
+**Not verified.** No spec Scenario covers who may read the customer catalog (spec gap). The catalog role fix and the JWT guard change API behavior without an OpenSpec change. Review nits left open: the `asOfDate` comment versus `manilaToday()`, the engine "limit" text built with `/ 100`, e-signature then core quote inside the acceptance lock, em dashes in the Next-generated `apps/*/AGENTS.md`.

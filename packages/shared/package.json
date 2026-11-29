@@ -1,0 +1,39 @@
+{
+  "name": "@whitebank/shared",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Framework-free building blocks: money and rounding (ADR-001), roles.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "test": "jest --passWithNoTests",
+    "lint": "eslint . && tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.15.0",
+    "@whitebank/config": "workspace:*",
+    "eslint": "^9",
+    "jest": "^30.0.0",
+    "ts-jest": "^29.4.0",
+    "typescript": "5.9.3"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": "ts-jest"
+    },
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^@whitebank/(.*)$": "<rootDir>/../../$1/src"
+    }
+  }
+}
