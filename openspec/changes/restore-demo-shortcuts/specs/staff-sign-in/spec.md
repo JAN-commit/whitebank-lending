@@ -7,7 +7,7 @@
 ## ADDED Requirements
 
 ### Requirement: Demo accounts fill the form
-The sign-in screen SHALL show a "Demo accounts" button in every build that opens a dialog with one button per seeded staff user, labelled with the user's name and role. Pressing an account SHALL close the dialog, fill the email field with that user's email and the password field with the shared test password, clear any shown failure message, and MUST NOT send the sign-in request; the user presses Sign in. Closing the dialog without a pick SHALL leave the fields as they were. The API MUST NOT expose a public list of staff users: a request for `GET /api/auth/demo-users` SHALL be answered as an unknown route and its body MUST NOT contain any staff email.
+In every build, a "Demo accounts" button SHALL open a dialog with one button per seeded staff user, grouped under the role and showing the name. Picking one SHALL close the dialog, fill the email and the shared test password, and clear any failure message. It MUST NOT send the sign-in request. Closing the dialog without a pick SHALL leave the fields as they were.
 
 #### Scenario: Pick a demo account
 - **GIVEN** the sign-in screen with both fields empty
@@ -33,6 +33,9 @@ The sign-in screen SHALL show a "Demo accounts" button in every build that opens
 - **GIVEN** the seeded staff users
 - **WHEN** the demo account list is compared with them
 - **THEN** each seeded user appears once, and no account that is not seeded appears
+
+### Requirement: No public staff list
+The API MUST NOT expose a public list of staff users: a request for the former demo users list SHALL be answered as an unknown route and its body MUST NOT contain any staff email.
 
 #### Scenario: Public staff list is gone
 - **GIVEN** a caller with no session

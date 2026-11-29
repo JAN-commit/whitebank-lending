@@ -200,5 +200,11 @@ Change: `openspec/changes/restore-demo-shortcuts/`. Commit: `feat: restore the d
 | `pnpm turbo lint test --force` | 28 of 28 tasks, 0 cached, 0 lint errors; api e2e 116, api unit 5, base 13, decision 25, shared 16, core 11, ui 181, backoffice 71, web 4 |
 | Lint warnings on changed files | `LoginScreen` went from complexity 13 to 16 and over 80 lines; the AI moved the dialog into `DemoAccounts`, back to 13 (same as `main`). `ApplicationForm` warnings were there before |
 | `pnpm turbo lint test --force` for ui and backoffice after that refactor | 5 of 5 tasks, 0 cached; ui 181, backoffice 71 |
+| Scenario walk (tasks 3.4, 3.5): a Playwright script drove real Chrome on the running back office (:3000) and API (:3001) | 10 of 10 passed: Pick a demo account (no login request sent), Close the dialog without a pick (Escape and Close), Demo account after a failed sign-in, Demo account then sign in (Rina lands on Home), Choose a customer (16 options, all "name \| outcome: reason", last name order, scenario line shown), Picking a customer fills the request, Choosing another customer replaces the request, Next with an empty loan request, Officer changes the filled request (draft saved at PHP 100,000), Reopened draft keeps its values |
+| `pnpm exec openspec validate restore-demo-shortcuts --strict` | First run failed on two requirements over 500 characters (found by `/spec-review`); split, then valid |
 
-**Not verified.** Andrei looked at the picker and the dialog on screen and asked for the reason and the role grouping (both done), but the Scenario walks in tasks 3.4 and 3.5 are not recorded. `docs/build-plan.md` section 10 still says "no demo user shortcut": waiting for Andrei's OK to edit the source of truth.
+**Walk notes.** Maria Santos and Joel Reyes already had open applications in the local data, so the stepper walk used the customers with none: Ramon Cruz, then Ben Ocampo (both PHP 50,000 over 12 months, so "replaces the request" was shown by the purpose changing from Travel to Medical). The walk left a draft for Ben Ocampo at PHP 100,000 in the local database. The script was a one-off in the session scratchpad, not a committed test (a browser test runner stays deferred).
+
+**Build plan.** Andrei gave the OK to update `docs/build-plan.md` section 10.
+
+**Not verified.** The walk ran at 1280 px in the light theme only.

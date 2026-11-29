@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Customer step shows the core banking record
-The customer list on step 1 SHALL be searchable, sorted by last name and show each synthetic customer as "Last, First Middle | <outcome>: <reason>", where outcome is the planned demo result (Auto-approve, Refer or Decline) and reason is a short plain-words why (for example "credit score below 600"), never a rule code. After a customer is chosen, the step SHALL show, as read-only text, the last, first and middle name, Customer ID, CIF (or "New to bank"), birth date with age, employer, declared monthly income and monthly obligations, and the customer's demo scenario line. A customer with no demo hint SHALL be shown by name only.
+The customer list on step 1 SHALL be searchable, sorted by last name, and show each customer as "Last, First Middle | <outcome>: <reason>": the planned demo result and a plain-words why, never a rule code; with no demo hint, the name only. After a pick, the step SHALL show as read-only text the name parts, Customer ID, CIF (or "New to bank"), birth date with age, employer, declared income, obligations and the demo scenario line.
 
 #### Scenario: Choose a customer
 - **GIVEN** a branch officer on step 1
@@ -13,6 +13,17 @@ The customer list on step 1 SHALL be searchable, sorted by last name and show ea
 - **WHEN** the list is built
 - **THEN** that customer is shown as "Last, First Middle" with no outcome
 
+## REMOVED Requirements
+
+### Requirement: Loan request starts empty
+**Reason**: Andrei asked on 29 Nov 2026 for the seeded request to be filled on pick, to speed up the demo.
+**Migration**: Replaced by "Picking a customer fills the seeded request".
+
+## ADDED Requirements
+
+### Requirement: Demo hint only in the customer catalog
+The planned outcome, reason and seeded request SHALL be returned only by the customer catalog, which only branch and loan officers may read. Case lists and case details MUST NOT carry them.
+
 #### Scenario: Demo hint stays out of cases
 - **GIVEN** a submitted application
 - **WHEN** a loan officer reads the case list or the case detail
@@ -23,13 +34,6 @@ The customer list on step 1 SHALL be searchable, sorted by last name and show ea
 - **WHEN** they request the customer catalog
 - **THEN** the API refuses with `403` `FORBIDDEN_ROLE` and the body carries no demo hint or outcome
 
-## REMOVED Requirements
-
-### Requirement: Loan request starts empty
-**Reason**: Andrei asked on 29 Nov 2026 for the seeded request to be filled on pick, to speed up the demo.
-**Migration**: Replaced by "Picking a customer fills the seeded request".
-
-## ADDED Requirements
 
 ### Requirement: Picking a customer fills the seeded request
 Choosing a customer on a new application SHALL fill amount, tenor and purpose from that customer's seeded demo request; the officer MAY change them before submitting. Choosing another customer SHALL replace them with the new customer's request. A customer with no demo hint SHALL leave the loan request as it was. Next on step 2 SHALL stay on the step while any of them is empty. A saved draft that is reopened SHALL show the values it was saved with, not the seeded request.
