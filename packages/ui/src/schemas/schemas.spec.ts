@@ -107,6 +107,12 @@ describe('application stepper (spec assisted-application-stepper, staff-form-val
     expect(stepErrors(values(), PL, 'request')).toEqual({});
   });
 
+  it('Scenario "Next with an empty loan request": amount, tenor and purpose all empty each get their own message', () => {
+    const e = stepErrors(values({ amount: '', tenor: '', purpose: '' }), PL, 'request');
+    expect(Object.keys(e).sort()).toEqual(['amount', 'purpose', 'tenor']);
+    expect(e.purpose).toBe(PURPOSE_REQUIRED);
+  });
+
   it('step 2 needs a purpose to go on, as the API needs one to submit; a draft may leave it empty', () => {
     expect(stepErrors(values({ purpose: '  ' }), PL, 'request')).toEqual({ purpose: PURPOSE_REQUIRED });
     expect(applicationSchema(PL, 'draft').safeParse(values({ purpose: '' })).success).toBe(true);

@@ -12,7 +12,7 @@ import type { Role } from './types';
 import { Button, Field, Input, ThemeToggle } from './ui';
 
 /**
- * Staff sign-in shared by the back office and admin console (spec staff-sign-in). Email and password checked with Zod
+ * Staff sign-in used by the back office (spec staff-sign-in). Email and password checked with Zod
  * before sending; one generic message for bad credentials; rate-limit and session-timeout messages; redirect by role.
  * No demo user shortcut (spec staff-sign-in "No demo user shortcut"): staff type their email and password. No auth
  * logic lives here: the API checks everything.

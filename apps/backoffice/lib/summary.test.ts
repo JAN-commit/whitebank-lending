@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { serviceSummary, type ServiceRow } from './summary';
 
-/** Spec staff-screen-layout (polish-ui-production) "Admin console says which services are not normal". */
+/** Spec staff-screen-layout (polish-ui-production) "Simulators screen says which services are not normal". */
 const names: Record<string, string> = { credit_bureau: 'Credit bureau', core_banking: 'Core banking', kyc_aml: 'KYC and AML screening' };
 const nameOf = (s: string) => names[s] ?? s;
 const all = (over: Partial<Record<string, ServiceRow['mode']>> = {}): ServiceRow[] =>

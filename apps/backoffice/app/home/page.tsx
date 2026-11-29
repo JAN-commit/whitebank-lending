@@ -1,7 +1,6 @@
 'use client';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
-import { ADMIN_URL } from '@/lib/admin-link';
 import { homeModel, primaryActionFor, screenLabel } from '@/lib/home';
 import { useApps } from '@/lib/use-apps';
 import { ROLE_LABEL, php, pesos0 } from '@whitebank/ui/format';
@@ -78,10 +77,7 @@ function Home() {
         <div className="hd"><h3 id="go-h">Go to</h3></div>
         <div className="bd">
           <ul className="home-links">
-            {m.shortcuts.map((s) => {
-              const href = s.screen === 'simulators' ? `${ADMIN_URL}/simulators` : s.screen;
-              return <li key={s.screen}><Link href={href}>{s.label}<span aria-hidden="true">→</span></Link></li>;
-            })}
+            {m.shortcuts.map((s) => <li key={s.screen}><Link href={s.screen}>{s.label}<span aria-hidden="true">→</span></Link></li>)}
           </ul>
           {m.limitCentavos !== null && <p className="muted mt-3 mb-0 text-[13px]">Cases above {php(m.limitCentavos)} are read-only for you and go to an approver with a higher limit.</p>}
         </div>

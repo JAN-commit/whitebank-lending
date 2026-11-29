@@ -14,8 +14,8 @@ async function bootstrap() {
   // the real connection and a client cannot fake its address (design D2, John's choice until the hop count is known).
   app.set('trust proxy', throttleConfig().trustProxy);
   app.setGlobalPrefix('api');
-  // Back office (3000), admin console (3002) and customer site (3003). Comma-separated list in WEB_ORIGINS.
-  const origins = (process.env.WEB_ORIGINS ?? process.env.WEB_ORIGIN ?? 'http://localhost:3000,http://localhost:3002,http://localhost:3003').split(',').map((o) => o.trim());
+  // Back office (3000) and customer site (3003). Comma-separated list in WEB_ORIGINS.
+  const origins = (process.env.WEB_ORIGINS ?? process.env.WEB_ORIGIN ?? 'http://localhost:3000,http://localhost:3003').split(',').map((o) => o.trim());
   app.enableCors({ origin: origins });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 

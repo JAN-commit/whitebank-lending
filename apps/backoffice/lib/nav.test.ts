@@ -19,12 +19,12 @@ describe('back office navigation', () => {
     expect(LANDING.LOAN_OPS_SUPERVISOR).toBe('/home');
   });
 
-  it('Scenario "Simulated services link for every role": the sidebar ends with the admin console simulators link', () => {
+  it('Scenario "Simulated services link for every role": the sidebar ends with the back office simulators screen', () => {
     for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) {
       const groups = navFor(role);
       const last = groups[groups.length - 1];
       expect(last.group).toBe('Integrations');
-      expect(last.items.map((i) => i.href.replace(/^https?:\/\/[^/]+/, ''))).toEqual(['/simulators']);
+      expect(last.items.map((i) => i.href)).toEqual(['/simulators']);
     }
   });
 });

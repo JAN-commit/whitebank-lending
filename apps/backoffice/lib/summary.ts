@@ -1,5 +1,5 @@
 /**
- * The simulators screen summary (spec staff-screen-layout "Admin console says which services are not normal",
+ * The simulators screen summary (spec staff-screen-layout "Simulators screen says which services are not normal",
  * polish-ui-production D6). Pure, unit tested in summary.test.ts.
  */
 export type Mode = 'normal' | 'outage' | 'timeout';

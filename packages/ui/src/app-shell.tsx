@@ -9,7 +9,7 @@ import { useRequireUser } from './session';
 import type { User } from './types';
 import { cx, initials, Skeleton, ThemeToggle } from './ui';
 
-/** A sidebar link. An absolute `href` (http...) points at another app (for example backoffice to admin). */
+/** A sidebar link. An absolute `href` (http...) points at another app (for example a link to the customer site). */
 export type NavItem = { href: string; label: string; icon: React.ReactNode; count?: number };
 export type NavGroup = { group: string; items: NavItem[] };
 

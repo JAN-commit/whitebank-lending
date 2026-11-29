@@ -117,6 +117,6 @@ describe('screensFor() - spec permission-aware-actions', () => {
   });
 
   it('every role opens the simulators', () => {
-    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(canOpen(r, 'simulators')).toBe(true);
+    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(canOpen(r, '/simulators')).toBe(true);
   });
 });
