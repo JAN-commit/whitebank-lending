@@ -24,6 +24,18 @@ describe('authentication', () => {
 });
 
 describe('role boundaries (enforced by the API)', () => {
+  it('only branch and loan officers can read the customer catalog and the capture quote', async () => {
+    for (const who of ['rina', 'marco', 'ella'] as const) {
+      const list = await h.as(who, 'get', '/catalog/applicants');
+      expect(list.status).toBe(403);
+      expect(list.body.code).toBe('FORBIDDEN_ROLE');
+      expect((await h.as(who, 'get', '/catalog/quote?amountCentavos=10000000&tenorMonths=12')).status).toBe(403);
+    }
+    for (const who of ['grace', 'paolo'] as const) {
+      expect((await h.as(who, 'get', '/catalog/applicants')).status).toBe(200);
+    }
+  });
+
   it('only branch and loan officers can create applications', async () => {
     for (const who of ['rina', 'marco'] as const) {
       const r = await h.as(who, 'post', '/applications', { applicantId: h.applicantId('CUST-001'), productId: h.productId });
