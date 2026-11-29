@@ -8,7 +8,7 @@ export function ToasterBase() {
       position="top-right"
       closeButton
       toastOptions={{
-        style: { fontFamily: 'var(--font)', fontSize: 13, borderRadius: 'var(--r-md)', border: '1px solid var(--border)', color: 'var(--text-strong)' },
+        style: { fontFamily: 'var(--font)', fontSize: 13, borderRadius: 'var(--r-md)', border: '1px solid var(--border)', color: 'var(--text-strong)', background: 'var(--surface)', boxShadow: 'var(--shadow-lg)' },
         classNames: { error: 'wb-toast-err', success: 'wb-toast-ok' },
       }}
     />

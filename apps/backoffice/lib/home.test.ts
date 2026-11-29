@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Status, User } from '@whitebank/ui/types';
-import { homeModel } from './home';
+import { homeModel, primaryActionFor } from './home';
 import type { QueueItem } from './types-list';
 
 /** Spec staff-home (revamp-ui). Same helpers as the sidebar and queues, so the numbers agree with them. */
@@ -52,5 +52,20 @@ describe('homeModel', () => {
     const m = homeModel(paolo, [item('a', 'APPROVED', 20), item('b', 'REFERRED', 3), item('c', 'PENDING_MANUAL_REVIEW', 2), item('d', 'RECOMMENDED')]);
     expect(m.stages).toEqual([{ key: 'review', label: 'Review', count: 2 }, { key: 'offer', label: 'Offer', count: 1 }]);
     expect(homeModel(rina, []).stages).toEqual([]);
+  });
+});
+
+/** Spec staff-home (polish-ui-production) "Home has one primary action for the role". */
+describe('Home primary action', () => {
+  it('Scenario "Loan officer Home action": New application', () => {
+    expect(primaryActionFor(paolo.role)).toEqual({ screen: '/applications/new', label: 'New application' });
+    expect(primaryActionFor('BRANCH_OFFICER').screen).toBe('/applications/new');
+  });
+  it('Scenario "Approver Home action": opens Approvals, never New application', () => {
+    expect(primaryActionFor(rina.role).screen).toBe('/approvals');
+  });
+  it('Scenario "Loan operations Home action": opens Booking for loan ops and the supervisor', () => {
+    expect(primaryActionFor(marco.role).screen).toBe('/booking');
+    expect(primaryActionFor('LOAN_OPS_SUPERVISOR').screen).toBe('/booking');
   });
 });

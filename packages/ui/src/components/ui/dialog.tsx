@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils';
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTitle = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Title>, React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>>(
-  ({ className, ...props }, ref) => <DialogPrimitive.Title ref={ref} className={cn('font-display text-[17px] font-extrabold text-foreground', className)} {...props} />,
+  ({ className, ...props }, ref) => <DialogPrimitive.Title ref={ref} className={cn('font-display text-base font-semibold text-foreground', className)} {...props} />,
 );
 DialogTitle.displayName = 'DialogTitle';
 export const DialogDescription = DialogPrimitive.Description;
@@ -16,7 +16,7 @@ export const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrim
       <DialogPrimitive.Overlay className="fixed inset-0 z-[90] bg-overlay" />
       <DialogPrimitive.Content
         ref={ref}
-        className={cn('fixed left-1/2 top-1/2 z-[95] max-h-[90vh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-md bg-background shadow-lg focus:outline-none', className)}
+        className={cn('fixed left-1/2 top-1/2 z-[95] max-h-[90vh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-background shadow-lg focus:outline-none', className)}
         {...props}
       >
         {children}
@@ -27,7 +27,7 @@ export const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrim
 DialogContent.displayName = 'DialogContent';
 
 export const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('px-[18px] pb-1.5 pt-4', className)} {...props} />;
-export const DialogBody = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('px-[18px] py-2.5 text-[13.5px]', className)} {...props} />;
+export const DialogBody = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('px-[18px] py-2.5 text-sm', className)} {...props} />;
 export const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={cn('flex justify-end gap-2 border-t border-border-soft px-[18px] pb-4 pt-3', className)} {...props} />
 );

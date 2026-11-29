@@ -1,4 +1,5 @@
 import type { User } from './types';
+import { signInRedirect } from './sign-in';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 const TOKEN_KEY = 'wb.token';
@@ -51,8 +52,8 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   if (!res.ok) {
     if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/login')) {
       session.clear();
-      // Tell the sign-in screen why (spec staff-sign-in "Session expired"). No token or user data goes in the URL.
-      window.location.href = '/login?reason=expired';
+      // Say the session ended only when one was stored and refused (spec staff-sign-in). No token or user data in the URL.
+      window.location.href = signInRedirect(!!token);
     }
     throw new ApiError(res.status, body.code ?? `HTTP_${res.status}`, body.detail ?? res.statusText, body);
   }

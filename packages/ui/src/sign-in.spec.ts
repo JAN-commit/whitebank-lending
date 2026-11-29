@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './api';
 import { signInSchema } from './schemas/sign-in';
-import { BAD_CREDENTIALS, reasonMessage, signInMessage } from './sign-in';
+import { BAD_CREDENTIALS, reasonMessage, signInMessage, signInRedirect } from './sign-in';
 
 /** Spec staff-sign-in (revamp-ui). The API checks credentials and the rate limit; this tests what the screen says. */
 const issues = (v: unknown) => {
@@ -58,3 +58,14 @@ describe('sign-in messages', () => {
   });
 });
 
+/** Spec staff-sign-in (polish-ui-production) "Session note only when a session really ended". */
+describe('where a refused call sends the user', () => {
+  it('Scenario "Back after sign-out": no stored session, so sign-in opens with no note', () => {
+    expect(signInRedirect(false)).toBe('/login');
+    expect(reasonMessage(new URLSearchParams(signInRedirect(false).split('?')[1] ?? '').get('reason'))).toBeNull();
+  });
+  it('Scenario "Expired session still explained": a stored session the API refused gets the note', () => {
+    expect(signInRedirect(true)).toBe('/login?reason=expired');
+    expect(reasonMessage('expired')).toBe('Your session has ended. Please sign in again.');
+  });
+});

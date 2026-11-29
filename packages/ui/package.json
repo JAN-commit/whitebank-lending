@@ -19,6 +19,7 @@
     "./can": "./src/can.ts",
     "./landing": "./src/landing.tsx",
     "./sign-in": "./src/sign-in.ts",
+    "./theme": "./src/theme.ts",
     "./action-text": "./src/action-text.ts",
     "./form": "./src/form.tsx",
     "./schemas/*": "./src/schemas/*.ts"

@@ -52,6 +52,16 @@ export type ApplicationOutput = z.output<ReturnType<typeof applicationSchema>>;
 export type Step = 'customer' | 'request' | 'preview';
 export const STEPS: [Step, string][] = [['customer', 'Customer'], ['request', 'Loan request'], ['preview', 'Preview']];
 
+/**
+ * Whether the step indicator may open `target` while `current` is open (spec assisted-application-stepper "Reopen a
+ * finished step from the indicator", polish-ui-production D6): only a step that is done or current. Next stays the only
+ * way forward, because it checks the current step's fields first.
+ */
+export function canOpenStep(target: Step, current: Step): boolean {
+  const order = STEPS.map(([s]) => s);
+  return order.indexOf(target) <= order.indexOf(current);
+}
+
 /** The form fields each step owns. Preview owns none: it only shows them. */
 export function stepFields(step: Step): (keyof ApplicationValues)[] {
   return step === 'customer' ? ['applicantId'] : step === 'request' ? ['amount', 'tenor', 'purpose'] : [];
