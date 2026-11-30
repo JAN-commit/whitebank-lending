@@ -505,7 +505,7 @@ main.wb-content:has(.wizard){display:flex;flex-direction:column;padding-bottom:0
 .auth-ver{margin:var(--sp-4) 0 0}
 /* Demo accounts dialog (change restore-demo-shortcuts): one-click fill of the sign-in form. */
 .auth-form .demo-open{min-height:46px}
-.demo-role{display:grid;grid-template-columns:136px minmax(0,1fr);align-items:center;gap:var(--sp-3);padding-block:6px}
+.demo-role{display:grid;grid-template-columns:172px minmax(0,1fr);align-items:center;gap:var(--sp-3);padding-block:6px}
 .demo-role+.demo-role{border-top:1px solid var(--border)}
 .demo-role-t{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .demo-accts{display:flex;flex-wrap:wrap;gap:6px}
