@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHANNEL_LABEL, DECISION_REASON_LABEL, overrideReasonLabel, RESTORED_ACTIVITY_LABEL, ROLE_LABEL, AML_STATUS_LABEL, AUTOMATION_MODE_LABEL,
   COMMITTEE_VOTE_LABEL, INCOME_CHOICE_LABEL, RULE_SET_STATUS_LABEL, RESTRUCTURE_STATUS_LABEL, WRITE_OFF_STATUS_LABEL, COLLECTION_STATUS_LABEL,
+  rateLabelOf, rateOf,
 } from './format';
 
 /** No raw code in user-facing text (memory rule, spec reporting "Reports screens content"): every label is plain words. */
@@ -20,6 +21,12 @@ describe('labels for the restored roles, codes and actions (restore-full-scope t
     expect(CHANNEL_LABEL.EMAIL_INTAKE).toBe('Email intake');
     expect(DECISION_REASON_LABEL.RF_DECLARED_INCOME_KEPT).toBe('Officer kept the higher declared income');
     expect(DECISION_REASON_LABEL.RF_SECURED_COMMITTEE).toBe('Secured loan needs the credit committee');
+  });
+
+  it('the disclosure calls a home loan rate amortizing, not add-on (found in the 1 Dec manual walk)', () => {
+    expect(rateLabelOf({ annualRateBp: 800 })).toBe('Interest rate (amortizing)');
+    expect(rateOf({ annualRateBp: 800 })).toBe('8.00% a year');
+    expect(rateLabelOf({ rateBpMonthly: 160 })).toBe('Add-on rate');
   });
 
   it('an override without a reason code reads "No reason code"', () => {

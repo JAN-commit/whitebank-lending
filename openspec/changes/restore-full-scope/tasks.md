@@ -33,7 +33,7 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 ## 5. F3 branch-assisted capture
 
 - [x] 5.1 Scan endpoint, income choice, submit check, verified income source in `packages/base/src/applications/` and `decision/`. Verify: groups 12, 13 and 21.
-- [ ] 5.2 Scan and income choice on the back office new application screen. Verify: task 13.x for the screen requirement.
+- [x] 5.2 Scan and income choice on the back office new application screen. Verify: task 13.x for the screen requirement.
 
 ## 6. F4 partner intake
 
@@ -48,7 +48,7 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 ## 8. F7 collections
 
 - [x] 8.1 `packages/base/src/collections/` module (feed, queue, contacts, promises, restructure, write-off, recovery, demo clock). Verify: group 18.
-- [ ] 8.2 Back office `/collections`, `/collections/queue`, `/collections/restructuring`, `/collections/write-off`, `/loans/[no]`. Verify: task 18.x for the screen requirement.
+- [x] 8.2 Back office `/collections`, `/collections/queue`, `/collections/restructuring`, `/collections/write-off`, `/loans/[no]`. Verify: task 18.x for the screen requirement.
 
 ## 9. Reports and navigation
 
@@ -71,8 +71,8 @@ Test files: `apps/api/test/f6-compliance.e2e-spec.ts`. Each new test is named af
 - [x] 10.10 Test "Compliance reads a case" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
 - [x] 10.11 Test "Compliance cannot act on a case" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
 - [x] 10.12 Test "Audit log for Compliance only" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
-- [ ] 10.13 Manual walk "Compliance sidebar" (requirement "Compliance screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
-- [ ] 10.14 Manual walk "Export from the screen with an empty note" (requirement "Compliance screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 10.13 Manual walk "Compliance sidebar" (requirement "Compliance screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 10.14 Manual walk "Export from the screen with an empty note" (requirement "Compliance screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 11. Tests: `rule-governance` (F8)
 
@@ -95,8 +95,8 @@ Test files: `apps/api/test/f8-governance.e2e-spec.ts`, `packages/decision/src/ha
 - [x] 11.15 Test "Knockouts still decline in shadow mode" (requirement "Automation mode and kill switch"). Verify: the test passes.
 - [x] 11.16 Test "Compliance cannot switch automation" (requirement "Automation mode and kill switch"). Verify: the test passes.
 - [x] 11.17 Test "Reason too short or unknown mode" (requirement "Automation mode and kill switch"). Verify: the test passes.
-- [ ] 11.18 Manual walk "Compliance sees a read-only screen" (requirement "Decisioning screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
-- [ ] 11.19 Manual walk "Draft form error" (requirement "Decisioning screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 11.18 Manual walk "Compliance sees a read-only screen" (requirement "Decisioning screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 11.19 Manual walk "Draft form error" (requirement "Decisioning screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 12. Tests: `credit-decision` (F3/F5/F8)
 
@@ -136,8 +136,8 @@ Test files: `apps/api/test/f3-branch-assisted.e2e-spec.ts`. Each new test is nam
 - [x] 13.8 Test "Keep the declared income" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
 - [x] 13.9 Test "Choice without a mismatch" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
 - [x] 13.10 Test "Unreadable payslip blocks nothing" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
-- [ ] 13.11 Manual walk "Mismatch choice on screen" (requirement "Assisted capture screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
-- [ ] 13.12 Manual walk "OCR unavailable on screen" (requirement "Assisted capture screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 13.11 Manual walk "Mismatch choice on screen" (requirement "Assisted capture screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 13.12 Manual walk "OCR unavailable on screen" (requirement "Assisted capture screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 14. Tests: `partner-intake` (F4)
 
@@ -152,7 +152,7 @@ Test files: `apps/api/test/f4-intake.e2e-spec.ts`. Each new test is named after 
 - [x] 14.7 Test "Email for an unknown customer" (requirement "Email bundle creates one draft"). Verify: the test passes.
 - [x] 14.8 Test "Email bundle by an approver" (requirement "Email bundle creates one draft"). Verify: the test passes.
 - [ ] 14.9 Manual walk "Results on screen" (requirement "Intake screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
-- [ ] 14.10 Manual walk "Approver has no Intake link" (requirement "Intake screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 14.10 Manual walk "Approver has no Intake link" (requirement "Intake screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 15. Tests: `home-loan-committee` (F5)
 
@@ -175,8 +175,8 @@ Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`. Each new test is named aft
 - [x] 15.15 Test "Conditions too short" (requirement "Committee vote errors"). Verify: the test passes.
 - [x] 15.16 Test "Loan officer votes" (requirement "Committee vote errors"). Verify: the test passes.
 - [x] 15.17 Test "Vote after the decision" (requirement "Committee vote errors"). Verify: the test passes.
-- [ ] 15.18 Manual walk "Committee list" (requirement "Committee screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
-- [ ] 15.19 Manual walk "Loan officer has no Committee link" (requirement "Committee screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 15.18 Manual walk "Committee list" (requirement "Committee screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 15.19 Manual walk "Loan officer has no Committee link" (requirement "Committee screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 16. Tests: `referral-approval` (F5)
 
@@ -238,7 +238,7 @@ Test files: `apps/api/test/collections.e2e-spec.ts`. Each new test is named afte
 - [x] 18.25 Test "Jun sets a Sunday" (requirement "Collections demo clock"). Verify: the test passes.
 - [x] 18.26 Test "Demo controls off" (requirement "Collections demo clock"). Verify: the test passes.
 - [x] 18.27 Test "Approver sets the clock" (requirement "Collections demo clock"). Verify: the test passes.
-- [ ] 18.28 Manual walk "Blocked call on screen" (requirement "Collections screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 18.28 Manual walk "Blocked call on screen" (requirement "Collections screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 19. Tests: `reporting` (Reports)
 
@@ -247,7 +247,7 @@ Test files: `apps/api/test/reports.e2e-spec.ts`. Each new test is named after it
 - [x] 19.1 Test "Allowed role reads a report" (requirement "Report access by role"). Verify: the test passes.
 - [x] 19.2 Test "Branch officer is refused" (requirement "Report access by role"). Verify: the test passes.
 - [x] 19.3 Test "Loan ops is refused" (requirement "Report access by role"). Verify: the test passes.
-- [ ] 19.4 Test "Loan ops is refused" (requirement "Report access by role") also covers Ella Reyes, now loan operations, for the `403`; the sidebar half is a manual walk per `revamp-ui` D8 recorded in `docs/ai-evidence-log.md`. Verify: the test passes and the evidence entry exists.
+- [x] 19.4 Test "Loan ops is refused" (requirement "Report access by role") also covers Ella Reyes, now loan operations, for the `403`; the sidebar half is a manual walk per `revamp-ui` D8 recorded in `docs/ai-evidence-log.md`. Verify: the test passes and the evidence entry exists.
 - [x] 19.5 Test "No token" (requirement "Report access by role"). Verify: the test passes.
 - [x] 19.6 Test "Rounding" (requirement "Rates from integer counts"). Verify: the test passes.
 - [x] 19.7 Test "Empty denominator" (requirement "Rates from integer counts"). Verify: the test passes.
@@ -265,10 +265,10 @@ Test files: `apps/api/test/reports.e2e-spec.ts`. Each new test is named after it
 - [x] 19.19 Test "Metric without data" (requirement "Portfolio metrics without data (LND-RPT-004)"). Verify: the test passes.
 - [x] 19.20 Test "Contact rate" (requirement "Collections performance (LND-RPT-005)"). Verify: the test passes.
 - [x] 19.21 Test "Recovery rate" (requirement "Collections performance (LND-RPT-005)"). Verify: the test passes.
-- [ ] 19.22 Manual walk "Override without a reason code" (requirement "Reports screens content") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
-- [ ] 19.23 Manual walk "Reasons grouped by code" (requirement "Reports screens content") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
-- [ ] 19.24 Manual walk "Credit risk signs in" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
-- [ ] 19.25 Manual walk "Branch officer has no Reports link" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 19.22 Manual walk "Override without a reason code" (requirement "Reports screens content") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 19.23 Manual walk "Reasons grouped by code" (requirement "Reports screens content") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 19.24 Manual walk "Credit risk signs in" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 19.25 Manual walk "Branch officer has no Reports link" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 21. Tests: `loan-application` (F3/F4/F5)
 
@@ -328,13 +328,19 @@ Test files: `apps/backoffice/lib/home.test.ts`. Each new test is named after its
 
 ## 25. Walk every Scenario
 
-Not done by the AI: John walks each restored flow in the back office (locally or on Render) and records the result in `docs/ai-evidence-log.md`.
+Planned as John's walk. On 1 Dec Andrei asked the AI to do it: the AI walked each flow in the built-in browser against the
+local API and back office as the named demo users and recorded the result in `docs/ai-evidence-log.md` (E17, "Manual
+walk of every restored Scenario"). Andrei still owns the walk on Render before the demo. Open: 14.9 (and so 6.2) was not
+seen live, because earlier test drafts for the same three people make every row a duplicate; it needs
+`pnpm --filter @whitebank/api seed -- --reset` first. 19.22 cannot be produced from the screens (every override needs
+a reason code); it rests on `reports.e2e-spec.ts` and `restored-labels.spec.ts`. 27.7's message was not seen (the walked
+items were booked without a core timeout).
 
-- [ ] 25.1 Walk F6 (Ramon Cruz decline, Diane exports, AML outage and retry).
-- [ ] 25.2 Walk F8 (Celia drafts, harness, Leo publishes, kill switch).
-- [ ] 25.3 Walk F3 and F4 (Liza Navarro mismatch, Cordillera Foods spreadsheet).
-- [ ] 25.4 Walk F5 and F7 (Carlo Mendoza committee and booking, collections restructure and write-off).
-- [ ] 25.5 Walk Reports and the Simulated services link (every role sees it; for example Jun Ramos sets an outage and back to normal).
+- [x] 25.1 Walk F6 (Ramon Cruz decline, Diane exports, AML outage and retry).
+- [x] 25.2 Walk F8 (Celia drafts, harness, Leo publishes, kill switch).
+- [x] 25.3 Walk F3 and F4 (Liza Navarro mismatch, Cordillera Foods spreadsheet).
+- [x] 25.4 Walk F5 and F7 (Carlo Mendoza committee and booking, collections restructure and write-off).
+- [x] 25.5 Walk Reports and the Simulated services link (every role sees it; for example Jun Ramos sets an outage and back to normal).
 
 ## 26. Code review fixes (1 Dec, house `/code-review`, Andrei: fix inside this change)
 
@@ -355,8 +361,15 @@ Not done by the AI: John walks each restored flow in the back office (locally or
 - [x] 27.5 (code review #3) On a retry after a booking attempt, `RESTRUCTURE_APPROVED` and `WRITE_OFF_APPROVED` log the proposed or recommended amount read from the proposal history, not the first attempt's figure; the write-off-in-progress message says to retry the approval when the terms were already sent to core. Verify: the two "history keeps the ... amount" e2e tests pass.
 - [x] 27.6 (code review #3) The write-off list shows the amount the approval books for a recommended write-off (`writeOffBookingAmount`). Verify: lint and `collections.test.ts` pass.
 - [x] 27.7 (code review #3) The loan page says why Reject is gone once an item was sent to core. Verify: read; manual walk with 25.4.
-- [ ] 27.8 (CI) `apps/backoffice/lint.spec.ts` timed out at 30 s on CI (cold type-aware ESLint load, 28 to 31 s; local about 1 s); timeout raised to 120 s, assertions unchanged. Verify: CI green on the PR.
+- [x] 27.8 (CI) `apps/backoffice/lint.spec.ts` timed out at 30 s on CI (cold type-aware ESLint load, 28 to 31 s; local about 1 s); timeout raised to 120 s, assertions unchanged. Verify: CI green on the PR.
 - Not done, left to Andrei: home loan suggest loop speed (not measured), confirms for Load feed and Submit for review, committee vote summary, and the nits.
+
+## 28. Manual walk fixes (1 Dec, found in the group 25 walk, Andrei: fix)
+
+- [x] 28.1 The disclosure in "Record acceptance" labels a home loan rate "Interest rate (amortizing)", not "Add-on rate" (`rateLabelOf` in `packages/ui/src/format.ts`, used by `ActionPanel.tsx`; LND-CMP-002). Verify: `restored-labels.spec.ts` passes.
+- [x] 28.2 Every API code of the restored flows has a plain title in `packages/ui/src/errors.ts` (the LTV refusal read "Ltv above limit"). Verify: `errors.spec.ts` passes.
+- [x] 28.3 The recommend confirm and result on a secured case say the credit committee decides next, not "an approver with enough authority" (`action-text.ts`). Verify: `action-text.spec.ts` passes.
+- Not done by the AI: the home loan request step once showed personal loan limit errors and "grade C pricing", and an intake draft did not show its flags. Uncommitted edits by another session in `ApplicationForm.tsx` and `cases/[id]/page.tsx` address both; Andrei decides whether they join this change (they need a task line and a test here if so).
 
 ## Workflow follow-up
 

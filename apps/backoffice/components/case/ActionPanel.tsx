@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@whitebank/ui/api';
-import { centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
+import { centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateLabelOf, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import type { BookingResult, CaseDetail, Quote, User } from '@whitebank/ui/types';
 import { ApplicationForm } from '../ApplicationForm';
@@ -477,7 +477,7 @@ function AcceptanceAction({ detail, reload, compact }: Props & { compact?: boole
   };
   const rows: [string, string][] = quote ? [
     ['Amount financed', php(quote.principalCentavos)],
-    ['Add-on rate', `${rateOf(quote)} for ${quote.tenorMonths} months`],
+    [rateLabelOf(quote), `${rateOf(quote)} for ${quote.tenorMonths} months`],
     ['Total interest (finance charge)', php(quote.totalInterestCentavos)],
     ['Total amount payable', php(quote.totalRepayableCentavos)],
     ['Monthly installment', quote.lastInstallmentCentavos === quote.regularInstallmentCentavos ? php(quote.regularInstallmentCentavos) : `${php(quote.regularInstallmentCentavos)} (last ${php(quote.lastInstallmentCentavos)})`],

@@ -19,6 +19,23 @@ const detail = (status: Status = 'RECOMMENDED') => ({
 const rows = (r: [string, string][]) => Object.fromEntries(r);
 const noCode = (s: string) => expect(s).not.toMatch(/[A-Z]{2,}_[A-Z]/);
 
+describe('secured case recommendation goes to the credit committee (found in the 1 Dec manual walk)', () => {
+  const secured = () => ({ ...detail('REFERRED'), collateral: { ref: 'COL-0001' }, committee: { quorum: 3, votes: [] } }) as unknown as CaseDetail;
+  it('confirm names the committee, not one approver', () => {
+    const c = confirmSummary('recommend', secured(), { recommend: { action: 'COUNTER_OFFER', amountCentavos: pesos(4_400_000), tenorMonths: 180 } });
+    expect(c.title).toBe('Send recommendation to the credit committee?');
+    expect(c.consequence).toMatch(/credit committee/);
+    expect(c.consequence).not.toMatch(/approver with enough authority/);
+  });
+  it('result modal names the committee too', () => {
+    const o = outcomeSummary('recommend', secured(), { next: { ...secured(), application: { ...secured().application, status: 'RECOMMENDED' } } as CaseDetail });
+    expect(o.description).toMatch(/credit committee/);
+  });
+  it('a personal loan still goes to an approver', () => {
+    expect(confirmSummary('recommend', detail('REFERRED')).consequence).toBe('An approver with enough authority decides next.');
+  });
+});
+
 describe('confirmSummary', () => {
   it('Scenario "Approve shows the summary": applicant, PHP 300,000.00, 24 months and the outcome', () => {
     const c = confirmSummary('approve', detail());

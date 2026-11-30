@@ -26,6 +26,20 @@ const TITLES: Record<string, string> = {
   WRITE_OFF_NOT_ELIGIBLE: 'Not eligible for write-off yet',
   WRITE_OFF_IN_PROGRESS: 'Write-off already recommended',
   RATE_LIMITED: 'Too many attempts',
+  // Restored flows (F3 to F8): every code the API can send has a plain title, so the fallback never shows a code-like
+  // phrase such as "Ltv above limit" (spec permission-aware-actions: no raw codes).
+  ALREADY_VOTED: 'You already voted',
+  APPRAISAL_UNAVAILABLE: 'Appraisal not available',
+  BOOKING_ALREADY_SENT: 'Already sent to core banking',
+  COLLATERAL_EXISTS: 'Collateral already registered',
+  COLLATERAL_REQUIRED: 'Collateral needed first',
+  COMMITTEE_REQUIRED: 'The credit committee decides',
+  DEMO_CONTROL_DISABLED: 'Demo control turned off',
+  LTV_ABOVE_LIMIT: 'Loan-to-value above the limit',
+  NOT_SECURED: 'Not a secured loan',
+  OCR_UNREADABLE: 'Document could not be read',
+  PRICING_MISMATCH: 'Pricing does not match',
+  STALE_RULE_SET_BASE: 'Rule set is out of date',
 };
 
 /** "SOME_CODE" -> "Some code", for codes without an explicit title. */

@@ -64,6 +64,9 @@ export const rateOf = (x: { rateBpMonthly?: number | null; approvedRateBpMonthly
   const annual = x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp;
   return annual != null ? annualRate(annual) : rate(x.approvedRateBpMonthly ?? x.rateBpMonthly);
 };
+/** Disclosure label for `rateOf`: an amortizing (home) loan is not add-on priced (LND-CMP-002 disclosure, ADR-001 R3a). */
+export const rateLabelOf = (x: Parameters<typeof rateOf>[0]) =>
+  ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null ? 'Interest rate (amortizing)' : 'Add-on rate');
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

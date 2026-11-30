@@ -48,6 +48,9 @@ export function confirmSummary(action: CaseAction, d: CaseDetail, p: Pending = {
       const word = r?.action === 'COUNTER_OFFER' ? 'Counter-offer' : r?.action === 'DECLINE' ? 'Decline' : 'Approve';
       const amount = r?.action === 'DECLINE' ? '-' : php(r?.action === 'COUNTER_OFFER' ? r.amountCentavos : app.requestedAmountCentavos);
       const tenor = r?.action === 'DECLINE' ? '-' : months(r?.action === 'COUNTER_OFFER' ? r.tenorMonths : app.requestedTenorMonths);
+      // A secured (F5) case goes to the credit committee, not to one approver (spec home-loan-committee).
+      if (isSecuredCase(d)) return { title: 'Send recommendation to the credit committee?', confirmLabel: 'Send', rows: [...who(d), ['Recommend', word], ['Amount', amount], ['Tenor', tenor]],
+        consequence: COMMITTEE_NEXT };
       return { title: 'Send recommendation to an approver?', confirmLabel: 'Send', rows: [...who(d), ['Recommend', word], ['Amount', amount], ['Tenor', tenor]],
         consequence: 'An approver with enough authority decides next.' };
     }
@@ -140,5 +143,13 @@ export function outcomeSummary(action: CaseAction, d: CaseDetail, result: Action
   if (action === 'approve' && app) rows.push(['Amount', php(app.approvedAmountCentavos)], ['Tenor', months(app.approvedTenorMonths)]);
   if (result.booking) rows.push(...bookingRows(result.booking));
   if (result.booking?.replayed) return { title: 'Already booked', description: 'The server returned the loan it already created. Nothing new was created.', rows };
+  if (action === 'recommend' && isSecuredCase(d)) return { title: 'Recommendation sent', description: COMMITTEE_NEXT, rows };
   return { ...(OUTCOME[action] ?? { title: 'Done' }), rows };
+}
+
+const COMMITTEE_NEXT = 'The credit committee decides next: three approvers vote and the majority decides.';
+
+/** A secured (F5) case carries its collateral, which is registered before any recommendation. */
+function isSecuredCase(d: CaseDetail): boolean {
+  return !!(d.collateral || d.committee);
 }
