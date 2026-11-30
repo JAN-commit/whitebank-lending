@@ -197,7 +197,9 @@ describe('home-loan-committee: credit committee decides secured loans', () => {
     expect(last.body.application.committeeResolution).toMatchObject({ outcome: 'DECLINED', approve: 1, decline: 2 });
     expect(actions(last.body)).toEqual(expect.arrayContaining(['COMMITTEE_DECLINED', 'BORROWER_NOTIFIED']));
     const notice = last.body.activities.find((a: { action: string }) => a.action === 'BORROWER_NOTIFIED');
-    expect(String(notice.details.message)).not.toMatch(/vote|score|RF_|KO_/i);
+    expect(String(notice.details.message)).not.toMatch(/vote|score|RF_|KO_/i);    // Code review #6: the decline branch also keeps the recommendation active, so the decision mix counts it.
+    const [rec] = await h.ds.query(`SELECT active FROM recommendations WHERE application_id = $1`, [id]);
+    expect(rec).toMatchObject({ active: true });
   });
 
   it('spec home-loan-committee "Approver below the amount votes": Miguel Torres (limit PHP 150,000) votes and it counts', async () => {
