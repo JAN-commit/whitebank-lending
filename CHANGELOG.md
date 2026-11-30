@@ -21,6 +21,8 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
 ### Fixed
 - A confirmation opened from a case action panel no longer overlaps it: the panel hides until the confirmation
   closes and keeps what was typed (PR #10; spec aligned by OpenSpec change `hide-panel-during-confirm`).
+- An unexpected server error no longer writes the SQL parameters or the failing row to the API log; the log keeps
+  only the error class, the database code, constraint and table, and the stack frames (no personal data).
 
 ### Changed
 - Render is the dev deployment (no separate challenge environment was provided); two known limitations added to the

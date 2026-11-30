@@ -3,6 +3,23 @@ import { Response } from 'express';
 import { ExternalServiceError } from '@whitebank/contracts';
 import { DomainError } from './domain-error';
 
+/**
+ * What is safe to log for an unexpected error: the error class, the database error code, constraint and table, and the
+ * stack frames. Never the message, the SQL query, its parameters or the failing row: a database error carries them,
+ * and they can hold staff names, IDs and free-text notes (AGENTS.md: never log personal data).
+ */
+export function safeErrorSummary(exception: unknown): string {
+  if (!(exception instanceof Error)) return `Non-error thrown (${typeof exception})`;
+  const db = ((exception as { driverError?: unknown }).driverError ?? exception) as Record<string, unknown>;
+  const parts = [exception.name];
+  for (const key of ['code', 'constraint', 'table']) {
+    const value = db[key];
+    if (typeof value === 'string' && value) parts.push(`${key}=${value}`);
+  }
+  const frames = (exception.stack ?? '').split('\n').filter((line) => line.trimStart().startsWith('at '));
+  return [parts.join(' '), ...frames].join('\n');
+}
+
 /** Renders every error as RFC 9457 problem details: { type, title, status, code, detail, ...extra }. */
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
@@ -46,7 +63,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         detail = Array.isArray(msg) ? msg.join('; ') : (msg ?? exception.message);
       }
     } else {
-      this.log.error(exception);
+      this.log.error(safeErrorSummary(exception));
     }
 
     res
