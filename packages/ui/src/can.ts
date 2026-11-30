@@ -28,7 +28,7 @@ export interface PermissionCase {
 }
 
 /** Back office screens, by the path the sidebar links to. */
-export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/applications/new' | '/approvals' | '/booking' | '/disbursements' | '/exceptions' | '/simulators';
+export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/applications/new' | '/approvals' | '/booking' | '/disbursements' | '/exceptions' | '/simulators' | '/intake';
 
 export const NOTE = {
   makerApproval: 'You prepared this case. Another approver must decide.',
@@ -105,6 +105,7 @@ const SCREENS: Record<ScreenKey, Role[]> = {
   '/booking': LOAN_OPS,
   '/disbursements': LOAN_OPS,
   '/exceptions': LOAN_OPS,
+  '/intake': OFFICERS, // F4 partner intake (spec partner-intake "Intake screen")
   '/simulators': ALL, // every role may open the simulator toggles (demo control; the API already lets any staff user change them)
 };
 
