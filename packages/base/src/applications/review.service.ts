@@ -6,6 +6,7 @@ import { Product } from '../catalog/product.entity';
 import { DomainError, Errors } from '@whitebank/core';
 import { addMonthsClamped, formatPhp } from '@whitebank/shared';
 import { loanDocuments, storeDocument } from '../documents/documents';
+import { TENANT_BANK } from '../compliance/borrower-notice';
 import { DecisionRecord } from '../decision/decision-record.entity';
 import { CORE_BANKING, CoreBankingPort, E_SIGNATURE, ESignaturePort } from '@whitebank/contracts';
 import { canView, manilaToday } from './case.service';
@@ -154,7 +155,7 @@ export class ReviewService {
       // Record exactly what the borrower was shown (disclosure) alongside the signature.
       const disclosure = await this.core.quote(quoteRequest(app));
       const firstDue = addMonthsClamped(manilaToday(), 1);
-      for (const d of loanDocuments({ ref: app.ref, borrower: applicant[0].full_name, bank: 'Kalinaw Bank', q: disclosure, firstDue })) {
+      for (const d of loanDocuments({ ref: app.ref, borrower: applicant[0].full_name, bank: TENANT_BANK, q: disclosure, firstDue })) {
         await storeDocument(m, { applicationId: app.id, ...d, source: 'GENERATED', signatureRef: envelopeRef });
       }
       return this.cases.transition(m, app, 'READY_FOR_BOOKING', officer, 'BORROWER_ACCEPTED_AND_SIGNED', { envelopeRef, simulated: true, disclosure, documents: 3 });

@@ -11,6 +11,10 @@ import { CollectionsService } from './collections.service';
 
 type Outcome = { kind: 'ok' } | { kind: 'replayed' } | { kind: 'blocked'; accountId: string; amountCentavos: number; limitCentavos: number } | { kind: 'failed'; accountId: string; error: ExternalServiceError; bookingKey: string };
 
+/** 409 when a booking was already sent to core for this item: the only way forward is to retry the approval. */
+const bookingSent = (what: 'restructure' | 'write-off') => new DomainError(HttpStatus.CONFLICT, 'BOOKING_ALREADY_SENT',
+  `This ${what} was already sent to core banking for booking and may be booked there. Retry the approval to finish it; it can no longer be rejected.`);
+
 /**
  * Restructuring, write-off and recovery (PRD F7, LND-CLX-005 and LND-CLX-008).
  * - The borrower's restructure request is simulated (no borrower app); a collector proposes terms; an approver
@@ -127,6 +131,9 @@ export class WorkoutService {
       const acc = await this.cases.lock(m, loanNo);
       const r = await this.openRestructure(m, acc.id);
       if (!r || r.status !== 'PROPOSED') throw new DomainError(HttpStatus.CONFLICT, 'INVALID_STATE', 'There are no proposed restructured terms waiting for approval on this loan.');
+      // A booking attempt that timed out may already be booked in core; rejecting now would leave lending and core
+      // apart and let a new request book a second time. Only a retried approval may finish it.
+      if (r.bookingKey) throw bookingSent('restructure');
       Object.assign(r, { status: 'REJECTED', decidedById: approver.id, decidedByName: approver.name, approverLimitCentavos: approver.authorityLimitCentavos, decidedAt: new Date(), decisionNote: dto.note.trim() });
       await m.save(Restructure, r);
       await this.cases.log(m, acc.id, approver, 'RESTRUCTURE_REJECTED', { restructureId: r.id, note: r.decisionNote });
@@ -200,6 +207,7 @@ export class WorkoutService {
       const acc = await this.cases.lock(m, loanNo);
       const wo = await m.findOneBy(WriteOff, { accountId: acc.id, status: 'RECOMMENDED' });
       if (!wo) throw new DomainError(HttpStatus.CONFLICT, 'INVALID_STATE', 'There is no write-off recommendation waiting for approval on this loan.');
+      if (wo.bookingKey) throw bookingSent('write-off');
       Object.assign(wo, { status: 'REJECTED', decidedById: approver.id, decidedByName: approver.name, approverLimitCentavos: approver.authorityLimitCentavos, decidedAt: new Date(), decisionNote: dto.note.trim() });
       await m.save(WriteOff, wo);
       await this.cases.log(m, acc.id, approver, 'WRITE_OFF_REJECTED', { writeOffId: wo.id, note: wo.decisionNote });

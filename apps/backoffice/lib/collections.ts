@@ -34,6 +34,11 @@ export interface WriteOff {
 export function writeOffBookingAmount(wo: Pick<WriteOff, 'amountCentavos' | 'bookingKey'>, account: { outstandingCentavos: number }): number {
   return wo.bookingKey ? wo.amountCentavos : account.outstandingCentavos;
 }
+
+/** The balance a restructure approval books and checks against authority; same rule as `writeOffBookingAmount`. */
+export function restructureBookingAmount(rs: Pick<Restructure, 'outstandingCentavos' | 'bookingKey'>, account: { outstandingCentavos: number }): number {
+  return rs.bookingKey && rs.outstandingCentavos != null ? rs.outstandingCentavos : account.outstandingCentavos;
+}
 export interface RecoveryRow { id: string; amountCentavos: number; receivedOn: string; note: string | null; recordedByName: string; createdAt: string }
 export interface CollectionActivity { id: string; actorName: string; actorRole: string; action: string; details: Record<string, unknown>; createdAt: string }
 export interface LoanDetail {

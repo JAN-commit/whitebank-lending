@@ -79,6 +79,8 @@ order MUST get `409 INVALID_STATE`; a reject needs a note of 5 to 1000 character
 ### Requirement: Restructure booked once in core servicing
 On approval the restructure SHALL be booked once in simulated core servicing with an idempotency key; approving again
 SHALL replay the same booking. A core timeout after booking SHALL be recovered by retry without a second booking.
+Once an approval has sent the terms to core (timeout or outage), they SHALL NOT be rejected (`409 BOOKING_ALREADY_SENT`); only a retried
+approval finishes them, so lending and core never disagree and a new request cannot book a second time.
 
 #### Scenario: Approve sent twice
 - **GIVEN** Rina approved the restructure on LN-2024-0791 and it is `BOOKED`
@@ -91,6 +93,11 @@ SHALL replay the same booking. A core timeout after booking SHALL be recovered b
 - **THEN** the API returns `503`
 - **WHEN** core servicing is `normal` and she retries
 - **THEN** the restructure is `BOOKED` with the same core reference
+
+#### Scenario: Reject after a booking attempt
+- **GIVEN** Rina's approval of the terms on LN-2024-0791 timed out in core servicing
+- **WHEN** Rina rejects the terms
+- **THEN** the API returns `409 BOOKING_ALREADY_SENT` and the terms stay `PROPOSED`; her retried approval books them once
 
 ### Requirement: Write-off and recovery with maker-checker
 `COLLECTIONS` SHALL recommend a write-off only at 91 days past due or more, with a justification of 10 to 2000
@@ -136,7 +143,8 @@ recoveries with an idempotency key, at most the unrecovered balance. A recovery 
 ### Requirement: Write-off booked once in core servicing
 On approval the write-off SHALL be booked once in simulated core servicing with an idempotency key; approving again
 SHALL replay the same booking. An outage SHALL return `503` and leave it `RECOMMENDED`; a timeout after booking SHALL be
-recovered by retry without a second booking.
+recovered by retry without a second booking. Once an approval has sent the write-off to core (timeout or outage), it SHALL NOT be
+rejected (`409 BOOKING_ALREADY_SENT`); only a retried approval finishes it.
 
 #### Scenario: Write-off approve sent twice
 - **GIVEN** Rina approved the write-off on LN-2024-0874 and it is `WRITTEN_OFF`
@@ -147,6 +155,11 @@ recovered by retry without a second booking.
 - **GIVEN** core servicing in `outage` mode and a recommended write-off on LN-2024-0874
 - **WHEN** Rina approves
 - **THEN** the API returns `503`, `WRITE_OFF_BOOKING_FAILED` is logged, and the write-off stays `RECOMMENDED`
+
+#### Scenario: Reject a write-off after a booking attempt
+- **GIVEN** Rina's approval of the write-off on LN-2024-0874 timed out in core servicing
+- **WHEN** Rina rejects the write-off
+- **THEN** the API returns `409 BOOKING_ALREADY_SENT` and it stays `RECOMMENDED`; her retried approval books it once
 
 ### Requirement: Every collections step is logged
 Each collections state change SHALL write a collections activity row with actor, time and details: `FEED_PLACED`,

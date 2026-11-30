@@ -11,6 +11,7 @@ import { DomainError, Errors } from '@whitebank/core';
 import { formatPhp } from '@whitebank/shared';
 import { storeDocument } from '../documents/documents';
 import { APPRAISAL, AppraisalPort } from '@whitebank/contracts';
+import { TENANT_BANK } from '../compliance/borrower-notice';
 import { Collateral } from './collateral.entity';
 import { CommitteeVote, CommitteeVoteValue } from './committee-vote.entity';
 import { COMMITTEE_QUORUM, ltvPermille, maxLoanWithinLtv, resolveCommittee } from './ltv';
@@ -24,7 +25,7 @@ const OPS_STATUSES = ['APPROVED', 'READY_FOR_BOOKING'] as const;
 /** LTV_ABOVE_LIMIT suggests the largest amount within the limit, rounded down to PHP 100,000. */
 const LTV_STEP_CENTAVOS = 100_000_00;
 /** What the borrower is told after a committee decline (simulated app notice; no votes, scores or rule names). */
-export const COMMITTEE_DECLINE_NOTICE = 'Thank you for applying for a Kalinaw Bank home loan. After careful review by our credit committee, we are unable to approve your application at this time. This decision does not affect your existing accounts with us.';
+export const COMMITTEE_DECLINE_NOTICE = `Thank you for applying for a ${TENANT_BANK} home loan. After careful review by our credit committee, we are unable to approve your application at this time. This decision does not affect your existing accounts with us.`;
 
 /**
  * PRD F5: collateral, appraisal and LTV; credit committee votes, quorum, conditions and minutes; lien, insurance and

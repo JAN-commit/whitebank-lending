@@ -5,7 +5,7 @@ import { type DialogKind, LoanActionDialog } from '@/components/loan/LoanActionD
 import { Shell } from '@/components/Shell';
 import {
   CALL_OUTCOME_LABEL, type ClockState, type CollectionActivity, clockPresets, dpdTone, type LoanDetail, manilaDate, PRODUCT_NAME, RESTRUCTURE_LABEL,
-  restructureTerms, shortDate, WRITE_OFF_LABEL,
+  restructureBookingAmount, restructureTerms, shortDate, WRITE_OFF_LABEL, writeOffBookingAmount,
 } from '@/lib/collections';
 import { api } from '@whitebank/ui/api';
 import { centavosToPesosInput, DPD_BUCKET_LABEL, dateTime, labelOf, newIdempotencyKey, pesos0, php, RESTORED_ACTIVITY_LABEL, roleLabel } from '@whitebank/ui/format';
@@ -112,11 +112,11 @@ export default function LoanPage() {
     {isCollections && wo?.status === 'WRITTEN_OFF' && wo.amountCentavos > recovered && <Button variant="secondary" onClick={() => open('recovery')}>Record recovery</Button>}
     {isApprover && openRs?.status === 'PROPOSED' && <>
       <Button onClick={() => open('approveRs')}>Approve restructure</Button>
-      <Button variant="secondary" onClick={() => open('rejectRs')}>Reject restructure</Button>
+      {!openRs.bookingKey && <Button variant="secondary" onClick={() => open('rejectRs')}>Reject restructure</Button>}
     </>}
     {isApprover && wo?.status === 'RECOMMENDED' && <>
       <Button variant={openRs ? 'secondary' : 'primary'} onClick={() => open('approveWo')}>Approve write-off</Button>
-      <Button variant="secondary" onClick={() => open('rejectWo')}>Reject write-off</Button>
+      {!wo.bookingKey && <Button variant="secondary" onClick={() => open('rejectWo')}>Reject write-off</Button>}
     </>}
   </>;
 
@@ -129,8 +129,8 @@ export default function LoanPage() {
         desc={<>{PRODUCT_NAME[a.productCode] ?? a.productCode} · <span className="mono">{a.loanNo}</span> · {statusBadge}</>}
         actions={actions} />
       {isCollections && blocked && a.status !== 'RESTRUCTURED' && <Banner tone="warn" title="Calls are blocked right now.">{blocked}</Banner>}
-      {isApprover && openRs?.status === 'PROPOSED' && (openRs.outstandingCentavos ?? 0) > limit && <Note>The outstanding balance is above your approval limit of {pesos0(limit)}. An approver with a higher limit must approve.</Note>}
-      {isApprover && wo?.status === 'RECOMMENDED' && a.outstandingCentavos > limit && <Note>The write-off is above your approval limit of {pesos0(limit)}. An approver with a higher limit must approve.</Note>}
+      {isApprover && openRs?.status === 'PROPOSED' && restructureBookingAmount(openRs, a) > limit && <Note>The outstanding balance is above your approval limit of {pesos0(limit)}. An approver with a higher limit must approve.</Note>}
+      {isApprover && wo?.status === 'RECOMMENDED' && writeOffBookingAmount(wo, a) > limit && <Note>The write-off is above your approval limit of {pesos0(limit)}. An approver with a higher limit must approve.</Note>}
 
       <div className="split">
         <div className="stack">

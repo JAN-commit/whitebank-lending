@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Shell } from '@/components/Shell';
-import { RESTRUCTURE_LABEL, restructureTerms, type RestructureRow } from '@/lib/collections';
+import { RESTRUCTURE_LABEL, restructureBookingAmount, restructureTerms, type RestructureRow } from '@/lib/collections';
 import { api } from '@whitebank/ui/api';
 import { pesos0 } from '@whitebank/ui/format';
 import { Icon } from '@whitebank/ui/icons';
@@ -46,7 +46,8 @@ function RestructuringView() {
             <thead><tr><th>Borrower</th><th>Loan</th><th>Request</th><th>Proposed terms</th><th className="r">Outstanding</th><th>Status</th></tr></thead>
             <tbody>{all.map((r) => {
               const [label, tone] = RESTRUCTURE_LABEL[r.status];
-              const bal = r.outstandingCentavos ?? r.accountOutstandingCentavos;
+              // What the approval books and checks against authority (the live balance until a booking was attempted).
+              const bal = r.status === 'PROPOSED' ? restructureBookingAmount(r, { outstandingCentavos: r.accountOutstandingCentavos }) : r.outstandingCentavos ?? r.accountOutstandingCentavos;
               return (
                 <tr key={r.id} className="cl" tabIndex={0} onClick={() => router.push(`/loans/${r.loanNo}`)} onKeyDown={(e) => { if (e.key === 'Enter') router.push(`/loans/${r.loanNo}`); }}>
                   <td><b className="strong">{r.borrowerName}</b></td>

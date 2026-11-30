@@ -17,6 +17,12 @@ describe('borrower decline notice', () => {
     expect(borrowerDeclineNotice(['KO_AGE', 'KO_DTI'], { minAge: 21, maxAge: 70 })).toContain('aged 21 to 70');
   });
 
+  it('code review fix: names the tenant bank and the product applied for, so a home loan decline never says personal loan', () => {
+    expect(borrowerDeclineNotice(['KO_AGE'], PL_RS_2_AGES, 'Home loan')).toMatch(/^Thank you for applying for a Kalinaw Bank home loan\./);
+    expect(borrowerDeclineNotice(['KO_DEFAULT'], PL_RS_2_AGES, 'Personal loan')).toMatch(/^Thank you for applying for a Kalinaw Bank personal loan\./);
+    expect(borrowerDeclineNotice(['KO_SANCTIONS'], PL_RS_2_AGES, 'Home loan')).not.toMatch(/WhiteBank|personal loan/);
+  });
+
   it('a decline only for debt-to-income suggests a smaller amount or a longer term', () => {
     expect(borrowerDeclineNotice(['KO_DTI'], PL_RS_2_AGES)).toContain('smaller amount or a longer term');
   });

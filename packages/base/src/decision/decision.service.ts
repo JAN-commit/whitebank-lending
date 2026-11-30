@@ -129,7 +129,7 @@ export class DecisionService {
           await this.cases.log(m, app.id, 'SYSTEM', 'AML_ESCALATED', { escalationId: esc.id, decisionRecordId: record.id });
         }
         const ages = { minAge: ruleSet.config.knockouts.minAge, maxAge: ruleSet.config.knockouts.maxAge };
-        await this.cases.log(m, app.id, 'SYSTEM', 'BORROWER_NOTIFIED', { kind: 'DECLINE_NOTICE', channel: BORROWER_NOTICE_CHANNEL, message: borrowerDeclineNotice(codes, ages) });
+        await this.cases.log(m, app.id, 'SYSTEM', 'BORROWER_NOTIFIED', { kind: 'DECLINE_NOTICE', channel: BORROWER_NOTICE_CHANNEL, message: borrowerDeclineNotice(codes, ages, product.name) });
       }
       return record;
     });

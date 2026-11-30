@@ -346,6 +346,14 @@ Not done by the AI: John walks each restored flow in the back office (locally or
 - [x] 26.6 Feed run logs `FEED_UPDATED` when the outstanding or overdue balance changes at the same days past due, and the loan history shows the balance change. Verify: e2e "balance change with the same days past due" passes.
 - Not done, left to Andrei: committee vote confirm summary (`SecuredPanels.tsx:124`), intake upload confirm, and the review nits.
 
+## 27. Code review #2 fixes (1 Dec, second house `/code-review`, Andrei: fix)
+
+- [x] 27.1 Restructure and write-off cannot be rejected once an approval sent them to core (`409 BOOKING_ALREADY_SENT`, `workout.service.ts`); the loan page hides Reject then. Spec delta: collections "Reject after a booking attempt" and "Reject a write-off after a booking attempt". Verify: the three new e2e tests in `collections.e2e-spec.ts` pass.
+- [x] 27.2 The "above your approval limit" note, the restructuring list badge and the restructure confirm use the amount the API checks and books (`restructureBookingAmount`, `writeOffBookingAmount`). Verify: `collections.test.ts` passes.
+- [x] 27.3 The engine decline notice names Kalinaw Bank and the product applied for (one `TENANT_BANK` constant, also used by the loan documents and the committee notice). Verify: `borrower-notice.spec.ts` passes.
+- [x] 27.4 `maxLoanWithinLtv` rounds through the shared `roundDownToStep` (ADR-001). Verify: `ltv.spec.ts` passes unchanged.
+- Not done, left to Andrei: home loan suggest loop speed (not measured), confirms for Load feed and Submit for review, committee vote summary, and the nits.
+
 ## Workflow follow-up
 
 - `/spec-review restore-full-scope`, `/code-review` in a separate agent, `/wb-done`, `/opsx:archive`, PR by John.

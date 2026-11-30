@@ -206,6 +206,20 @@ describe('Restructure booked once in core servicing', () => {
     expect(await actions(CELSO)).toContain('RESTRUCTURE_BOOKING_FAILED');
   });
 
+  it('code review fix: terms sent to core cannot be rejected; the retried approval finishes the one booking', async () => {
+    await proposed(CELSO);
+    await h.simulate('core_servicing', 'timeout');
+    await h.as('rina', 'post', `${acct(CELSO)}/restructure/approve`, {}).expect(503);
+    await h.simulate('core_servicing', 'normal');
+    const rej = await h.as('rina', 'post', `${acct(CELSO)}/restructure/reject`, { note: 'Changed my mind after the timeout' });
+    expect(rej.status).toBe(409);
+    expect(rej.body.code).toBe('BOOKING_ALREADY_SENT');
+    expect((await detail(CELSO)).restructures[0].status).toBe('PROPOSED');
+    const ok = await h.as('rina', 'post', `${acct(CELSO)}/restructure/approve`, {}).expect(200);
+    expect(ok.body.restructures[0].status).toBe('BOOKED');
+    expect(await h.count('sim_core_servicing', 'loan_no = $1', [CELSO])).toBe(1);
+  });
+
   it('code review fix: a feed change between a core timeout and the retry keeps the restructured balance core booked', async () => {
     await proposed(CELSO);
     await h.simulate('core_servicing', 'timeout');
@@ -307,6 +321,30 @@ describe('Write-off booked once in core servicing', () => {
     expect(d.writeOffs[0].status).toBe('RECOMMENDED');
     expect(d.account.status).toBe('DELINQUENT');
     expect(await h.count('sim_core_servicing')).toBe(0);
+  });
+
+  it('code review fix: a write-off sent to core cannot be rejected; the retried approval finishes the one booking', async () => {
+    await recommend(ARNEL).expect(200);
+    await h.simulate('core_servicing', 'timeout');
+    await h.as('rina', 'post', `${acct(ARNEL)}/write-off/approve`, {}).expect(503);
+    await h.simulate('core_servicing', 'normal');
+    const rej = await h.as('rina', 'post', `${acct(ARNEL)}/write-off/reject`, { note: 'Changed my mind after the timeout' });
+    expect(rej.status).toBe(409);
+    expect(rej.body.code).toBe('BOOKING_ALREADY_SENT');
+    expect((await detail(ARNEL)).writeOffs[0].status).toBe('RECOMMENDED');
+    const ok = await h.as('rina', 'post', `${acct(ARNEL)}/write-off/approve`, {}).expect(200);
+    expect(ok.body.writeOffs[0].status).toBe('WRITTEN_OFF');
+    expect(await h.count('sim_core_servicing', 'loan_no = $1', [ARNEL])).toBe(1);
+  });
+
+  it('after any failed core call, even an outage, the write-off can no longer be rejected (lending cannot know whether core booked it)', async () => {
+    await recommend(ARNEL).expect(200);
+    await h.simulate('core_servicing', 'outage');
+    await h.as('rina', 'post', `${acct(ARNEL)}/write-off/approve`, {}).expect(503);
+    await h.simulate('core_servicing', 'normal');
+    const rej = await h.as('rina', 'post', `${acct(ARNEL)}/write-off/reject`, { note: 'Not after an outage' });
+    expect(rej.status).toBe(409);
+    expect(rej.body.code).toBe('BOOKING_ALREADY_SENT');
   });
 
   it('code review fix: a feed change between a core timeout and the retry keeps the amount core already booked', async () => {

@@ -6,7 +6,7 @@ import {
   callSchema, decisionNoteSchema, promiseSchema, proposeSchema, recoverySchema, rejectSchema, restructureRequestSchema, writeOffSchema,
 } from '@whitebank/ui/schemas/collections';
 import { Field, Input, MoneyInput, Select, Textarea } from '@whitebank/ui/ui';
-import { CALL_OUTCOMES, type LoanDetail, manilaDate, restructureTerms, writeOffBookingAmount } from '@/lib/collections';
+import { CALL_OUTCOMES, type LoanDetail, manilaDate, restructureBookingAmount, restructureTerms, writeOffBookingAmount } from '@/lib/collections';
 
 export type DialogKind = 'call' | 'promise' | 'request' | 'propose' | 'approveRs' | 'rejectRs' | 'recommendWo' | 'approveWo' | 'rejectWo' | 'recovery';
 
@@ -91,7 +91,7 @@ export function LoanActionDialog({ kind, init, requestKey, loan: d, authorityLim
         {(form) => <>
           <p style={{ marginTop: 0 }}>
             {kind === 'approveRs'
-              ? <>Approve {rs && restructureTerms(rs)} for {a.borrowerName}. Core books the new schedule; this is recorded against your authority of {pesos0(authorityLimit)}.</>
+              ? <>Approve {rs && restructureTerms(rs)} on an outstanding balance of {rs && php(restructureBookingAmount(rs, a))} for {a.borrowerName}. Core books the new schedule; this is recorded against your authority of {pesos0(authorityLimit)}.</>
               : <>Write off {wo && php(writeOffBookingAmount(wo, a))} for {a.borrowerName}. Core books the write-off; recoveries are tracked afterwards. Recorded against your authority of {pesos0(authorityLimit)}.</>}
           </p>
           <Field label="Note (optional)" error={form.formState.errors.note?.message}><Textarea maxLength={1000} {...form.register('note')} /></Field>

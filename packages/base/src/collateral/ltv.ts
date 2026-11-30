@@ -1,13 +1,17 @@
+import { roundDownToStep } from '@whitebank/shared';
 /** Loan-to-value in tenths of a percent, rounded half up (803.6 -> 804 = 80.4%). Integer math only (ADR-001 R2). */
 export function ltvPermille(loanCentavos: number, valueCentavos: number): number {
   if (valueCentavos <= 0) throw new Error('appraised value must be positive');
   return Number((BigInt(loanCentavos) * 2000n + BigInt(valueCentavos)) / (BigInt(valueCentavos) * 2n));
 }
 
-/** Largest loan, in whole steps, that keeps LTV at or below the limit. Integer math only (ADR-001 R2). */
+/**
+ * Largest loan, in whole steps, that keeps LTV at or below the limit. Integer math only (ADR-001 R2); the step
+ * rounding is the shared `roundDownToStep` in money.ts, so money rounding stays in one place.
+ */
 export function maxLoanWithinLtv(valueCentavos: number, limitPct: number, stepCentavos: number): number {
-  const max = (BigInt(valueCentavos) * BigInt(limitPct)) / 100n;
-  return Number((max / BigInt(stepCentavos)) * BigInt(stepCentavos));
+  const max = (BigInt(valueCentavos) * BigInt(limitPct)) / 100n; // floor: never above the limit
+  return roundDownToStep(Number(max), stepCentavos);
 }
 
 /** Credit committee: decided once this many members have voted; simple majority of those votes. */
