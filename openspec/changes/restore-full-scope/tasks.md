@@ -22,14 +22,14 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 
 ## 3. F6 compliance escalation
 
-- [ ] 3.1 `packages/base/src/compliance/` module: escalation on `KO_SANCTIONS` in the decision transaction, borrower notice on every decline, export through `KycAmlPort`, audit log; `COMPLIANCE` read access to cases. Verify: group 10.
-- [ ] 3.2 Back office `/aml` and `/audit`, Compliance sidebar group. Verify: tasks 10.x for the screen requirement.
+- [x] 3.1 `packages/base/src/compliance/` module: escalation on `KO_SANCTIONS` in the decision transaction, borrower notice on every decline, export through `KycAmlPort`, audit log; `COMPLIANCE` read access to cases. Verify: group 10.
+- [x] 3.2 Back office `/aml` and `/audit`, Compliance sidebar group. Verify: tasks 10.x for the screen requirement.
 
 ## 4. F8 rule governance
 
-- [ ] 4.1 `packages/decision/src/` `routing.ts` and `harness.ts`; decision service stores routing. Verify: groups 11 and 12.
-- [ ] 4.2 `packages/base/src/governance/` module: drafts, validation, harness, submit, review, automation, change log. Verify: group 11.
-- [ ] 4.3 Back office `/decisioning` (design D6). Verify: tasks 11.x for the screen requirement.
+- [x] 4.1 `packages/decision/src/` `routing.ts` and `harness.ts`; decision service stores routing. Verify: groups 11 and 12.
+- [x] 4.2 `packages/base/src/governance/` module: drafts, validation, harness, submit, review, automation, change log. Verify: group 11.
+- [x] 4.3 Back office `/decisioning` (design D6). Verify: tasks 11.x for the screen requirement.
 
 ## 5. F3 branch-assisted capture
 
@@ -54,25 +54,25 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 ## 9. Reports, simulator control, navigation
 
 - [ ] 9.1 `packages/base/src/reports/` module and back office `/reports/*`. Verify: group 19.
-- [ ] 9.2 `@Roles(...SIMULATOR_CONTROL_ROLES)` on `PUT /simulators/:service`; e2e helpers toggle as Ella. Verify: group 20 and the existing e2e suite still green.
+- [x] 9.2 `@Roles(...SIMULATOR_CONTROL_ROLES)` on `PUT /simulators/:service`; e2e helpers toggle as Ella. Verify: group 20 and the existing e2e suite still green.
 - [ ] 9.3 Sidebar, Home primary action and shortcuts for the new roles in `packages/ui/src/`. Verify: groups 22 and 23.
 
 ## 10. Tests: `compliance-escalation` (F6)
 
 Test files: `apps/api/test/f6-compliance.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 10.1 Test "Sanctions match escalates (F6)" (requirement "Sanctions decline opens one AML escalation"). Verify: the test passes.
-- [ ] 10.2 Test "Age decline does not escalate" (requirement "Sanctions decline opens one AML escalation"). Verify: the test passes.
-- [ ] 10.3 Test "Sanctions decline notice hides the reason" (requirement "Plain decline notice to the borrower"). Verify: the test passes.
-- [ ] 10.4 Test "Age decline notice states the range" (requirement "Plain decline notice to the borrower"). Verify: the test passes.
-- [ ] 10.5 Test "Diane exports an escalation" (requirement "Compliance reviews and exports an escalation"). Verify: the test passes.
-- [ ] 10.6 Test "Export twice" (requirement "Compliance reviews and exports an escalation"). Verify: the test passes.
-- [ ] 10.7 Test "Note too short" (requirement "Compliance reviews and exports an escalation"). Verify: the test passes.
-- [ ] 10.8 Test "Other roles cannot see escalations" (requirement "Compliance reviews and exports an escalation"). Verify: the test passes.
-- [ ] 10.9 Test "AML service outage then retry" (requirement "AML export fails safely"). Verify: the test passes.
-- [ ] 10.10 Test "Compliance reads a case" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
-- [ ] 10.11 Test "Compliance cannot act on a case" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
-- [ ] 10.12 Test "Audit log for Compliance only" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
+- [x] 10.1 Test "Sanctions match escalates (F6)" (requirement "Sanctions decline opens one AML escalation"). Verify: the test passes.
+- [x] 10.2 Test "Age decline does not escalate" (requirement "Sanctions decline opens one AML escalation"). Verify: the test passes.
+- [x] 10.3 Test "Sanctions decline notice hides the reason" (requirement "Plain decline notice to the borrower"). Verify: the test passes.
+- [x] 10.4 Test "Age decline notice states the range" (requirement "Plain decline notice to the borrower"). Verify: the test passes.
+- [x] 10.5 Test "Diane exports an escalation" (requirement "Compliance reviews and exports an escalation"). Verify: the test passes.
+- [x] 10.6 Test "Export twice" (requirement "Compliance reviews and exports an escalation"). Verify: the test passes.
+- [x] 10.7 Test "Note too short" (requirement "Compliance reviews and exports an escalation"). Verify: the test passes.
+- [x] 10.8 Test "Other roles cannot see escalations" (requirement "Compliance reviews and exports an escalation"). Verify: the test passes.
+- [x] 10.9 Test "AML service outage then retry" (requirement "AML export fails safely"). Verify: the test passes.
+- [x] 10.10 Test "Compliance reads a case" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
+- [x] 10.11 Test "Compliance cannot act on a case" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
+- [x] 10.12 Test "Audit log for Compliance only" (requirement "Compliance is read-only on cases and reads the audit log"). Verify: the test passes.
 - [ ] 10.13 Manual walk "Compliance sidebar" (requirement "Compliance screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [ ] 10.14 Manual walk "Export from the screen with an empty note" (requirement "Compliance screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
@@ -80,23 +80,23 @@ Test files: `apps/api/test/f6-compliance.e2e-spec.ts`. Each new test is named af
 
 Test files: `apps/api/test/f8-governance.e2e-spec.ts`, `packages/decision/src/harness.spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 11.1 Test "Celia drafts a change" (requirement "Draft a rule set"). Verify: the test passes.
-- [ ] 11.2 Test "Incoherent parameters" (requirement "Draft a rule set"). Verify: the test passes.
-- [ ] 11.3 Test "Someone else edits the draft" (requirement "Draft a rule set"). Verify: the test passes.
-- [ ] 11.4 Test "Wrong role drafts" (requirement "Draft a rule set"). Verify: the test passes.
-- [ ] 11.5 Test "Age range out of bounds" (requirement "Rule set parameters are coherent"). Verify: the test passes.
-- [ ] 11.6 Test "Harness shows the effect" (requirement "Harness on past cases"). Verify: the test passes.
-- [ ] 11.7 Test "Harness by a loan officer" (requirement "Harness on past cases"). Verify: the test passes.
-- [ ] 11.8 Test "Harness on an unknown or non-personal-loan version" (requirement "Harness on past cases"). Verify: the test passes.
-- [ ] 11.9 Test "Leo publishes Celia's draft (F8)" (requirement "Four-eyes publish"). Verify: the test passes.
-- [ ] 11.10 Test "Author approves her own draft" (requirement "Four-eyes publish"). Verify: the test passes.
-- [ ] 11.11 Test "Review before submit" (requirement "Four-eyes publish"). Verify: the test passes.
-- [ ] 11.12 Test "Stale base" (requirement "Four-eyes publish"). Verify: the test passes.
-- [ ] 11.13 Test "Review note too short" (requirement "Four-eyes publish"). Verify: the test passes.
-- [ ] 11.14 Test "Kill switch on" (requirement "Automation mode and kill switch"). Verify: the test passes.
-- [ ] 11.15 Test "Knockouts still decline in shadow mode" (requirement "Automation mode and kill switch"). Verify: the test passes.
-- [ ] 11.16 Test "Compliance cannot switch automation" (requirement "Automation mode and kill switch"). Verify: the test passes.
-- [ ] 11.17 Test "Reason too short or unknown mode" (requirement "Automation mode and kill switch"). Verify: the test passes.
+- [x] 11.1 Test "Celia drafts a change" (requirement "Draft a rule set"). Verify: the test passes.
+- [x] 11.2 Test "Incoherent parameters" (requirement "Draft a rule set"). Verify: the test passes.
+- [x] 11.3 Test "Someone else edits the draft" (requirement "Draft a rule set"). Verify: the test passes.
+- [x] 11.4 Test "Wrong role drafts" (requirement "Draft a rule set"). Verify: the test passes.
+- [x] 11.5 Test "Age range out of bounds" (requirement "Rule set parameters are coherent"). Verify: the test passes.
+- [x] 11.6 Test "Harness shows the effect" (requirement "Harness on past cases"). Verify: the test passes.
+- [x] 11.7 Test "Harness by a loan officer" (requirement "Harness on past cases"). Verify: the test passes.
+- [x] 11.8 Test "Harness on an unknown or non-personal-loan version" (requirement "Harness on past cases"). Verify: the test passes.
+- [x] 11.9 Test "Leo publishes Celia's draft (F8)" (requirement "Four-eyes publish"). Verify: the test passes.
+- [x] 11.10 Test "Author approves her own draft" (requirement "Four-eyes publish"). Verify: the test passes.
+- [x] 11.11 Test "Review before submit" (requirement "Four-eyes publish"). Verify: the test passes.
+- [x] 11.12 Test "Stale base" (requirement "Four-eyes publish"). Verify: the test passes.
+- [x] 11.13 Test "Review note too short" (requirement "Four-eyes publish"). Verify: the test passes.
+- [x] 11.14 Test "Kill switch on" (requirement "Automation mode and kill switch"). Verify: the test passes.
+- [x] 11.15 Test "Knockouts still decline in shadow mode" (requirement "Automation mode and kill switch"). Verify: the test passes.
+- [x] 11.16 Test "Compliance cannot switch automation" (requirement "Automation mode and kill switch"). Verify: the test passes.
+- [x] 11.17 Test "Reason too short or unknown mode" (requirement "Automation mode and kill switch"). Verify: the test passes.
 - [ ] 11.18 Manual walk "Compliance sees a read-only screen" (requirement "Decisioning screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [ ] 11.19 Manual walk "Draft form error" (requirement "Decisioning screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
@@ -104,25 +104,25 @@ Test files: `apps/api/test/f8-governance.e2e-spec.ts`, `packages/decision/src/ha
 
 Test files: `packages/decision/src/engine.spec.ts`, `apps/api/test/f3-branch-assisted.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 12.1 Existing test "Sanctions match during a bureau outage" (requirement "Knockouts decline before the bureau is consulted") still passes after the change. Verify: the test passes.
-- [ ] 12.2 Existing test "Several knockouts at once" (requirement "Knockouts decline before the bureau is consulted") still passes after the change. Verify: the test passes.
-- [ ] 12.3 Test "Published rule set changes a knockout" (requirement "Knockouts decline before the bureau is consulted"). Verify: the test passes.
-- [ ] 12.4 Existing test "Low score" (requirement "Score and grade") still passes after the change. Verify: the test passes.
-- [ ] 12.5 Existing test "Thin-file referral (F2)" (requirement "Referral triggers") still passes after the change. Verify: the test passes.
-- [ ] 12.6 Existing test "Identity not verified with a score below 600" (requirement "Referral triggers") still passes after the change. Verify: the test passes.
-- [ ] 12.7 Existing test "Debt-to-income cap" (requirement "Suggestion for referred cases") still passes after the change. Verify: the test passes.
-- [ ] 12.8 Existing test "Sanctions decline writes case activity" (requirement "Decision is logged in case activity") still passes after the change. Verify: the test passes.
-- [ ] 12.9 Test "Kill switch decision is logged as a referral" (requirement "Decision is logged in case activity"). Verify: the test passes.
-- [ ] 12.10 Existing test "Auto-approve (F1)" (requirement "Automatic approval") still passes after the change. Verify: the test passes.
-- [ ] 12.11 Test "Clean case with the kill switch on" (requirement "Automatic approval"). Verify: the test passes.
+- [x] 12.1 Existing test "Sanctions match during a bureau outage" (requirement "Knockouts decline before the bureau is consulted") still passes after the change. Verify: the test passes.
+- [x] 12.2 Existing test "Several knockouts at once" (requirement "Knockouts decline before the bureau is consulted") still passes after the change. Verify: the test passes.
+- [x] 12.3 Test "Published rule set changes a knockout" (requirement "Knockouts decline before the bureau is consulted"). Verify: the test passes.
+- [x] 12.4 Existing test "Low score" (requirement "Score and grade") still passes after the change. Verify: the test passes.
+- [x] 12.5 Existing test "Thin-file referral (F2)" (requirement "Referral triggers") still passes after the change. Verify: the test passes.
+- [x] 12.6 Existing test "Identity not verified with a score below 600" (requirement "Referral triggers") still passes after the change. Verify: the test passes.
+- [x] 12.7 Existing test "Debt-to-income cap" (requirement "Suggestion for referred cases") still passes after the change. Verify: the test passes.
+- [x] 12.8 Existing test "Sanctions decline writes case activity" (requirement "Decision is logged in case activity") still passes after the change. Verify: the test passes.
+- [x] 12.9 Test "Kill switch decision is logged as a referral" (requirement "Decision is logged in case activity"). Verify: the test passes.
+- [x] 12.10 Existing test "Auto-approve (F1)" (requirement "Automatic approval") still passes after the change. Verify: the test passes.
+- [x] 12.11 Test "Clean case with the kill switch on" (requirement "Automatic approval"). Verify: the test passes.
 - [ ] 12.12 Test "Declared income kept (F3)" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
 - [ ] 12.13 Test "Secured product always refers (F5)" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
 - [ ] 12.14 Test "Low score still declines a secured product" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
 - [ ] 12.15 Test "Scan differs from the record" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
 - [ ] 12.16 Test "No scan" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
 - [ ] 12.17 Test "Payslip read as zero" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
-- [ ] 12.18 Test "Replay with routing" (requirement "Decision record keeps the income basis and routing"). Verify: the test passes.
-- [ ] 12.19 Test "Older record still replays" (requirement "Decision record keeps the income basis and routing"). Verify: the test passes.
+- [x] 12.18 Test "Replay with routing" (requirement "Decision record keeps the income basis and routing"). Verify: the test passes.
+- [x] 12.19 Test "Older record still replays" (requirement "Decision record keeps the income basis and routing"). Verify: the test passes.
 
 ## 13. Tests: `branch-assisted-capture` (F3)
 
@@ -276,11 +276,11 @@ Test files: `apps/api/test/reports.e2e-spec.ts`. Each new test is named after it
 
 Test files: `apps/api/test/simulators.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 20.1 Test "Supervisor sets an outage" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-- [ ] 20.2 Test "Tenant admin sets a timeout" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-- [ ] 20.3 Test "Loan officer is refused" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-- [ ] 20.4 Test "No token" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-- [ ] 20.5 Test "Unknown mode" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
+- [x] 20.1 Test "Supervisor sets an outage" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
+- [x] 20.2 Test "Tenant admin sets a timeout" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
+- [x] 20.3 Test "Loan officer is refused" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
+- [x] 20.4 Test "No token" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
+- [x] 20.5 Test "Unknown mode" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
 
 ## 21. Tests: `loan-application` (F3/F4/F5)
 
