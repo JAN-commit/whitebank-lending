@@ -54,7 +54,7 @@ the freeze (1 Dec 2026, 09:00) is removed and listed in [build plan section 8](d
 | Flow | What you can run | Persona |
 |---|---|---|
 | F3 | Branch-assisted capture: ID and payslip scan, income mismatch the officer must confirm before submit | Liza Navarro (declared PHP 85,000, payslip PHP 64,000), as Grace Lim |
-| F4 | Partner spreadsheet (one draft per row, row flags and errors) and email bundle intake into drafts | Cordillera Foods file (Hannah Lopez, Mark Dela Cruz, Ana Dizon); Paulo Esguerra's email, as Paolo Tan |
+| F4 | Partner spreadsheet (one draft per row, row flags and errors) and email bundle intake into drafts; a draft shows its flags while staff complete it | Cordillera Foods file (Hannah Lopez, Mark Dela Cruz, Ana Dizon); Paulo Esguerra's email, as Paolo Tan |
 | F5 | Home loan: collateral, appraisal (LTV 80.4% vs 80%), counter-offer PHP 4,400,000, three-vote credit committee, lien and insurance, amortizing schedule, payout to the developer | Carlo Mendoza, PHP 4,500,000 / 180 months; committee Rina Aquino, Ben Castro, Miguel Torres |
 | F6 | Sanctions decline opens an AML escalation; plain borrower notice on every decline; Compliance exports and reads the audit log | Ramon Cruz, as Diane Yu |
 | F7 | Delinquency feed, collector queue, fair collection rules, promises, restructuring and write-off within authority, recoveries | Feed loans LN-2025-0387, LN-2024-0791, LN-2024-0874, LN-2024-0918, as Jun Ramos and Rina Aquino |

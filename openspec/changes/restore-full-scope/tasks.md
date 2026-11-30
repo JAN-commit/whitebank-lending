@@ -265,7 +265,7 @@ Test files: `apps/api/test/reports.e2e-spec.ts`. Each new test is named after it
 - [x] 19.19 Test "Metric without data" (requirement "Portfolio metrics without data (LND-RPT-004)"). Verify: the test passes.
 - [x] 19.20 Test "Contact rate" (requirement "Collections performance (LND-RPT-005)"). Verify: the test passes.
 - [x] 19.21 Test "Recovery rate" (requirement "Collections performance (LND-RPT-005)"). Verify: the test passes.
-- [x] 19.22 Manual walk "Override without a reason code" (requirement "Reports screens content") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 19.22 "Override without a reason code" (requirement "Reports screens content"): no manual walk, because the screens require a reason code on every override, so the state cannot be made there; tests stand in for the walk (`reports.e2e-spec.ts` "Override without a reason code", `restored-labels.spec.ts` "No reason code"), noted in `docs/ai-evidence-log.md` E17. Verify: both tests pass.
 - [x] 19.23 Manual walk "Reasons grouped by code" (requirement "Reports screens content") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [x] 19.24 Manual walk "Credit risk signs in" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [x] 19.25 Manual walk "Branch officer has no Reports link" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
@@ -360,7 +360,7 @@ items were booked without a core timeout).
 - [x] 27.4 `maxLoanWithinLtv` rounds through the shared `roundDownToStep` (ADR-001). Verify: `ltv.spec.ts` passes unchanged.
 - [x] 27.5 (code review #3) On a retry after a booking attempt, `RESTRUCTURE_APPROVED` and `WRITE_OFF_APPROVED` log the proposed or recommended amount read from the proposal history, not the first attempt's figure; the write-off-in-progress message says to retry the approval when the terms were already sent to core. Verify: the two "history keeps the ... amount" e2e tests pass.
 - [x] 27.6 (code review #3) The write-off list shows the amount the approval books for a recommended write-off (`writeOffBookingAmount`). Verify: lint and `collections.test.ts` pass.
-- [x] 27.7 (code review #3) The loan page says why Reject is gone once an item was sent to core. Verify: read; manual walk with 25.4.
+- [x] 27.7 (code review #3) The loan page says why Reject is gone once an item was sent to core. Verify: read only (the message was not seen in the 25.4 walk, which had no core timeout).
 - [x] 27.8 (CI) `apps/backoffice/lint.spec.ts` timed out at 30 s on CI (cold type-aware ESLint load, 28 to 31 s; local about 1 s); timeout raised to 120 s, assertions unchanged. Verify: CI green on the PR.
 - Not done, left to Andrei: home loan suggest loop speed (not measured), confirms for Load feed and Submit for review, committee vote summary, and the nits.
 

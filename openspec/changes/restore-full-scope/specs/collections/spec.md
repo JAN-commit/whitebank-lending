@@ -209,7 +209,8 @@ with actor and time. With demo controls off the API MUST return `403 DEMO_CONTRO
 ### Requirement: Collections screens
 The back office SHALL give `COLLECTIONS` an overview with buckets and "Load feed", a collector queue (last contact,
 promise, broken flag, calls today), restructuring and write-off lists, and a loan screen with contact history, actions,
-the fair collection rules and the demo clock. Approvers SHALL see the lists and loan screen with decide actions only.
+the fair collection rules and the demo clock, read with `GET /collections/clock` (read only, `COLLECTIONS` and `APPROVER`). Approvers SHALL see the
+lists and loan screen with decide actions only.
 
 #### Scenario: Blocked call on screen
 - **GIVEN** Jun on a loan screen on a Sunday (demo clock)

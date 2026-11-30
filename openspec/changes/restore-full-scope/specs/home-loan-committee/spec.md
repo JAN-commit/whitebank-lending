@@ -124,7 +124,8 @@ characters MUST get `400`.
 
 ### Requirement: Committee screen
 The back office SHALL give approvers a Committee screen with counts (waiting for votes, votes cast, decided) and the
-recommended secured cases with "n of 3" votes; voting SHALL be on the case screen.
+recommended secured cases with "n of 3" votes; voting SHALL be on the case screen. The register collateral dialog SHALL
+pick from the synthetic sample properties the API lists (`GET /catalog/sample-properties`, read only, `LOAN_OFFICER`).
 
 #### Scenario: Committee list
 - **GIVEN** Carlo's case with one vote

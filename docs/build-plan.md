@@ -238,7 +238,7 @@ Time plan (rough): Fri night setup + plan; Sat items 1-6; Sun items 7-9; Mon ite
 
 ---
 
-## 10. Implementation status (updated 30 Nov 2026)
+## 10. Implementation status (updated 1 Dec 2026)
 
 Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) ran 472 tests, all passing (config's 18 counted by `node --test`; API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18; E11). Later on 30 Nov 2026, `pnpm turbo test lint --force` (28 tasks, 0 cached) ran 477 tests, all passing, after two tests in `packages/shared/src/version.spec.ts` (E13) and three in `packages/core/src/problem-details.filter.spec.ts` (E15) were added; lint has 0 errors (warnings only). Both runs are from before the restore of 30 Nov 2026 (below); the first full run with the restored flows is recorded in `docs/ai-evidence-log.md`. On 1 Dec 2026, with the restored flows and the walk fixes, `pnpm turbo test lint --force` (28 tasks, 0 cached) ran 814 tests, all passing (API e2e 277, API unit 22, base 56, decision 43, shared 21, core 14, ui 234, backoffice 125, web 4, config 18; E17); lint has 0 errors. Every acceptance criterion in section 6 has at least one automated test:
 
@@ -325,7 +325,7 @@ On 30 Nov 2026 John decided to restore the flows deferred on 28 Nov from his ear
 | Money | ADR-001 R3a restored (annual rate in basis points for amortizing loans) and R4 amended (amortizing schedule) |
 | Database | One new migration `RestoreFullScope` after `ApplicantNameParts` (section 3); `Init` is not edited, so the Render database migrates forward without a reset |
 
-Flows that did not make the freeze: none removed at the time of writing (30 Nov 2026). This line is updated at the freeze.
+Flows that did not make the freeze: none. F3 to F8 and LND-RPT-001 to 005 all made the 1 Dec 2026 freeze; the walk of every restored Scenario and the walk fixes are in `docs/ai-evidence-log.md` (E17).
 
 ### Rate limiting (28 Nov 2026, added to scope by John)
 
