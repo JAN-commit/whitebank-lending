@@ -53,9 +53,9 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 
 ## 9. Reports, simulator control, navigation
 
-- [ ] 9.1 `packages/base/src/reports/` module and back office `/reports/*`. Verify: group 19.
+- [x] 9.1 `packages/base/src/reports/` module and back office `/reports/*`. Verify: group 19.
 - [x] 9.2 `@Roles(...SIMULATOR_CONTROL_ROLES)` on `PUT /simulators/:service`; e2e helpers toggle as Ella. Verify: group 20 and the existing e2e suite still green.
-- [ ] 9.3 Sidebar, Home primary action and shortcuts for the new roles in `packages/ui/src/`. Verify: groups 22 and 23.
+- [x] 9.3 Sidebar, Home primary action and shortcuts for the new roles in `packages/ui/src/`. Verify: groups 22 and 23.
 
 ## 10. Tests: `compliance-escalation` (F6)
 
@@ -246,27 +246,27 @@ Test files: `apps/api/test/collections.e2e-spec.ts`. Each new test is named afte
 
 Test files: `apps/api/test/reports.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 19.1 Test "Allowed role reads a report" (requirement "Report access by role"). Verify: the test passes.
-- [ ] 19.2 Test "Branch officer is refused" (requirement "Report access by role"). Verify: the test passes.
-- [ ] 19.3 Test "Loan ops is refused" (requirement "Report access by role"). Verify: the test passes.
+- [x] 19.1 Test "Allowed role reads a report" (requirement "Report access by role"). Verify: the test passes.
+- [x] 19.2 Test "Branch officer is refused" (requirement "Report access by role"). Verify: the test passes.
+- [x] 19.3 Test "Loan ops is refused" (requirement "Report access by role"). Verify: the test passes.
 - [ ] 19.4 Test "Loan ops supervisor is refused" (requirement "Report access by role") for the `403`; the sidebar half is a manual walk per `revamp-ui` D8 recorded in `docs/ai-evidence-log.md`. Verify: the test passes and the evidence entry exists.
-- [ ] 19.5 Test "No token" (requirement "Report access by role"). Verify: the test passes.
-- [ ] 19.6 Test "Rounding" (requirement "Rates from integer counts"). Verify: the test passes.
-- [ ] 19.7 Test "Empty denominator" (requirement "Rates from integer counts"). Verify: the test passes.
-- [ ] 19.8 Test "Counts by channel and product" (requirement "Origination funnel (LND-RPT-001)"). Verify: the test passes.
-- [ ] 19.9 Test "One referred stage" (requirement "Stage turnaround and SLA (LND-RPT-002)"). Verify: the test passes.
-- [ ] 19.10 Test "Stage past its SLA" (requirement "Stage turnaround and SLA (LND-RPT-002)"). Verify: the test passes.
-- [ ] 19.11 Test "Credited to the person who moved the case on" (requirement "Turnaround by team and person (LND-RPT-002)"). Verify: the test passes.
-- [ ] 19.12 Test "Open case past its SLA" (requirement "Turnaround by team and person (LND-RPT-002)"). Verify: the test passes.
-- [ ] 19.13 Test "Latest decision wins" (requirement "Decision routing mix (LND-RPT-003)"). Verify: the test passes.
-- [ ] 19.14 Test "Kill switch is not straight-through" (requirement "Decision routing mix (LND-RPT-003)"). Verify: the test passes.
-- [ ] 19.15 Test "Record without routing" (requirement "Decision routing mix (LND-RPT-003)"). Verify: the test passes.
-- [ ] 19.16 Test "Override counted with its reason" (requirement "Reasons, overrides and rates (LND-RPT-003)"). Verify: the test passes.
-- [ ] 19.17 Test "Restructured loan now current" (requirement "One delinquency definition"). Verify: the test passes.
-- [ ] 19.18 Test "Buckets from the feed" (requirement "Portfolio quality (LND-RPT-004)"). Verify: the test passes.
-- [ ] 19.19 Test "Metric without data" (requirement "Portfolio metrics without data (LND-RPT-004)"). Verify: the test passes.
-- [ ] 19.20 Test "Contact rate" (requirement "Collections performance (LND-RPT-005)"). Verify: the test passes.
-- [ ] 19.21 Test "Recovery rate" (requirement "Collections performance (LND-RPT-005)"). Verify: the test passes.
+- [x] 19.5 Test "No token" (requirement "Report access by role"). Verify: the test passes.
+- [x] 19.6 Test "Rounding" (requirement "Rates from integer counts"). Verify: the test passes.
+- [x] 19.7 Test "Empty denominator" (requirement "Rates from integer counts"). Verify: the test passes.
+- [x] 19.8 Test "Counts by channel and product" (requirement "Origination funnel (LND-RPT-001)"). Verify: the test passes.
+- [x] 19.9 Test "One referred stage" (requirement "Stage turnaround and SLA (LND-RPT-002)"). Verify: the test passes.
+- [x] 19.10 Test "Stage past its SLA" (requirement "Stage turnaround and SLA (LND-RPT-002)"). Verify: the test passes.
+- [x] 19.11 Test "Credited to the person who moved the case on" (requirement "Turnaround by team and person (LND-RPT-002)"). Verify: the test passes.
+- [x] 19.12 Test "Open case past its SLA" (requirement "Turnaround by team and person (LND-RPT-002)"). Verify: the test passes.
+- [x] 19.13 Test "Latest decision wins" (requirement "Decision routing mix (LND-RPT-003)"). Verify: the test passes.
+- [x] 19.14 Test "Kill switch is not straight-through" (requirement "Decision routing mix (LND-RPT-003)"). Verify: the test passes.
+- [x] 19.15 Test "Record without routing" (requirement "Decision routing mix (LND-RPT-003)"). Verify: the test passes.
+- [x] 19.16 Test "Override counted with its reason" (requirement "Reasons, overrides and rates (LND-RPT-003)"). Verify: the test passes.
+- [x] 19.17 Test "Restructured loan now current" (requirement "One delinquency definition"). Verify: the test passes.
+- [x] 19.18 Test "Buckets from the feed" (requirement "Portfolio quality (LND-RPT-004)"). Verify: the test passes.
+- [x] 19.19 Test "Metric without data" (requirement "Portfolio metrics without data (LND-RPT-004)"). Verify: the test passes.
+- [x] 19.20 Test "Contact rate" (requirement "Collections performance (LND-RPT-005)"). Verify: the test passes.
+- [x] 19.21 Test "Recovery rate" (requirement "Collections performance (LND-RPT-005)"). Verify: the test passes.
 - [ ] 19.22 Manual walk "Override without a reason code" (requirement "Reports screens content") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [ ] 19.23 Manual walk "Reasons grouped by code" (requirement "Reports screens content") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [ ] 19.24 Manual walk "Credit risk signs in" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
@@ -302,32 +302,32 @@ Test files: `apps/api/test/loan-application.e2e-spec.ts`. Each new test is named
 
 Test files: `packages/ui/src/can.spec.ts`, `apps/backoffice/lib/nav.test.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 22.1 Existing test "Loan officer on a recommended case" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
-- [ ] 22.2 Existing test "Loan operations user who is not a supervisor" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
-- [ ] 22.3 Existing test "Navigation for an approver" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
-- [ ] 22.0 Rewrite the tests of the REMOVED requirement: `apps/backoffice/lib/nav.test.ts` "Simulated services link for every role" and `packages/ui/src/can.spec.ts` "every role opens the simulators" now assert the link and access only for `TENANT_ADMIN` and `LOAN_OPS_SUPERVISOR`. Verify: both files pass.
-- [ ] 22.4 Test "Simulated services link for the roles that change simulators" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
-- [ ] 22.5 Test "No simulated services link for other roles" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
-- [ ] 22.6 Test "Navigation for the restored roles" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
+- [x] 22.1 Existing test "Loan officer on a recommended case" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
+- [x] 22.2 Existing test "Loan operations user who is not a supervisor" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
+- [x] 22.3 Existing test "Navigation for an approver" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
+- [x] 22.0 Rewrite the tests of the REMOVED requirement: `apps/backoffice/lib/nav.test.ts` "Simulated services link for every role" and `packages/ui/src/can.spec.ts` "every role opens the simulators" now assert the link and access only for `TENANT_ADMIN` and `LOAN_OPS_SUPERVISOR`. Verify: both files pass.
+- [x] 22.4 Test "Simulated services link for the roles that change simulators" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
+- [x] 22.5 Test "No simulated services link for other roles" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
+- [x] 22.6 Test "Navigation for the restored roles" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
 
 ## 23. Tests: `staff-home` (UI)
 
 Test files: `apps/backoffice/lib/home.test.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 23.1 Existing test "Queue has cases" (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
-- [ ] 23.2 Existing test "Nothing to do" (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
-- [ ] 23.3 Test "Cases cannot load" (add it if missing) (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
-- [ ] 23.4 Existing test "Queue by stage" (requirement "Queue by stage") still passes after the change. Verify: the test passes.
-- [ ] 23.5 Test "No queue by stage for credit risk" (requirement "Queue by stage"). Verify: the test passes.
-- [ ] 23.6 Existing test "Loan officer Home action" (requirement "Home has one primary action for the role") still passes after the change. Verify: the test passes.
-- [ ] 23.7 Existing test "Approver Home action" (requirement "Home has one primary action for the role") still passes after the change. Verify: the test passes.
-- [ ] 23.8 Existing test "Loan operations Home action" (requirement "Home has one primary action for the role") still passes after the change. Verify: the test passes.
-- [ ] 23.9 Test "Compliance Home action" (requirement "Home has one primary action for the role"). Verify: the test passes.
-- [ ] 23.10 Test "Credit risk Home action" (requirement "Home has one primary action for the role"). Verify: the test passes.
-- [ ] 23.11 Test "Tenant admin Home action" (requirement "Home has one primary action for the role"). Verify: the test passes.
-- [ ] 23.12 Test "Collections Home action" (requirement "Home has one primary action for the role"). Verify: the test passes.
-- [ ] 23.13 Test "Compliance Home" (requirement "Home for the restored roles"). Verify: the test passes.
-- [ ] 23.14 Test "Collections Home before the feed" (requirement "Home for the restored roles"). Verify: the test passes.
+- [x] 23.1 Existing test "Queue has cases" (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
+- [x] 23.2 Existing test "Nothing to do" (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
+- [x] 23.3 Test "Cases cannot load" (add it if missing) (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
+- [x] 23.4 Existing test "Queue by stage" (requirement "Queue by stage") still passes after the change. Verify: the test passes.
+- [x] 23.5 Test "No queue by stage for credit risk" (requirement "Queue by stage"). Verify: the test passes.
+- [x] 23.6 Existing test "Loan officer Home action" (requirement "Home has one primary action for the role") still passes after the change. Verify: the test passes.
+- [x] 23.7 Existing test "Approver Home action" (requirement "Home has one primary action for the role") still passes after the change. Verify: the test passes.
+- [x] 23.8 Existing test "Loan operations Home action" (requirement "Home has one primary action for the role") still passes after the change. Verify: the test passes.
+- [x] 23.9 Test "Compliance Home action" (requirement "Home has one primary action for the role"). Verify: the test passes.
+- [x] 23.10 Test "Credit risk Home action" (requirement "Home has one primary action for the role"). Verify: the test passes.
+- [x] 23.11 Test "Tenant admin Home action" (requirement "Home has one primary action for the role"). Verify: the test passes.
+- [x] 23.12 Test "Collections Home action" (requirement "Home has one primary action for the role"). Verify: the test passes.
+- [x] 23.13 Test "Compliance Home" (requirement "Home for the restored roles"). Verify: the test passes.
+- [x] 23.14 Test "Collections Home before the feed" (requirement "Home for the restored roles"). Verify: the test passes.
 
 ## 24. Docs (same PR)
 

@@ -21,6 +21,8 @@ import { GovernanceService } from './governance/governance.service';
 import { HealthController } from './health/health.controller';
 import { IntakeController } from './intake/intake.controller';
 import { IntakeService } from './intake/intake.service';
+import { ReportsController } from './reports/reports.controller';
+import { ReportsService } from './reports/reports.service';
 
 /**
  * All lending feature modules. External systems are injected by the tokens in @whitebank/contracts; the app that
@@ -29,9 +31,9 @@ import { IntakeService } from './intake/intake.service';
 @Module({
   imports: [TypeOrmModule.forFeature(BASE_ENTITIES), CollectionsModule],
   controllers: [HealthController, AuthController, CatalogController, ApplicationsController, DecisionsController,
-    ComplianceController, GovernanceController, IntakeController, CollateralController, PropertyCatalogController],
+    ComplianceController, GovernanceController, IntakeController, ReportsController, CollateralController, PropertyCatalogController],
   providers: [CaseService, ApplicationsService, DecisionService, ReviewService, BookingService, InfoRequestService,
-    ComplianceService, GovernanceService, IntakeService, CollateralService],
+    ComplianceService, GovernanceService, IntakeService, ReportsService, CollateralService],
   exports: [TypeOrmModule],
 })
 export class BaseModule {}

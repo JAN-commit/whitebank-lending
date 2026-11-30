@@ -4,6 +4,7 @@
  * maker-checker and the authority limit again on every call, in the same order (review.service; booking.service, merge-loan-ops-roles D3).
  * Pure: no React, no fetch, so it is unit tested in can.spec.ts.
  */
+import { REPORT_ROLES, SIMULATOR_CONTROL_ROLES } from '@whitebank/shared';
 import type { Role, Status } from './types';
 
 /** Every action button a case screen can show. */
@@ -34,7 +35,10 @@ export interface PermissionCase {
 
 /** Back office screens, by the path the sidebar links to. */
 export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/applications/new' | '/approvals' | '/booking' | '/disbursements' | '/exceptions' | '/simulators'
-  | '/aml' | '/audit' | '/decisioning' | '/intake' | '/committee';
+  // Restored flows (restore-full-scope): F4 intake, F5 committee, F6 compliance, F8 decisioning, F7 collections, reports.
+  | '/intake' | '/committee' | '/aml' | '/audit' | '/decisioning'
+  | '/collections' | '/collections/queue' | '/collections/restructuring' | '/collections/write-off'
+  | '/reports/funnel' | '/reports/turnaround' | '/reports/decisions' | '/reports/portfolio' | '/reports/collections';
 
 export const NOTE = {
   makerApproval: 'You prepared this case. Another approver must decide.',
@@ -43,7 +47,10 @@ export const NOTE = {
 } as const;
 
 const OFFICERS: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER'];
+/** The roles that work cases (queues, SLA, case actions). The restored roles do not. */
 const ALL: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'];
+const EVERY: Role[] = [...ALL, 'COMPLIANCE', 'CREDIT_RISK', 'TENANT_ADMIN', 'COLLECTIONS'];
+const REPORTS: Role[] = [...REPORT_ROLES];
 const LOAN_OPS: Role[] = ['LOAN_OPS'];
 
 /** Who may ever use each action, and in which statuses the API accepts it. */
@@ -126,22 +133,34 @@ export function noteFor(user: PermissionUser, actions: CaseAction[], detail: Per
 
 /** Back office screens per role. The sidebar and the landing page read this; the API checks access again. */
 const SCREENS: Record<ScreenKey, Role[]> = {
-  '/home': ALL,
+  '/home': EVERY,
   '/queues': ALL,
   '/sla': ALL,
-  '/applications': ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER'],
+  // Compliance reads the case list and case detail but never changes a case (spec compliance-escalation).
+  '/applications': ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'COMPLIANCE'],
   '/applications/new': OFFICERS,
   '/approvals': ['APPROVER'],
-  '/committee': ['APPROVER'], // F5: the credit committee is the approvers
   '/booking': LOAN_OPS,
   '/disbursements': LOAN_OPS,
   '/exceptions': LOAN_OPS,
-  '/intake': OFFICERS, // F4 partner intake (spec partner-intake "Intake screen")
-  '/simulators': ALL, // every role may open the simulator toggles (demo control; the API already lets any staff user change them)
-  // F6 compliance and F8 decisioning (restore-full-scope): the API's @Roles on ComplianceController and GovernanceController.
+  // Spec simulator-control: only the tenant admin and the loan operations supervisor change a simulator.
+  '/simulators': [...SIMULATOR_CONTROL_ROLES],
+  '/intake': OFFICERS, // spec partner-intake: branch and loan officers
+  '/committee': ['APPROVER'], // spec home-loan-committee: any approver votes
   '/aml': ['COMPLIANCE'],
   '/audit': ['COMPLIANCE'],
-  '/decisioning': ['CREDIT_RISK', 'TENANT_ADMIN', 'COMPLIANCE'],
+  '/decisioning': ['CREDIT_RISK', 'TENANT_ADMIN', 'COMPLIANCE'], // spec rule-governance: compliance reads only
+  '/collections': ['COLLECTIONS'],
+  '/collections/queue': ['COLLECTIONS'],
+  // Approvers decide restructures and write-offs from these lists (spec collections).
+  '/collections/restructuring': ['COLLECTIONS', 'APPROVER'],
+  '/collections/write-off': ['COLLECTIONS', 'APPROVER'],
+  // PRD 4.1 report roles, the same list the API checks (spec reporting).
+  '/reports/funnel': REPORTS,
+  '/reports/turnaround': REPORTS,
+  '/reports/decisions': REPORTS,
+  '/reports/portfolio': REPORTS,
+  '/reports/collections': REPORTS,
 };
 
 export function canOpen(role: Role, screen: ScreenKey): boolean {
