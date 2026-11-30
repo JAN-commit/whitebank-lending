@@ -25,6 +25,8 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
 ### Changed
 - Render is the dev deployment (no separate challenge environment was provided); two known limitations added to the
   design notes, and the docs aligned with the code after a full scan against the Program Mechanics and the PRD.
+- `docs/render-pdf.mjs` also builds `docs/technical-documentation.pdf` (title page, design notes, AI evidence
+  summary) for the submission form's single upload; design notes trimmed to the 6-page limit.
 
 ## [0.1.0] - 2026-11-30
 
