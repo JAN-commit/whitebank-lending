@@ -12,7 +12,7 @@ import { Badge, Banner, Button, Card, EmptyState, ViewDialog, cx, ErrorBanner, E
 import { tabFor, type CaseTab } from '@/lib/case-tabs';
 import { can } from '@whitebank/ui/can';
 import { api } from '@whitebank/ui/api';
-import { CHANNEL_LABEL, dateTime, intakeFlagNotice, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL, STATUS_META } from '@whitebank/ui/format';
+import { asSentence, CHANNEL_LABEL, dateTime, intakeFlagNotice, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL, STATUS_META } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import { isLoanOps } from '@whitebank/ui/roles';
 import { refreshApps } from '@/lib/use-apps';
@@ -319,7 +319,7 @@ function StatusBanner({ detail }: { detail: CaseDetail }) {
     case 'APPROVED': return <Banner tone="ok" title={d?.outcome === 'APPROVE' && detail.recommendations.length === 0 ? 'Auto-approved.' : 'Approved.'}>{d?.outcome === 'APPROVE' && detail.recommendations.length === 0 ? `Score ${d.score} (${d.grade}) in the auto-approve band, all policy rules passed. ` : ''}Waiting for the borrower to accept and sign {php(detail.application.approvedAmountCentavos)} over {detail.application.approvedTenorMonths} months.</Banner>;
     case 'READY_FOR_BOOKING': return <Banner tone="info" title="Ready for booking.">Borrower signed. Loan operations can prepare the booking.</Banner>;
     case 'BOOKING_PENDING_CHECK': return <Banner tone="mc" title="Booking awaiting checker.">Prepared by {detail.booking?.preparedByName}. Another loan operations user who did not prepare it must confirm.</Banner>;
-    case 'BOOKING_FAILED': return <Banner tone="bad" title="Booking failed.">{detail.booking?.lastError}. Safe to retry; no duplicate will be created.</Banner>;
+    case 'BOOKING_FAILED': return <Banner tone="bad" title="Booking failed.">{asSentence(detail.booking?.lastError)} Safe to retry; no duplicate will be created.</Banner>;
     case 'BOOKED': return <Banner tone="warn" title="Booked, payout pending.">{detail.booking?.lastError ?? 'Disbursement not yet completed.'} Retry releases the funds once.</Banner>;
     case 'DISBURSED': return <Banner tone="ok" title="Booked and disbursed.">{detail.loanAccount?.coreReference}: {php(detail.disbursement?.amountCentavos)} released. Decision record, loan account, schedule and disbursement all agree.</Banner>;
     default: return null;

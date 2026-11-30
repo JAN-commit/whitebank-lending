@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@whitebank/ui/api';
-import { centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateLabelOf, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
+import { asSentence, centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateLabelOf, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import type { BookingResult, CaseDetail, Quote, User } from '@whitebank/ui/types';
 import { ApplicationForm } from '../ApplicationForm';
@@ -428,7 +428,7 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
       <>
         <Button onClick={() => { setError(null); setOpen(true); }}>{failed ? 'Retry booking' : 'Confirm booking'}</Button>
         <ConfirmDialog open={open} title={c.title} confirmLabel={c.confirmLabel} summary={c.rows} busy={busy} onConfirm={send} onCancel={() => setOpen(false)}>
-          {failed && detail.booking?.lastError && <div className="mb-2.5"><Banner tone="warn" title="Last attempt failed.">{detail.booking.lastError}. Retrying is safe: core returns the loan it already created instead of making a second one.</Banner></div>}
+          {failed && detail.booking?.lastError && <div className="mb-2.5"><Banner tone="warn" title="Last attempt failed.">{asSentence(detail.booking.lastError)} Retrying is safe: core returns the loan it already created instead of making a second one.</Banner></div>}
           <p className="mt-0">Books the loan in the simulated core banking system and releases {php(detail.application.approvedAmountCentavos)} through the simulated disbursement service.</p>
           <p className="muted m-0">{c.consequence}</p>
           <p className="muted mt-2 mb-0 text-xs">Idempotency-Key: <span className="mono">{idempotencyKey}</span></p>
@@ -442,7 +442,7 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
     <Card className="next-card" title="Next action" tag={failed ? 'Retry booking (checker)' : 'Confirm booking (checker)'}>
       <div className="stack gap-2">
         <p className="m-0">Prepared by <b>{detail.booking?.preparedByName}</b>. Confirming books the loan in the simulated core banking system and releases {php(detail.application.approvedAmountCentavos)} through the simulated disbursement service.</p>
-        {failed && detail.booking?.lastError && <Banner tone="warn" title="Last attempt failed.">{detail.booking.lastError}. Retrying is safe: the same booking key goes to core banking, which returns the loan it already created instead of making a second one.</Banner>}
+        {failed && detail.booking?.lastError && <Banner tone="warn" title="Last attempt failed.">{asSentence(detail.booking.lastError)} Retrying is safe: the same booking key goes to core banking, which returns the loan it already created instead of making a second one.</Banner>}
         <p className="muted m-0 text-xs">Idempotency-Key: <span className="mono">{idempotencyKey}</span></p>
         <ErrorBanner error={error} />
         {result && <Banner tone="ok" title={result.replayed ? 'Replayed.' : 'Booked.'}>{result.replayed ? 'The server returned the stored result for this key. Nothing new was created.' : `${result.loanAccount.coreReference} booked and disbursed.`}</Banner>}

@@ -78,6 +78,8 @@ export const intakeFlagNotice = (app: { status?: string; intakeSource?: { fileNa
 export const scheduleWordsOf = (x: Parameters<typeof rateOf>[0]) => ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null
   ? { interest: 'Total interest (amortizing)', method: 'Each month\'s interest is the remaining balance x annual rate / 12, rounded half up to the centavo. The installment is fixed; the last month takes what is left, so the schedule reconciles to principal plus interest.' }
   : { interest: 'Total interest (add-on)', method: 'Interest = principal x monthly rate x months, rounded once (half up) to the centavo. Each month gets an equal share rounded down; the last month takes the remainder.' });
+/** A message as one sentence ending in exactly one period, so "... (simulated timeout)." + " Safe to retry" never reads "..". */
+export const asSentence = (s: string | null | undefined) => { const t = (s ?? '').trim(); return t === '' ? '' : /[.!?]$/.test(t) ? t : `${t}.`; };
 /** Disclosure label for `rateOf`: an amortizing (home) loan is not add-on priced (LND-CMP-002 disclosure, ADR-001 R3a). */
 export const rateLabelOf = (x: Parameters<typeof rateOf>[0]) =>
   ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null ? 'Interest rate (amortizing)' : 'Add-on rate');

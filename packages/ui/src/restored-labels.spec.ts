@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHANNEL_LABEL, DECISION_REASON_LABEL, overrideReasonLabel, RESTORED_ACTIVITY_LABEL, ROLE_LABEL, AML_STATUS_LABEL, AUTOMATION_MODE_LABEL,
   COMMITTEE_VOTE_LABEL, INCOME_CHOICE_LABEL, RULE_SET_STATUS_LABEL, RESTRUCTURE_STATUS_LABEL, WRITE_OFF_STATUS_LABEL, COLLECTION_STATUS_LABEL,
-  intakeFlagNotice, pricingPhrase, rateLabelOf, rateOf, scheduleWordsOf,
+  asSentence, intakeFlagNotice, pricingPhrase, rateLabelOf, rateOf, scheduleWordsOf,
 } from './format';
 
 describe('found in the 1 Dec manual walk (tasks 28.4, 28.5)', () => {
@@ -22,6 +22,11 @@ describe('found in the 1 Dec manual walk (tasks 28.4, 28.5)', () => {
     expect(scheduleWordsOf({ rateBpAnnual: 800 }).method).toMatch(/remaining balance/);
     expect(scheduleWordsOf({ rateBpMonthly: 120 }).interest).toBe('Total interest (add-on)');
     expect(scheduleWordsOf({ rateBpMonthly: 120 }).method).toMatch(/principal x monthly rate x months/);
+  });
+  it('a booking error is joined to the next sentence with one period (found in the video dry run: "timeout).. Safe")', () => {
+    expect(asSentence('Core banking took too long to respond after creating the loan (simulated timeout).')).toBe('Core banking took too long to respond after creating the loan (simulated timeout).');
+    expect(asSentence('Core banking is down')).toBe('Core banking is down.');
+    expect(asSentence(null)).toBe('');
   });
   it('the intake flags are not shown once the draft is submitted (code review #4: they are frozen at intake)', () => {
     expect(intakeFlagNotice({ status: 'REFERRED', intakeSource: { fileName: 'x.xlsx', flags: ['Government ID number missing'] } })).toBeNull();
