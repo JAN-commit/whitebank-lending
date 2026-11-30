@@ -56,10 +56,10 @@
   <text x="512" y="267" text-anchor="middle" fill="#4b5563" font-size="10.5">no-cache runs</text>
 
   <rect x="570" y="200" width="95" height="70" rx="6" fill="#fff4e0" stroke="#b45309" stroke-width="2"/>
-  <text x="617" y="220" text-anchor="middle" font-weight="bold" fill="#7c2d12">6. Spec review,</text>
-  <text x="617" y="236" text-anchor="middle" font-weight="bold" fill="#7c2d12">house code</text>
-  <text x="617" y="250" text-anchor="middle" font-weight="bold" fill="#7c2d12">review</text>
-  <text x="617" y="264" text-anchor="middle" fill="#4b5563" font-size="10.5">separate agents</text>
+  <text x="617" y="220" text-anchor="middle" font-weight="bold" fill="#7c2d12">6. Spec review</text>
+  <text x="617" y="236" text-anchor="middle" font-weight="bold" fill="#7c2d12">and house</text>
+  <text x="617" y="250" text-anchor="middle" font-weight="bold" fill="#7c2d12">code review</text>
+  <text x="617" y="264" text-anchor="middle" fill="#4b5563" font-size="10.5">code: own agent</text>
 
   <rect x="675" y="200" width="95" height="70" rx="6" fill="#ffffff" stroke="#6b7280" stroke-width="1.5"/>
   <text x="722" y="226" text-anchor="middle" font-weight="bold" fill="#111827">7. Fix</text>

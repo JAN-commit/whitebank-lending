@@ -8,7 +8,7 @@ staff roles.
 **Every external service is simulated, and all data is synthetic.** No real provider is called. No real person,
 credential or account is used.
 
-- Version: 0.2.0 (pull request #1); see [CHANGELOG.md](CHANGELOG.md)
+- Version: unreleased; see [CHANGELOG.md](CHANGELOG.md)
 - Tenant bank: Kalinaw Bank (synthetic), named in the loan documents and borrower notices
 
 ## What it does
@@ -42,13 +42,13 @@ Every simulated service has an outage mode and a timeout mode. Where each requir
 |---|---|---|
 | F1 extra | Signed documents stored with a hash in the case document repository | Maria Santos |
 | F2 extra | Documents requested, simulated borrower upload, bank statements analysed | Joel Reyes |
-| Declines | Knockouts (sanctions from the KYC and AML screening, age, debt-to-income) and a low score decline with reason codes | Ramon Cruz (sanctions), Ben Ocampo (age), Jessa Manalo (existing default), Lito Garcia (low score) |
+| Declines | Knockouts (sanctions from the KYC and AML screening, age, existing default; debt-to-income is covered by tests) and a low score decline with reason codes | Ramon Cruz (sanctions), Ben Ocampo (age), Jessa Manalo (existing default), Lito Garcia (low score) |
 | KYC and AML | A screening outage or timeout goes to manual review and is retried; identity not verified refers the case (no seeded applicant has it, the tests cover it) | Kristine Uy, PHP 40,000 / 12 months, with the `kyc_aml` toggle |
 
 ### Not in this build
 
 The other PRD flows (F3 OCR scan, F4 intake, F5 home loan and credit committee, F6 AML escalation, F7 collections,
-F8 rule set governance) and Reports were built and then removed on 28 Nov 2026 to keep the submission to
+F8 rule set governance) and Reports are not built: John deferred them on 28 Nov 2026 to keep the submission to
 the required slice. They are deferred: see [build plan section 8](docs/build-plan.md#8-explicit-deferrals-vs-prd).
 
 ## Roles and demo users
@@ -88,10 +88,10 @@ approve), see [design notes section 5](docs/design-notes.md#5-security-boundarie
 
 | Path | What |
 |---|---|
-| `apps/api/` | NestJS bootstrap and wiring, simulated adapters (`src/simulators/`), seed runner (`src/seed/`), e2e tests (`test/`, one spec per flow) |
+| `apps/api/` | NestJS bootstrap and wiring, simulated adapters (`src/simulators/`), seed runner (`src/seed/`), e2e tests (`test/`, one spec per area) |
 | `apps/backoffice/` | Staff screens: queues, SLA watch, applications, approvals, booking, disbursements, booking exceptions, simulated services (port 3000) |
 | `apps/web/` | Public landing page (static, one "Staff sign in" link, no form); borrower self-service is deferred (port 3003) |
-| `packages/base/` | API feature modules, entities and the migration (`src/database/migrations/`, registered in `index.ts`, run on API boot) |
+| `packages/base/` | API feature modules, entities and the migrations (`src/database/migrations/`, registered in `index.ts`, run on API boot) |
 | `packages/decision/` | Pure decision engine and rule sets |
 | `packages/shared/` | Money and rounding (ADR-001), roles; no framework |
 | `packages/contracts/` | Port interfaces and tokens for every external service |
@@ -142,8 +142,7 @@ same view. When a list is narrower than 820 px (always on a phone) it shows one 
 On every boot, the API runs migrations and upserts the seed data: users, the personal loan product, rule sets,
 applicants and simulator settings. It never touches cases.
 
-The schema starts from one `Init` migration (28 Nov 2026), plus `ApplicantNameParts` (29 Nov 2026: last, first and middle name on applicants, filled by the seed on boot). A database created by the earlier migrations has to be
-recreated once: `pnpm db:down -v` (deletes the local volume), then `pnpm db:up`, and recreate `whitebank_test`.
+The schema is one `Init` migration plus `ApplicantNameParts` (last, first and middle name on applicants, filled by the seed on boot). To start from a clean database: `pnpm db:down -v` (deletes the local volume), then `pnpm db:up`, and recreate `whitebank_test`.
 
 - To load sample cases (Joel and Liza referred, three declines): `node apps/api/scripts/demo-cases.mjs`
 - To wipe all cases and re-seed: `pnpm --filter @whitebank/api seed -- --reset`

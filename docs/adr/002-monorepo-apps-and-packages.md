@@ -15,10 +15,10 @@ Amended 28 Nov 2026 (change `revamp-ui`, John's decision): R1's `apps/web` holds
 one "Staff sign in" link, and no form, session or API call. The back office shows the same page (one component in
 `packages/ui/src/landing.tsx`) at its root to visitors who are not signed in; signed-in staff go to Home. Borrower
 self-service stays deferred. `web -> ui` was already allowed by R2.
-Amended 29 Nov 2026 (change `revamp-ui`, Andrei's decision, design D18): the admin console root also shows that landing
+Amended 29 Nov 2026 (change `revamp-ui`, John's decision, design D18): the admin console root also shows that landing
 page to visitors who are not signed in, with sign-in at the admin console; signed-in users go to the simulators.
 `apps/admin` otherwise still holds only the simulator toggles.
-Amended 29 Nov 2026 (Andrei's decision): `apps/admin` is removed. The simulator toggles are a back office screen
+Amended 29 Nov 2026 (John's decision): `apps/admin` is removed. The simulator toggles are a back office screen
 (`apps/backoffice/app/simulators/`), because PRD 5.1 says configuration is a section of the same navigation, not a
 separate admin app, and the app held one screen at the cost of its own build, image, Render service, CORS origin and
 sign-in. Option not taken: keep the app and record the deviation from the PRD. R1's `apps/admin` line and the
@@ -37,7 +37,8 @@ screens have different users and release risk, so they should not share one Next
     outage/timeout toggle), seed runner (`src/seed/`) and e2e tests (`test/`).
   - `apps/backoffice`: staff operations (applications, approvals, booking, disbursements, booking exceptions, queues,
     SLA). Port 3000.
-  - `apps/admin`: simulator toggles. Port 3002.
+  - `apps/admin`: simulator toggles. Port 3002. (Removed 29 Nov 2026; the toggles are a back office screen, see the
+    amendment above.)
   - `apps/web`: customer-facing site. A static public landing page only (amended by `revamp-ui`): no form, session or
     API call; borrower self-service stays deferred (`docs/build-plan.md` section 8). Port 3003.
 - **R2.** Packages, with one-way dependencies (an arrow means "may import"):
@@ -52,7 +53,7 @@ screens have different users and release risk, so they should not share one Next
     transformer. -> shared, contracts. The global `AuthGuard` stays in `base/auth` because it reloads the `User` entity.
   - `base`: feature modules, entities, migrations, exported as `BaseModule`, `BASE_ENTITIES`, `MIGRATIONS`.
     -> shared, contracts, decision, core. Never imports `apps/*` or a fake.
-  - `ui`: shared React components, API client, session, formatting for the three Next.js apps. -> shared.
+  - `ui`: shared React components, API client, session, formatting for the Next.js apps (back office and web). -> shared.
   - `config`: shared TypeScript base config and shared ESLint flat config (amended 28 Nov 2026).
 - **R3.** `base` reaches external systems only through `contracts` tokens; `apps/api` binds them to fakes in a global
   `SimulatorsModule`. Data that only a fake knows is read through its port.

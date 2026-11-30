@@ -41,7 +41,7 @@ Sign-in: email + shared demo password (documented in README, seed only), API iss
                v
           [SUBMITTED] ---- decision engine runs (synchronous) ----+
                |                     |                  |         |
-     approve band, no triggers   any referral trigger   knockout or   bureau outage/timeout
+     approve band, no triggers   any referral trigger   knockout or   KYC/AML or bureau outage/timeout
                v                     v               score < 600       v
         (auto-approve)          [REFERRED]              v        [PENDING_MANUAL_REVIEW]
                |                     |            [DECLINED]          |  officer: retry decision
@@ -82,19 +82,20 @@ Rules:
 | Table | Key columns | Notes |
 |---|---|---|
 | `users` | id, email (unique), name, role, `authority_limit_centavos` (approvers), password_hash | Seeded |
-| `applicants` | id, full_name, first_name, middle_name, last_name (name parts as in core, for sorting by last name; change `revamp-ui`), birth_date, employer, employment_years, gross_monthly_income_centavos, verified_income_centavos, monthly_obligations_centavos, existing_default, existing_customer, bureau_profile_key | Seeded synthetic. `bureau_profile_key` selects the simulated bureau response |
-| `products` | id, code `PL`, name, min/max_amount_centavos, min/max_tenor_months, auto_approve_limit_centavos, rate_bp_by_grade (json), version | Seeded: PL, PHP 20,000-500,000, 6-36 months, auto-approve limit PHP 300,000 |
+| `applicants` | id, full_name, first_name, middle_name, last_name (name parts as in core, for sorting by last name; change `revamp-ui`), ref, cif, birth_date, employer, employment_years, declared_monthly_income_centavos, verified_monthly_income_centavos, monthly_obligations_centavos, existing_default, salary_crediting_customer, bureau_profile_key, demo_hint (json, never selected by default) | Seeded synthetic. `bureau_profile_key` selects the simulated bureau response |
+| `products` | id, code `PL`, name, min/max_amount_centavos, min/max_tenor_months, auto_approve_limit_centavos, active_rule_set_version, version (rates by grade live in the rule set) | Seeded: PL, PHP 20,000-500,000, 6-36 months, auto-approve limit PHP 300,000 |
 | `rule_sets` | id, version (unique, e.g. `PL-RS-1`), config (json: knockouts, triggers, scorecard, bands, thin-file cap), created_at | Seeded and immutable; a change is a new version; decisions reference it |
 | `applications` | id, ref (`APP-0001`), applicant_id, product_id, requested_amount_centavos, requested_tenor_months, purpose, status, version, approved_amount/tenor/rate_bp, created_by, timestamps | Status = state machine above |
-| `decision_records` | id, application_id, sequence, rule_set_version, engine_version, inputs (json snapshot: applicant attrs, application terms, bureau response or outage marker), rule_results (json), score, grade, outcome (`APPROVE`/`REFER`/`DECLINE`/`PENDING_MANUAL_REVIEW`), reason_codes (json), triggers (json), suggestion (json: action, amount, tenor), created_at | Append-only. `GET /decisions/:id/replay` re-runs the pure engine on stored inputs and must match |
-| `recommendations` | id, application_id, officer_id, action (`APPROVE`/`DECLINE`/`COUNTER_OFFER`), amount/tenor, is_override, override_reason_code, override_note | Override = differs from engine suggestion; reason required (400 otherwise) |
-| `approvals` | id, application_id, approver_id, action (`APPROVE`/`DECLINE`/`RETURN`), amount_centavos, limit_at_time_centavos, note | Stores the limit used for the check |
+| `decision_records` | id, application_id, sequence, rule_set_version, engine_version, inputs (json snapshot: applicant attrs, application terms, bureau response or outage marker), score, grade, outcome (`APPROVE`/`REFER`/`DECLINE`/`PENDING_MANUAL_REVIEW`), result (json: rule results, reason codes, triggers, suggestion), created_at | Append-only. `GET /decisions/:id/replay` re-runs the pure engine on stored inputs and must match |
+| `recommendations` | id, application_id, decision_record_id, officer_id, action (`APPROVE`/`DECLINE`/`COUNTER_OFFER`), amount/tenor, is_override, override_reason_code, note, active | Override = differs from engine suggestion; reason required (400 otherwise) |
+| `approvals` | id, application_id, recommendation_id, approver_id, action (`APPROVE`/`DECLINE`/`RETURN`), amount_centavos, limit_at_time_centavos, note | Stores the limit used for the check |
 | `case_activities` | id, application_id, actor_id (null = system), action, from_status, to_status, details (json), created_at | Written in the same transaction as each change |
-| `bookings` | id, application_id (unique), idempotency_key (unique), prepared_by, checked_by, status (`PENDING_CHECK`/`IN_PROGRESS`/`FAILED`/`SUCCEEDED`), attempts, last_error | DB check: `checked_by <> prepared_by` |
+| `bookings` | id, application_id (unique), booking_key (unique, `BK-` + application), prepared_by_id, checked_by_id, status (`PENDING_CHECK`/`FAILED`/`BOOKED`/`DISBURSED`), attempts, last_error | DB check: `checked_by <> prepared_by` |
 | `loan_accounts` | id, application_id (unique), core_reference (unique), principal_centavos, total_interest_centavos, rate_bp_monthly, tenor_months, booked_at | Unique constraints are the last line against duplicates |
 | `repayment_schedule` | id, loan_account_id, installment_no, due_date, principal_centavos, interest_centavos, total_centavos | unique(loan_account_id, installment_no) |
-| `disbursements` | id, loan_account_id (unique), amount_centavos, external_reference (unique), status, disbursed_at | One per loan |
-| `idempotency_keys` | key (pk), scope, request_hash, status, response (json), created_at | Same key + different body = `422`; same key + same body = replay stored response |
+| `disbursements` | id, loan_account_id (unique), amount_centavos, external_reference (unique), destination, disbursed_at | One per loan |
+| `idempotency_keys` | key (pk), scope, request_hash, response_status, response (json), created_at | Same key + different body = `422`; same key + same body = replay stored response |
+| `case_documents` | id, application_id, kind, title, source (`GENERATED`/`BORROWER_UPLOAD`), content, sha256, signature_ref, created_at | unique(application_id, kind); update and delete blocked by a trigger |
 | `simulator_settings` | service (`credit_bureau`, `kyc_aml`, `core_banking`, `disbursement`, `e_signature`, `statement_analysis`), mode (`normal`/`outage`/`timeout`) | Demo control panel toggles these |
 
 Simulated core banking keeps its own tables (`sim_core_loans`, keyed by our idempotency key) so it behaves like an external system: calling it twice with the same key returns the same account.
@@ -107,7 +108,7 @@ Simulated core banking keeps its own tables (`sim_core_loans`, keyed by our idem
 
 1. **Knockouts** (decline, reason code each): age outside 21-65 at application date (`KO_AGE`); sanctions/watchlist match from the KYC and AML screening (`KO_SANCTIONS`; not run if the screening failed); existing default (`KO_DEFAULT`); DTI including the new installment above 50% (`KO_DTI`).
 2. **Services**: if the KYC and AML screening or the bureau call failed (outage/timeout), stop -> `PENDING_MANUAL_REVIEW` with `RF_KYC_UNAVAILABLE` and/or `RF_BUREAU_UNAVAILABLE` (screening first).
-3. **Scorecard** (`PL-SC-1`, integer points, calibrated so the PRD examples score as in the PRD: Maria 742 (A), Joel 612 (C)): base + bureau file depth + delinquencies (24m) + utilisation + DTI band + employment years + existing salary-crediting customer.
+3. **Scorecard** (`PL-SC-2` in the active `PL-RS-2`; `PL-SC-1` stays for replay of older records; integer points, calibrated so the PRD examples score as in the PRD: Maria 742 (A), Joel 612 (C)): base + bureau file depth + delinquencies (24m) + utilisation + DTI band + employment years + existing salary-crediting customer.
 4. **Bands**: score >= 700 approve band, 600-699 referral band, < 600 decline (`DC_LOW_SCORE`). Grade A >= 740, B 700-739, C 600-699 (matches the PRD examples: Maria 742 is A, Joel 612 is C).
 5. **Referral triggers** (any one refers, each with a code): score in referral band (`RF_GREY_SCORE`), thin file or no hit (`RF_THIN_FILE`), amount above product auto-approve limit (`RF_ABOVE_AUTO_LIMIT`), DTI 40-50% (`RF_DTI`), declared vs verified income gap > 15% (`RF_INCOME_MISMATCH`), identity not verified by KYC (`RF_KYC_IDENTITY`). Knockouts and the low-score decline win over every trigger.
 6. **Suggestion** for referred cases: approve at requested amount, or capped (thin file cap PHP 100,000; DTI cap = max amount that keeps DTI <= 40%), rounded down to PHP 1,000. This is what an officer's recommendation is compared to for override detection.
@@ -122,7 +123,7 @@ Simulated core banking keeps its own tables (`sim_core_loans`, keyed by our idem
 - Installments: `principal_i = floor(P / n)`, `interest_i = floor(I / n)` for i < n; the last installment takes the remainder. So `sum(principal_i) = P` and `sum(interest_i) = I` exactly.
 - Due dates: monthly from the booking date, same day of month, clamped to month end.
 - Example to pin in tests: PHP 150,000 x 24 months at 1.20%/month -> interest PHP 43,200.00, installment PHP 8,050.00.
-- Disclosed limitation: add-on rate, no EIR/APR disclosure computation, no penalties, no accrual (core owns those per PRD).
+- Disclosed limitation: add-on rate; core shows an indicative effective monthly rate (IRR, display only), not a regulatory EIR/APR; no penalties, no accrual (core owns those per PRD).
 
 ---
 
@@ -162,19 +163,20 @@ Simulated core banking keeps its own tables (`sim_core_loans`, keyed by our idem
 1. The required slice is the personal loan (`PL`). Home loans (F5) and salary loans are out of scope.
 2. Product limits, auto-approve limit, bands, scorecard, rates and approver limits are not in the PRD; values above are mine (shaped by the prototype) and live in seeded, versioned config.
 3. Staff capture the application (branch/officer-assisted). There is no borrower app: borrower actions (consent, uploading requested documents, accepting and e-signing the offer) are recorded by staff as simulated steps. Bank statement analysis and e-signature are simulated services behind ports.
-4. KYC and AML screening is a simulated service behind its own port (`KycAmlPort`, toggle `kyc_aml`), with canned results per applicant (added 28 Nov 2026, change `add-kyc-aml-screening`). The existing-default flag stays on the applicant (credit history), and fraud checks are deferred. The services called live, each with an outage/timeout toggle, are KYC and AML screening, the bureau, core banking, disbursement, e-signature and statement analysis. Andrei's policy (28 Nov 2026): identity not verified refers to a loan officer (never a decline on its own); while screening is unavailable the case waits in manual review and can only be retried, so no loan is approved without a completed screening.
+4. KYC and AML screening is a simulated service behind its own port (`KycAmlPort`, toggle `kyc_aml`), with canned results per applicant (added 28 Nov 2026, change `add-kyc-aml-screening`). The existing-default flag stays on the applicant (credit history), and fraud checks are deferred. The services called live, each with an outage/timeout toggle, are KYC and AML screening, the bureau, core banking, disbursement, e-signature and statement analysis. John's policy (28 Nov 2026): identity not verified refers to a loan officer (never a decline on its own); while screening is unavailable the case waits in manual review and can only be retried, so no loan is approved without a completed screening.
 5. Booking maker-checker: loan ops (or a supervisor) prepares, and a loan operations supervisor who did not prepare it confirms, as PRD 4.1 says. Modelled as a separate role `LOAN_OPS_SUPERVISOR` (John chose it over a supervisor flag on the user, 28 Nov 2026). This reverses the earlier assumption that any second loan ops user is the checker. Two supervisors are seeded (Ella Reyes, Lorna Pineda), so a booking one of them prepares can be confirmed by the other.
 6. Booking and first disbursement happen in the same checker action; disbursement is a single full amount to the borrower's account.
 7. One loan officer can work any case, and the branch officer sees all applications (no branch scoping or assignment queues).
 8. All amounts in PHP; dates in Asia/Manila.
 9. An approver above their authority limit is blocked (`403 AUTHORITY_LIMIT_EXCEEDED`, audited); the case stays in the shared approver queue for an approver with a higher limit. There is no automatic escalation routing.
 10. The borrower can only accept an approved offer or counter-offer; rejecting it in the app is not modelled.
+11. A bureau or screening outage goes to `PENDING_MANUAL_REVIEW`, where the loan officer can only retry the decision. This is John's reading of LND-NFR-005 and LND-IH-003 ("degrade to referral", "refer to human") and the mechanics' "manual review instead of declining it": a person handles the case and it is never declined, but no one approves without a bureau report and score. Limitation: a long outage stalls the case; escalation to referral after the SLA is a next step, not built.
 
 ## 8. Explicit deferrals (vs PRD)
 
 Current list, the same as the deferrals in design notes section 1. Section 10 records what was added after this plan was approved (F2 information requests, PRD alignment, rate limiting) and the scope cut of 28 Nov 2026.
 
-Deferred PRD flows and roles (built once, removed on 28 Nov 2026): F3 OCR scan of ID and payslip and income confirmation; F4 email and partner spreadsheet intake; F5 home loan, collateral and credit committee; F6 AML escalation to Compliance and the borrower decline notice; F7 collections, restructuring and write-off; F8 rule set governance (drafts, test harness, review, automation mode, kill switch); Reports (LND-RPT-001 to 007); the `COLLECTIONS`, `COMPLIANCE`, `CREDIT_RISK` and `TENANT_ADMIN` roles.
+Deferred PRD flows and roles (not built; decided 28 Nov 2026): F3 OCR scan of ID and payslip and income confirmation; F4 email and partner spreadsheet intake; F5 home loan, collateral and credit committee; F6 AML escalation to Compliance and the borrower decline notice; F7 collections, restructuring and write-off; F8 rule set governance (drafts, test harness, review, automation mode, kill switch); Reports (LND-RPT-001 to 007); the `COLLECTIONS`, `COMPLIANCE`, `CREDIT_RISK` and `TENANT_ADMIN` roles.
 
 Also deferred: borrower apps and self-service (borrower actions are simulated buttons); borrower rejection of a counter-offer; salary loans; real document upload; credit memo; case assignment, SLA escalation and notifications; second approver for large overrides and approval limits by grade; fraud checks, PEP and adverse media screening, and ongoing KYC monitoring; model registry, drift and fairness monitoring; reconciliation report against core; repayments and accruals; split disbursements; multi-tenancy and a tenant id on every record; SSO/MFA; raw external call logs; PD output; real integrations of any kind.
 
@@ -202,7 +204,7 @@ Time plan (rough): Fri night setup + plan; Sat items 1-6; Sun items 7-9; Mon ite
 
 ## 10. Implementation status (updated 30 Nov 2026)
 
-Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) run 472 tests, all passing (API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18); lint has 0 errors (warnings only). Every acceptance criterion in section 6 has at least one automated test:
+Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) run 472 tests, all passing (config's 18 counted by `node --test`; API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18); lint has 0 errors (warnings only). Every acceptance criterion in section 6 has at least one automated test:
 
 | Area | Test file |
 |---|---|
@@ -212,9 +214,9 @@ Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --forc
 | Roles, visibility, validation, authority limits, maker-checker, overrides | `test/security.e2e-spec.ts` |
 | Idempotent booking, concurrent confirms, core/disbursement timeout and outage retries | `test/booking.e2e-spec.ts` |
 
-Web UI (item 9) is done (`apps/web`, since ADR-002 `apps/backoffice`; `apps/admin` was folded into it on 29 Nov 2026, PRD 5.1): email and password sign-in with a Demo accounts dialog that fills the form (change `restore-demo-shortcuts`, after `remove-demo-shortcuts`; the API has no public staff list), role queues, application form (the customer picker shows each customer's planned outcome and reason and fills the seeded request), case screen (decision record with replay, rule results, reasons, suggestion, review and approval, booking, loan account, schedule with reconciliation badge, case history), confirm dialogs on every consequential action, and a simulator control panel (a back office screen). Every screen labels simulated services. The look and screen structure follow the project prototype (queue and case layouts), restyled for production on 29 Nov 2026: shared WhiteBank design tokens, light and dark themes with a theme toggle (back office), and no raw hex colors in screen code (tested per package); see change `polish-ui-production`.
+Web UI (item 9) is done (`apps/web`, since ADR-002 `apps/backoffice`; `apps/admin` was folded into it on 29 Nov 2026, PRD 5.1): email and password sign-in with a Demo accounts dialog that fills the form (change `restore-demo-shortcuts`, after the demo shortcut removal in PR #1; the API has no public staff list), role queues, application form (the customer picker shows each customer's planned outcome and reason and fills the seeded request), case screen (decision record with replay, rule results, reasons, suggestion, review and approval, booking, loan account, schedule with reconciliation badge, case history), confirm dialogs on every consequential action, and a simulator control panel (a back office screen). Every screen labels simulated services. The look and screen structure follow the project prototype (queue and case layouts), restyled for production on 29 Nov 2026: shared WhiteBank design tokens, light and dark themes with a theme toggle (back office), and no raw hex colors in screen code (tested per package); see change `polish-ui-production`.
 
-Done since: design notes (with PDF), AI evidence summary, and a 5:32 video walkthrough (recorded 28 Nov 2026, kept out of the repo). Still open: dev deployment (item 10, waiting for dev environment access); the video shows the UI from before the 29 Nov restyle and is not uploaded yet.
+Done since: design notes (with PDF) and the AI evidence summary. Still open: dev deployment (item 10, waiting for dev environment access; Render is the fallback) and the video walkthrough, to be recorded on the current UI before submission.
 
 ### PRD alignment additions (28 Nov 2026)
 
@@ -240,7 +242,7 @@ John asked for the app to match the prototype's flow, labels and values for the 
 | Navigation | Prototype sidebar per role with counts: My work (Work queues, SLA watch, Approvals), Applications (All applications, New assisted application), Closing and booking (Booking, Disbursements, Booking exceptions) |
 | Stages | Prototype stage names in tables and the case tracker: Draft, Checks, Review, Approval, Offer, Documentation, Booking, Pending checker, Booking failed, Disbursed, Declined |
 | SLA | `status_changed_at` set on every transition; `sla.ts` (SLA-1) gives hours left per status; shown in queues, SLA watch and the case header |
-| Personas | Prototype names, CIFs, employers, incomes and amounts (Maria, Joel, Rafael PHP 500,000, Ramon, Liza Navarro, Nico, Bea, Paulo, Angela, Grace Villamor). Rule set PL-RS-2 (scorecard PL-SC-2) keeps the prototype scores; PL-RS-1 is kept unchanged for replay |
+| Personas | Prototype names, CIFs, employers, incomes and amounts (the 16 workbook applicants CUST-001 to CUST-016: Maria Santos, Joel Reyes, Rafael Gomez, Ramon Cruz, Ben Ocampo, Jessa Manalo, Lito Garcia, Liza Navarro, Nico Villareal, Bea Ramirez, Paulo Esguerra, Hannah Lopez, Mark Dela Cruz, Kristine Uy, Ana Dizon, Ivy Domingo). Rule set PL-RS-2 (scorecard PL-SC-2) keeps the prototype scores; PL-RS-1 is kept unchanged for replay |
 | Product | Name "Personal loan", config version v6 |
 | Data | `status_changed_at`, `channel` (check constraint, `BRANCH` only), applicant `cif` (in the `Init` migration) |
 
@@ -257,7 +259,7 @@ Tests: `apps/api/test/f2-info-request.e2e-spec.ts` and `apps/api/test/f1-documen
 
 ### Scope narrowed to the required slice (28 Nov 2026, John)
 
-F3 to F8, Reports and the four extra roles were built and then removed on 28 Nov 2026 (OpenSpec change `narrow-to-required-slice`). John's reason: every part of the submission should be something he can explain and defend in full, and the challenge asks for F1, F2 and the failure case. The deferral list is section 8.
+F3 to F8, Reports and the four extra roles are deferred and not built (OpenSpec change `narrow-to-required-slice`, 28 Nov 2026). John's reason: every part of the submission should be something he can explain and defend in full, and the challenge asks for F1, F2 and the failure case. The deferral list is section 8.
 
 | Area | Now |
 |---|---|
