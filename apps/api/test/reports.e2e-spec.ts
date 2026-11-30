@@ -77,7 +77,7 @@ describe('spec reporting: Report access by role', () => {
     expect(res.body.code).toBe('FORBIDDEN_ROLE');
   });
 
-  it('Scenario "Loan ops supervisor is refused": GET /reports/funnel returns 403', async () => {
+  it('Scenario "Loan ops is refused": Ella, also loan operations, gets 403 on GET /reports/funnel', async () => {
     const res = await get('ella', 'funnel');
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('FORBIDDEN_ROLE');

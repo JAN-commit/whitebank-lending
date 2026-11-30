@@ -13,7 +13,7 @@ describe('Intake link', () => {
     }
   });
   it('Approver has no Intake link', () => {
-    for (const role of ['APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) {
+    for (const role of ['APPROVER', 'LOAN_OPS'] as const) {
       expect(hrefs(role)).not.toContain('/intake');
       expect(canOpen(role, '/intake')).toBe(false);
     }

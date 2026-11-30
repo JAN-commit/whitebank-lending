@@ -411,7 +411,7 @@ describe('loan-booking: maker prepares after the pre-booking checklist (personal
     expect(row.details).toMatchObject({ bookingKey: `BK-${r.body.application.ref}`, principalCentavos: pesos(150_000), tenorMonths: 24, rateBpMonthly: 120 });
   });
 
-  it('spec loan-booking "Supervisor prepares": Ella prepares and the case is BOOKING_PENDING_CHECK', async () => {
+  it('spec loan-booking "Another loan ops user prepares": Ella prepares and the case is BOOKING_PENDING_CHECK', async () => {
     const id = await h.readyForBooking();
     const r = await h.as('ella', 'post', `/applications/${id}/booking/prepare`);
     expect(r.status).toBe(200);

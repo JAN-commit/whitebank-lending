@@ -182,6 +182,6 @@ describe('can() - F5 secured home loan (spec home-loan-committee)', () => {
 
   it('the Committee screen is for approvers only', () => {
     expect(canOpen('APPROVER', '/committee')).toBe(true);
-    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(canOpen(r, '/committee')).toBe(false);
+    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'LOAN_OPS'] as const) expect(canOpen(r, '/committee')).toBe(false);
   });
 });

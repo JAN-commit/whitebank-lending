@@ -17,7 +17,7 @@ export class ApiError extends Error {
 }
 
 /** Roles the back office can render. A stored user with any other role (for example one saved before a role was removed) is dropped. */
-const KNOWN_ROLES: readonly Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'];
+const KNOWN_ROLES: readonly Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'COMPLIANCE', 'CREDIT_RISK', 'TENANT_ADMIN', 'COLLECTIONS'];
 
 /**
  * The signed-in user from session storage, or null when it is missing, unreadable or holds a role this build does not know.

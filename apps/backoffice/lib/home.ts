@@ -30,7 +30,7 @@ const SHORTCUT_LABEL: Record<ScreenKey, string> = {
 };
 
 /** Roles whose Home shows their case queue (spec staff-home "Next cases to act on" and "Queue by stage"). */
-const CASE_ROLES: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'];
+const CASE_ROLES: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'];
 export const hasCaseWork = (role: Role) => CASE_ROLES.includes(role);
 
 /** The name of a screen, as the sidebar and the Home shortcuts show it. */

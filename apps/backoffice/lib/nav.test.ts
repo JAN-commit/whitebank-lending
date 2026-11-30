@@ -92,8 +92,8 @@ describe('spec reporting: Reports navigation', () => {
     expect(local('CREDIT_RISK')).not.toContain('/simulators');
   });
 
-  it('Scenario "Branch officer has no Reports link" and "Loan ops supervisor is refused": no Reports group', () => {
-    for (const role of ['BRANCH_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(reports(role)).toBeUndefined();
+  it('Scenario "Branch officer has no Reports link" and "Loan ops is refused": no Reports group', () => {
+    for (const role of ['BRANCH_OFFICER', 'LOAN_OPS'] as const) expect(reports(role)).toBeUndefined();
   });
 });
 
@@ -102,6 +102,6 @@ describe('spec home-loan-committee "Committee screen" (F5)', () => {
     expect(local('APPROVER')).toContain('/committee');
   });
   it('Scenario "Loan officer has no Committee link": no Committee link for a loan officer (or any role but the approver)', () => {
-    for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(local(role)).not.toContain('/committee');
+    for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'LOAN_OPS'] as const) expect(local(role)).not.toContain('/committee');
   });
 });
