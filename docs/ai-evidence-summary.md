@@ -1,12 +1,12 @@
 # AI-Assisted Development and Verification Evidence
 
-Summary of [ai-evidence-log.md](ai-evidence-log.md) (E1 to E14); each claim cites its entry.
+Summary of [ai-evidence-log.md](ai-evidence-log.md) (E1 to E16); each claim cites its entry.
 
 ![How I used and controlled the AI: my context, AI build steps, gates and my decisions](ai-workflow.svg)
 
 ## i. Task and context
 
-Task: the MVP slice from application to booking: F1, F2 and the failure case. Context I gave the AI:
+Task: the MVP slice from application to booking: F1, F2 and the failure case; later F3-F8 and reports (E16). Context I gave the AI:
 
 - Challenge mechanics, PRD, participant guide and prototype (E1).
 - `docs/build-plan.md`, ADR-001 to ADR-004 and the `AGENTS.md` non-negotiables: centavo money, API-side maker-checker, reproducible decisions, idempotent booking (E1).
@@ -33,7 +33,8 @@ Other corrections: the API refuses to start in production with a public JWT secr
 | Built booking and maker-checker | Any other loan ops user is the booking checker, one role as in PRD 4.1 (E3, E16); one checker action books and disburses (E1) |
 | Ran tests and reviews | Remove demo shortcuts (E4), later restore them (E9) |
 | Fixed findings | Which findings to fix (E5, E6, E7, E14) |
-| Split the work into commits | Nine merged PRs; I review and merge every PR (E4, E6, E9, E11) |
+| Ran track agents | Full scope, 4+1 tracks (E16) |
+| Split work into commits | Nine merged PRs; I review and merge every PR (E4, E6, E9, E11) |
 
 ## vi. Tools and limitations
 

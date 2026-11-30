@@ -23,10 +23,30 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
   Bautista, Ella Reyes and Lorna Pineda are all loan operations; any of them confirms or retries a booking another one
   prepared, and the maker still gets `403 MAKER_CHECKER` (API and database). `403 CHECKER_NOT_SUPERVISOR` is gone.
   Old history rows with the removed role read "Loan operations". OpenSpec change `merge-loan-ops-roles`.
+- Only the tenant admin and the loan operations supervisor may change a simulator mode (`PUT /simulators/:service`);
+  the Simulated services link shows for those two roles only.
+- A decision's case activity row is logged under the outcome after routing (`DECISION_REFER` when the kill switch
+  sends a case to a person), and replay also re-derives the routing.
 
 ### Fixed
 - A browser tab still signed in under the removed supervisor role goes back to sign-in instead of crashing the back
   office (the stored session is checked against the known roles).
+
+### Added
+- Restored flows from the PRD excerpt (OpenSpec change `restore-full-scope`), on top of F1, F2 and the failure case:
+  F3 branch-assisted capture (ID and payslip scan, income choice before submit), F4 partner intake (spreadsheet and
+  email bundle, `/intake`), F5 home loan with collateral, appraisal, LTV check, three-vote credit committee
+  (`/committee`), lien, insurance and conditions, amortizing schedule and payout to the developer account, F6 AML
+  escalations, borrower decline notices and the audit log (`/aml`, `/audit`), F7 collections (delinquency feed,
+  collector queue, fair collection rules, promises, restructures, write-offs and recoveries, demo clock;
+  `/collections/*`, `/loans/[no]`), F8 rule set governance (drafts, harness, four-eyes publish, automation mode and
+  kill switch; `/decisioning`), and the five read-only reports LND-RPT-001 to 005 (`/reports/*`).
+- Roles Compliance, Credit risk, Tenant admin and Collections, each with its own Home and sidebar, and a third
+  approver for the committee. New demo users: Ben Castro, Diane Yu, Celia Ortiz, Leo Santiago, Jun Ramos.
+- Simulated services `ocr`, `appraisal`, `delinquency_feed` and `core_servicing`, each with outage and timeout, and
+  the AML escalation export on `kyc_aml`.
+- Migration `RestoreFullScope` after `ApplicantNameParts` (an existing database migrates forward). Engine version
+  `engine-1.2.0`; rule set `HL-RS-1` for the home loan.
 
 ## [0.1.0] - 2026-11-30
 
