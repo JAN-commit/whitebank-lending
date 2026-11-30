@@ -64,7 +64,7 @@ export interface BookingResult {
 export interface ScheduleRow { installmentNo: number; dueDate: string; principalCentavos: number; interestCentavos: number; totalCentavos: number }
 export interface Activity { id: string; actorName: string; actorRole: string; action: string; fromStatus: string | null; toStatus: string | null; details: Record<string, unknown>; createdAt: string }
 export interface ChecklistItem { id: string; label: string; passed: boolean; detail: string }
-export interface Quote { principalCentavos: number; totalInterestCentavos: number; totalRepayableCentavos: number; regularInstallmentCentavos: number; lastInstallmentCentavos: number; tenorMonths: number; rateBpMonthly: number; effectiveRatePctMonthly: number }
+export interface Quote { principalCentavos: number; totalInterestCentavos: number; totalRepayableCentavos: number; regularInstallmentCentavos: number; lastInstallmentCentavos: number; tenorMonths: number; rateBpMonthly: number; effectiveRatePctMonthly: number; annualRateBp?: number }
 export interface CaseDetail {
   application: Application & { applicant: Applicant; product: Product };
   preBookingChecklist: ChecklistItem[] | null;

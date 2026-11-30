@@ -120,3 +120,54 @@ describe('screensFor() - spec permission-aware-actions', () => {
     for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'] as const) expect(canOpen(r, '/simulators')).toBe(true);
   });
 });
+
+describe('can() - F5 secured home loan (spec home-loan-committee)', () => {
+  const securedCase = (status: Status, over: Partial<PermissionCase> = {}): PermissionCase =>
+    kase(status, { ...over, application: { status, product: { secured: true }, ...over.application } });
+  const ben: PermissionUser = { id: 'u-ben', role: 'APPROVER', authorityLimitCentavos: pesos(1_000_000) };
+  const collateral = { appraisedValueCentavos: null, lienStatus: 'PENDING', fireInsurance: 'PENDING', mriInsurance: 'PENDING' };
+
+  it('no single approve, decline or return on a secured case: the committee votes instead', () => {
+    const c = securedCase('RECOMMENDED', { committee: { votes: [] } });
+    for (const a of ['approve', 'decline', 'return'] as const) expect(can(rina, a, c)).toEqual({ show: false, reason: 'secured' });
+    expect(can(rina, 'committeeVote', c).show).toBe(true);
+    // Scenario "Approver below the amount votes": the single-approval limit does not hide the vote.
+    expect(can(miguel, 'committeeVote', c).show).toBe(true);
+  });
+
+  it('an approver who already voted sees no vote button; the loan officer never does', () => {
+    const c = securedCase('RECOMMENDED', { committee: { votes: [{ approverId: rina.id }] } });
+    expect(can(rina, 'committeeVote', c).show).toBe(false);
+    expect(can(ben, 'committeeVote', c).show).toBe(true);
+    expect(can(paolo, 'committeeVote', c)).toEqual({ show: false, reason: 'role' });
+  });
+
+  it('the officer registers collateral, then orders the appraisal, only on a secured referred case', () => {
+    expect(can(paolo, 'registerCollateral', securedCase('REFERRED')).show).toBe(true);
+    expect(can(paolo, 'registerCollateral', kase('REFERRED')).show).toBe(false);
+    expect(can(paolo, 'orderAppraisal', securedCase('REFERRED')).show).toBe(false);
+    const registered = securedCase('REFERRED', { collateral });
+    expect(can(paolo, 'registerCollateral', registered).show).toBe(false);
+    expect(can(paolo, 'orderAppraisal', registered).show).toBe(true);
+    expect(can(rina, 'registerCollateral', securedCase('REFERRED')).show).toBe(false);
+  });
+
+  it('loan operations record the lien, insurance and conditions on an approved secured case; an approver cannot', () => {
+    const c = securedCase('APPROVED', { collateral, application: { status: 'APPROVED', product: { secured: true }, committeeResolution: { outcome: 'APPROVED', conditionsMetAt: null } } });
+    for (const a of ['recordLien', 'recordInsurance', 'conditionsMet'] as const) {
+      expect(can(marco, a, c).show).toBe(true);
+      expect(can(ella, a, c).show).toBe(true);
+      expect(can(rina, a, c).show).toBe(false);
+    }
+    const done = securedCase('READY_FOR_BOOKING', {
+      collateral: { ...collateral, lienStatus: 'REGISTERED', fireInsurance: 'ASSIGNED', mriInsurance: 'ASSIGNED' },
+      application: { status: 'READY_FOR_BOOKING', product: { secured: true }, committeeResolution: { outcome: 'APPROVED', conditionsMetAt: '2026-11-30T00:00:00Z' } },
+    });
+    for (const a of ['recordLien', 'recordInsurance', 'conditionsMet'] as const) expect(can(marco, a, done).show).toBe(false);
+  });
+
+  it('the Committee screen is for approvers only', () => {
+    expect(canOpen('APPROVER', '/committee')).toBe(true);
+    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(canOpen(r, '/committee')).toBe(false);
+  });
+});

@@ -39,3 +39,12 @@ describe('spec permission-aware-actions', () => {
     for (const x of ['/applications/new', '/booking', '/disbursements']) expect(h).not.toContain(x);
   });
 });
+
+describe('spec home-loan-committee "Committee screen" (F5)', () => {
+  it('approvers get the Committee link', () => {
+    expect(local('APPROVER')).toContain('/committee');
+  });
+  it('Scenario "Loan officer has no Committee link": no Committee link for a loan officer (or any role but the approver)', () => {
+    for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(local(role)).not.toContain('/committee');
+  });
+});

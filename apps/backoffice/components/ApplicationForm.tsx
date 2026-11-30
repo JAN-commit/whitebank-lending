@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@whitebank/ui/api';
-import { byLastName, centavosToPesosInput, CLOSED, demoRequest, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php, pickerLabel } from '@whitebank/ui/format';
+import { byLastName, centavosToPesosInput, CLOSED, demoRequest, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php, pickerLabel, rateOf } from '@whitebank/ui/format';
 import { useApps } from '@/lib/use-apps';
 import type { Applicant, Application, Product, Quote } from '@whitebank/ui/types';
 import { regularInstallment } from '@whitebank/ui/decision-math';
@@ -59,8 +59,9 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   const [fetchedQuote, setQuote] = useState<Quote | null>(null);
   const [quoteErr, setQuoteErr] = useState(false);
 
-  // One product in this release (personal loan); an existing draft keeps the product it was created with.
-  const product = products.find((p) => p.id === existing?.productId) ?? products[0];
+  // F5: personal loan or home loan; an existing draft keeps the product it was created with.
+  const [productId, setProductId] = useState(existing?.productId ?? '');
+  const product = products.find((p) => p.id === (draft?.productId ?? productId)) ?? products.find((p) => p.code === 'PL') ?? products[0];
   // The product's limits reach the resolver through react-hook-form's `context`, refreshed on every render.
   const limits: ProductLimits = product ?? { minAmountCentavos: 0, maxAmountCentavos: Number.MAX_SAFE_INTEGER, minTenorMonths: 1, maxTenorMonths: 1200 };
   const form = useForm<ApplicationValues, ProductLimits, ApplicationOutput>({
@@ -98,11 +99,11 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   useEffect(() => {
     if (!termsValid) return;
     const t = setTimeout(() => {
-      api<Quote>(`/catalog/quote?amountCentavos=${amountCentavos}&tenorMonths=${tenorN}`).then((q) => { setQuote(q); setQuoteErr(false); }).catch(() => { setQuote(null); setQuoteErr(true); });
+      api<Quote>(`/catalog/quote?amountCentavos=${amountCentavos}&tenorMonths=${tenorN}&productCode=${product?.code ?? 'PL'}`).then((q) => { setQuote(q); setQuoteErr(false); }).catch(() => { setQuote(null); setQuoteErr(true); });
     }, 300);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the terms change
-  }, [amountCentavos, tenorN]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the terms or the product change
+  }, [amountCentavos, tenorN, product?.code]);
 
   /**
    * The request body. A draft save leaves the consents out, so consents already recorded stay as they are (the API only
@@ -138,6 +139,11 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     const who = applicants.find((a) => a.id === id);
     const req = who ? demoRequest(who) : null;
     if (req && !draft) {
+      // F5: a seeded request at or above the home loan minimum (Carlo Mendoza) is a home loan; others a personal loan.
+      const hl = products.find((p) => p.code === 'HL');
+      const pl = products.find((p) => p.code === 'PL');
+      const pick = hl && who?.demoHint && who.demoHint.amountCentavos >= hl.minAmountCentavos ? hl : pl;
+      if (pick) setProductId(pick.id);
       setOtherPurpose(!!req.purpose && !(PURPOSE_OPTIONS as readonly string[]).includes(req.purpose));
       form.setValue('amount', req.amount, { shouldValidate: true });
       form.setValue('tenor', req.tenor, { shouldValidate: true });
@@ -270,9 +276,12 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     <Card className="wizard-step" title="Loan request">
       <div className="form-split">
         <div>
-          {/* Fixed for this release (one product): shown as a field so it lines up with Purpose, but it cannot be changed or focused. */}
-          <Field label="Product">
-            <Input value={product?.name ?? ''} disabled readOnly tabIndex={-1} aria-label="Product" className="pointer-events-none" />
+          {/* F5: personal loan or secured home loan. A saved draft keeps its product, so the field is fixed there. */}
+          <Field label="Product" hint={product?.secured ? `Secured: collateral and credit committee, ${rateOf(product)} fixed` : undefined}>
+            {draft || products.length < 2
+              ? <Input value={product?.name ?? ''} disabled readOnly tabIndex={-1} aria-label="Product" className="pointer-events-none" />
+              : <Select value={product?.id ?? ''} onValueChange={(id) => { setProductId(id); setTimeout(() => void form.trigger(['amount', 'tenor']), 0); }} aria-label="Product"
+                  options={products.map((p): [string, string] => [p.id, p.name])} />}
           </Field>
           <Field label="Purpose" required error={purposeIsOther ? undefined : errors.purpose?.message}>
             <Select value={purposeIsOther ? PURPOSE_OTHER : purpose ?? ''} invalid={!purposeIsOther && !!errors.purpose} placeholder="Choose purpose..." aria-label="Purpose"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { infoRequestSchema } from './case';
+import { committeeVoteSchema, conditionsMetSchema, infoRequestSchema, lienSchema } from './case';
 import { isOverride, recommendationSchema } from './decision';
 
 // Each case pins a client rule to the API rule it repeats (DTO or service), so the two cannot drift silently.
@@ -22,5 +22,16 @@ describe('case forms', () => {
     const rec = { action: 'DECLINE', amount: '', tenor: '', overrideReasonCode: '', note: '' };
     expect(recommendationSchema(PL, null, { amountCentavos: 3_000_000, tenorMonths: 12 }, 'DECLINE').safeParse(rec).success).toBe(true);
   });
+  it('F5 committee vote: conditions of 5+ characters only when approving with conditions (CommitteeVoteDto, CollateralService.vote)', () => {
+    expect(msg(committeeVoteSchema.safeParse({ vote: 'APPROVE_WITH_CONDITIONS', conditions: 'ok', note: '' }), 'conditions')).toBe('State the conditions (at least 5 characters)');
+    expect(msg(committeeVoteSchema.safeParse({ vote: 'APPROVE_WITH_CONDITIONS', conditions: '      ', note: '' }), 'conditions')).toBe('State the conditions (at least 5 characters)');
+    expect(committeeVoteSchema.safeParse({ vote: 'APPROVE_WITH_CONDITIONS', conditions: 'Submit updated title', note: '' }).success).toBe(true);
+    expect(committeeVoteSchema.safeParse({ vote: 'APPROVE', conditions: '', note: '' }).success).toBe(true);
+  });
+  it('F5 lien and conditions met: trimmed, at least 3 characters, so only spaces fails (LienDto, ConditionsMetDto)', () => {
+    expect(msg(lienSchema.safeParse({ lienRef: 'ab' }), 'lienRef')).toBe('Write at least 3 characters');
+    expect(lienSchema.safeParse({ lienRef: 'RD-QC-2026-55120' }).success).toBe(true);
+    expect(msg(conditionsMetSchema.safeParse({ note: '     ' }), 'note')).toBe('Write at least 3 characters');
+    expect(conditionsMetSchema.safeParse({ note: 'Updated title received' }).success).toBe(true);
+  });
 });
-

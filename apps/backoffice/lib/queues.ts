@@ -61,7 +61,7 @@ export const DESC: Record<Role, string> = {
 export function navCounts(user: User, apps: QueueItem[]) {
   return {
     queues: myQueue(user, apps).length,
-    approvals: apps.filter((a) => a.status === 'RECOMMENDED').length,
+    approvals: apps.filter((a) => a.status === 'RECOMMENDED' && a.committeeVotes == null).length, // secured cases go to the Committee screen
     booking: apps.filter(has(...BOOKING_STATUSES)).length,
     exceptions: apps.filter(has(...EXCEPTION_STATUSES)).length,
   };
