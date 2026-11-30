@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const docsDir = dirname(fileURLToPath(import.meta.url));
 const repoUrl = 'https://github.com/JAN-commit/whitebank-lending';
 const read = (name) => readFileSync(join(docsDir, name), 'utf8');
+const version = JSON.parse(readFileSync(join(docsDir, '..', 'package.json'), 'utf8')).version;
 const chrome =
   process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
@@ -34,6 +35,8 @@ const titlePage = `<div class="title-page">
 John Andrei Nicolas · AI'm Ready Product Engineer Challenge
 
 Repository: ${repoUrl}
+
+Version ${version}
 
 **Contents**
 

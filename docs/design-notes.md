@@ -1,7 +1,7 @@
 # WhiteBank Lending MVP - Product and Technical Design Notes
 
 John Andrei Nicolas · AI'm Ready Product Engineer Challenge
-Repository: https://github.com/JAN-commit/whitebank-lending
+Repository: https://github.com/JAN-commit/whitebank-lending · Version 0.2.0
 
 ---
 
@@ -178,7 +178,7 @@ Demo sign-in is an email and password form over seeded users with a shared test 
 
 **D3. Decision engine as a pure, versioned function with stored inputs.**
 - *Alternatives.* A rules-engine library or DSL; rules stored as editable rows; an external decision service.
-- *Rationale.* `decide(inputs, ruleSet)` reads nothing from the DB or clock, so the same inputs and rule set always give the same result: the decision record is replayable by construction and the engine is unit-tested without a database. The rule set version is pinned on the application at submission (LND-PC-006), so a rule change never changes an in-flight case. Order follows the PRD: knockouts first (they still apply during a bureau outage), then bureau availability, scorecard, bands, referral triggers. A bureau failure is an input and produces PENDING_MANUAL_REVIEW, never a decline (LND-NFR-005).
+- *Rationale.* `decide(inputs, ruleSet)` reads nothing from the DB or clock, so the same inputs and rule set always give the same result: the decision record is replayable by construction and the engine is unit-tested without a database. The rule set version is pinned on the application at submission (LND-PC-006), so a rule change never changes an in-flight case. Order follows the PRD: knockouts first (they still apply during a bureau outage), then bureau availability, scorecard, bands, referral triggers. A bureau failure is an input and sends the case to Pending manual review, never a decline (LND-NFR-005).
 - *Trade-offs and risks.* F8 lets credit risk change personal loan parameters through a draft, a harness that re-decides past cases from their stored inputs, and a four-eyes publish; structural changes (a new rule, the scorecard, the home loan rule set) still need code and a deploy. Routing (automation mode, kill switch) is applied after `decide()` by a second pure function and stored, so replay still holds. The scorecard is an expert scorecard, not a trained model, and returns no probability of default.
 - *Reconsider if* risk teams need new rule types: a rules DSL behind the same draft, harness and publish flow.
 

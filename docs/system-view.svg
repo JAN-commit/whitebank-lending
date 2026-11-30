@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#2D2D3D">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#2D2D3D">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52526A"/></marker>
   </defs>
@@ -39,22 +39,26 @@
   <text class="t" x="252" y="215">Ports (one interface per external service)</text>
 
   <!-- Simulated providers -->
-  <rect class="sim" x="610" y="10" width="280" height="314" rx="10"/>
+  <rect class="sim" x="610" y="10" width="280" height="343" rx="10"/>
   <text class="t" x="622" y="32" fill="#435289">Simulated providers</text>
   <text class="s" x="622" y="48">synthetic data; normal / outage / timeout</text>
-  <rect class="box" x="622" y="60" width="256" height="34" rx="8"/><text class="t" x="632" y="82">Credit bureau</text>
-  <rect class="box" x="622" y="102" width="256" height="34" rx="8"/><text class="t" x="632" y="124">Core banking</text><text class="s" x="740" y="124">quote, createLoan</text>
-  <rect class="box" x="622" y="144" width="256" height="34" rx="8"/><text class="t" x="632" y="166">Disbursement</text>
-  <rect class="box" x="622" y="186" width="256" height="34" rx="8"/><text class="t" x="632" y="208">E-signature</text>
-  <rect class="box" x="622" y="228" width="256" height="34" rx="8"/><text class="t" x="632" y="250">KYC and AML screening</text>
-  <rect class="box" x="622" y="270" width="256" height="34" rx="8"/><text class="t" x="632" y="292">Statement analysis</text>
+  <rect class="box" x="622" y="58" width="256" height="26" rx="8"/><text class="t" x="632" y="75">Credit bureau</text>
+  <rect class="box" x="622" y="87" width="256" height="26" rx="8"/><text class="t" x="632" y="104">Core banking</text><text class="s" x="762" y="104">quote, createLoan</text>
+  <rect class="box" x="622" y="116" width="256" height="26" rx="8"/><text class="t" x="632" y="133">Core servicing</text><text class="s" x="762" y="133">restructure, write-off</text>
+  <rect class="box" x="622" y="145" width="256" height="26" rx="8"/><text class="t" x="632" y="162">Disbursement</text>
+  <rect class="box" x="622" y="174" width="256" height="26" rx="8"/><text class="t" x="632" y="191">E-signature</text>
+  <rect class="box" x="622" y="203" width="256" height="26" rx="8"/><text class="t" x="632" y="220">KYC and AML screening</text>
+  <rect class="box" x="622" y="232" width="256" height="26" rx="8"/><text class="t" x="632" y="249">Statement analysis</text>
+  <rect class="box" x="622" y="261" width="256" height="26" rx="8"/><text class="t" x="632" y="278">OCR</text><text class="s" x="762" y="278">ID, payslip, intake</text>
+  <rect class="box" x="622" y="290" width="256" height="26" rx="8"/><text class="t" x="632" y="307">Appraisal</text><text class="s" x="762" y="307">home loan collateral</text>
+  <rect class="box" x="622" y="319" width="256" height="26" rx="8"/><text class="t" x="632" y="336">Delinquency feed</text><text class="s" x="762" y="336">daily days past due</text>
 
   <!-- DB -->
   <ellipse cx="450" cy="272" rx="150" ry="10" fill="#fff" stroke="#9A9AAE"/>
   <path d="M300,272 v46 a150,10 0 0 0 300,0 v-46" fill="#fff" stroke="#9A9AAE"/>
   <text class="t" x="360" y="297">PostgreSQL</text>
   <text class="s" x="440" y="297">cases, decisions, history,</text>
-  <text class="s" x="360" y="313">loan accounts, schedules, idempotency keys, sim tables</text>
+  <text class="s" x="360" y="313">loans, schedules, idempotency keys, sim tables</text>
 
   <!-- arrows -->
   <path class="ln" d="M180,105 H240"/>
