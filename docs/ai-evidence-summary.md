@@ -37,15 +37,15 @@ Other corrections: the API now refuses to start in production with a public JWT 
 
 ## vi. Tools and limitations
 
-Tools: Claude Code (Claude Opus 5.5) with subagents, the only AI tool; OpenSpec CLI; Jest, Vitest, node --test; Playwright (E9 walk); headless Chrome (PDF) (E9, E10).
+Tools: Claude Code (Claude Opus 5.5) with subagents, the only AI tool; OpenSpec CLI; Jest, Vitest, node --test; Playwright and headless Chrome (E9, E10).
 
 Limitations:
 
 - The AI wrote most code and this log; I reviewed both, so neither is independent.
 - Code reviews ran in separate AI agents, the E11 spec review in the writing session; none is tool-independent (E5, E7, E11).
 - No committed browser tests; E9 Scenarios were walked by a one-off script; E11 walks were mine, not seen by the AI (E9, E11).
-- No challenge dev environment yet; Render is the fallback (E8).
+- Deployed on Render's free plan, which sleeps when idle (E8).
 
 ---
 
-Word count: 494 including headings and tables (diagram and this line excluded; hyphenated words counted separately)
+Word count: 498 including headings and table text (diagram, table markup and this line excluded; hyphenated words counted separately)
