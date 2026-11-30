@@ -1,8 +1,8 @@
 # Tasks
 
-Work flow by flow in the order F6, F8, F3/F4, F5/F7, Reports (design D10). Within each flow: its part of group 1 and 2,
-then its implementation group, then its test group, before the next flow starts. At the 09:00 freeze on 1 Dec, a flow
-whose test group is not green is removed from this change (spec folder and tasks deleted, code not merged).
+Groups 1 and 2 are the shared foundation; then the flows run in parallel tracks (design D10). At the 09:00 freeze on
+1 Dec, a flow whose test group is not green is removed from this change (its spec folder, its requirements in the shared
+deltas and its tasks deleted, code not merged; Reports parts that need it drop too).
 Source for every port: commit `a0c8c33` (design D1), adapted to the current packages.
 
 ## 1. Contracts, roles and types
@@ -284,7 +284,7 @@ Test files: `apps/api/test/simulators.e2e-spec.ts`. Each new test is named after
 
 ## 21. Tests: `loan-application` (F3/F4/F5)
 
-Test files: `apps/api/test/application.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
+Test files: `apps/api/test/loan-application.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
 - [ ] 21.1 Existing test "Unknown customer or product" (requirement "Create a draft") still passes after the change. Verify: the test passes.
 - [ ] 21.2 Existing test "Incomplete draft is saved" (requirement "Create a draft") still passes after the change. Verify: the test passes.
@@ -300,22 +300,23 @@ Test files: `apps/api/test/application.e2e-spec.ts`. Each new test is named afte
 
 ## 22. Tests: `permission-aware-actions` (UI)
 
-Test files: `packages/ui/src/permissions.spec.ts`. Each new test is named after its Scenario and fails without the change.
+Test files: `packages/ui/src/can.spec.ts`, `apps/backoffice/lib/nav.test.ts`. Each new test is named after its Scenario and fails without the change.
 
 - [ ] 22.1 Existing test "Loan officer on a recommended case" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
 - [ ] 22.2 Existing test "Loan operations user who is not a supervisor" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
 - [ ] 22.3 Existing test "Navigation for an approver" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
+- [ ] 22.0 Rewrite the tests of the REMOVED requirement: `apps/backoffice/lib/nav.test.ts` "Simulated services link for every role" and `packages/ui/src/can.spec.ts` "every role opens the simulators" now assert the link and access only for `TENANT_ADMIN` and `LOAN_OPS_SUPERVISOR`. Verify: both files pass.
 - [ ] 22.4 Test "Simulated services link for the roles that change simulators" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
 - [ ] 22.5 Test "No simulated services link for other roles" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
 - [ ] 22.6 Test "Navigation for the restored roles" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
 
 ## 23. Tests: `staff-home` (UI)
 
-Test files: `apps/backoffice/app/home/page.spec.tsx`. Each new test is named after its Scenario and fails without the change.
+Test files: `apps/backoffice/lib/home.test.ts`. Each new test is named after its Scenario and fails without the change.
 
 - [ ] 23.1 Existing test "Queue has cases" (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
 - [ ] 23.2 Existing test "Nothing to do" (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
-- [ ] 23.3 Existing test "Cases cannot load" (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
+- [ ] 23.3 Test "Cases cannot load" (add it if missing) (requirement "Next cases to act on") still passes after the change. Verify: the test passes.
 - [ ] 23.4 Existing test "Queue by stage" (requirement "Queue by stage") still passes after the change. Verify: the test passes.
 - [ ] 23.5 Test "No queue by stage for credit risk" (requirement "Queue by stage"). Verify: the test passes.
 - [ ] 23.6 Existing test "Loan officer Home action" (requirement "Home has one primary action for the role") still passes after the change. Verify: the test passes.

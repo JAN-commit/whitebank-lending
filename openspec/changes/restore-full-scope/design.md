@@ -61,9 +61,14 @@ before the next flow starts. F1, F2 and the failure case behave exactly as today
   developer account; intake files up to 10 MB. Recorded in build plan section 7 (task 24.4).
 - **D14 Collections demo clock (John, 30 Nov).** Only `COLLECTIONS`, only with demo controls on, affects the collections
   rules only, every set logged. Alternative: tenant admin and supervisor (rejected: needs a second sign-in in the demo).
-- **D10 Freeze rule.** Flows are done in the order F6, F8, F3/F4, F5/F7, Reports. At 09:00 on 1 Dec any flow not
-  finished (API, screen, e2e test green) is removed from this change: its spec folder and tasks are deleted, its code is
-  not merged, and build plan section 8 keeps it deferred.
+- **D10 Freeze rule.** Flows are built in parallel tracks on one shared foundation (roles, ports, entities, one
+  `RestoreFullScope` migration, seeds). At 09:00 on 1 Dec any flow not finished (API, screen, e2e test green) is removed
+  from this change: its own spec folder and tasks are deleted, its requirements and scenarios in the shared deltas
+  (`credit-decision`, `loan-application`, `referral-approval`, `loan-booking`, `staff-home`, `permission-aware-actions`,
+  `reporting`) are deleted too, its code is not merged, and build plan section 8 keeps it deferred. Reports
+  LND-RPT-003 drops if F8 drops; LND-RPT-004 and 005 drop if F7 drops. The foundation tables and seeds of a dropped
+  flow stay (unused, listed as a limitation) so the one migration does not change after the freeze. The migration is
+  not deployed to Render until the change is merged.
 
 ## Risks / Trade-offs
 
@@ -72,8 +77,8 @@ before the next flow starts. F1, F2 and the failure case behave exactly as today
 - [Render migration on an existing database] → run `RestoreFullScope` up and down locally against a database created by
   `Init` before deploying.
 - [Old tests assume old personas] → rewrite fixtures per D8; never loosen an assertion to make it pass.
-- [F4 seeded Cordillera Foods applicants may already have open applications] → check seeds first; the one-open rule
-  is the behavior under test.
+- [F4 seeded Cordillera Foods applicants already have open demo cases (Hannah, Mark, Ana in `demo-cases.ts`)] → the
+  F4 e2e runs on a database seeded without demo cases; the manual walk uses a database seeded without `--demo-cases`.
 - [Simulator role change breaks e2e helpers that toggle as another user] → helpers sign in as Ella.
 
 ## Migration Plan

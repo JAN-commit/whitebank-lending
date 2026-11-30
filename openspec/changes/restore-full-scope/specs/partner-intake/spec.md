@@ -12,7 +12,7 @@ keeping its flags, source and the file as a case document. A row that cannot be 
 row error that does not block other rows. An OCR outage or timeout SHALL return `503` and create nothing.
 
 #### Scenario: Cordillera Foods spreadsheet (F4)
-- **GIVEN** the sample file `cordillera-foods-hr-loan-requests-nov2026.xlsx` with rows for Hannah Lopez, Mark Dela Cruz and Ana Dizon, Ana's row missing the government ID number
+- **GIVEN** the sample file `cordillera-foods-hr-loan-requests-nov2026.xlsx` with rows for Hannah Lopez, Mark Dela Cruz and Ana Dizon, Ana's row missing the government ID number, and none of the three has an open application (the e2e database is seeded without demo cases)
 - **WHEN** Paolo Tan uploads it
 - **THEN** three drafts are created, Ana's carries the flag "Government ID number missing", and there are no row errors
 
