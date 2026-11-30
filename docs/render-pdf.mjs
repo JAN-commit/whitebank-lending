@@ -31,7 +31,7 @@ const titlePage = `<div class="title-page">
 
 ## Technical Documentation
 
-John Andrei Nicolas · AI'm Ready Product Engineer Challenge · 1 December 2026
+John Andrei Nicolas · AI'm Ready Product Engineer Challenge
 
 Repository: ${repoUrl}
 

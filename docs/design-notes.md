@@ -1,6 +1,6 @@
 # WhiteBank Lending MVP - Product and Technical Design Notes
 
-John Andrei Nicolas · AI'm Ready Product Engineer Challenge · 1 December 2026
+John Andrei Nicolas · AI'm Ready Product Engineer Challenge
 Repository: https://github.com/JAN-commit/whitebank-lending
 
 ---
