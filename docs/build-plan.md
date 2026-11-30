@@ -22,7 +22,7 @@ These five roles are the ones the required slice (F1, F2, failure case) uses, an
 
 The PRD's platform operator (Kim Navarro) is phase 2 and not seeded.
 
-Staff names follow the PRD 4.1 personas (Grace Lim, Paolo Tan, Rina Aquino, Marco Bautista), the prototype (Andrea Lim, Ella Reyes) and the test workbook (Miguel Torres, Lorna Pineda). Seeded applicants use the PRD personas: Maria Santos (F1, PHP 150,000), Joel Reyes (F2, PHP 200,000) and Ramon Cruz (sanctions decline, PHP 50,000). The PHP 400,000 personal loan authority-limit case uses Rafael Gomez.
+Staff names follow the PRD 4.1 personas (Grace Lim, Paolo Tan, Rina Aquino, Marco Bautista), the prototype (Andrea Lim, Ella Reyes) and the test workbook (Miguel Torres, Lorna Pineda). Seeded applicants use the PRD personas: Maria Santos (F1, PHP 150,000), Joel Reyes (F2, PHP 200,000) and Ramon Cruz (sanctions decline, PHP 50,000). The PHP 400,000 personal loan authority-limit case uses Rafael Gomez (the tests and the README use PHP 400,000; his seeded demo request is PHP 500,000, and both are above Miguel's PHP 150,000 limit).
 
 Known differences from PRD 4.1 (kept on purpose, see section 7): the branch officer sees all applications, not only own and branch queues (no branch scoping); counter-offers are proposed by the loan officer and approved as recommended, so the approver does not change terms.
 
@@ -204,7 +204,7 @@ Time plan (rough): Fri night setup + plan; Sat items 1-6; Sun items 7-9; Mon ite
 
 ## 10. Implementation status (updated 30 Nov 2026)
 
-Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) ran 472 tests, all passing (config's 18 counted by `node --test`; API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18; E11). Two tests added since in `packages/shared/src/version.spec.ts` (E13) bring the count to 474; that total has not been run as one suite yet; lint has 0 errors (warnings only). Every acceptance criterion in section 6 has at least one automated test:
+Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) ran 472 tests, all passing (config's 18 counted by `node --test`; API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18; E11). Later on 30 Nov 2026, `pnpm turbo test lint --force` (28 tasks, 0 cached) ran 477 tests, all passing, after two tests in `packages/shared/src/version.spec.ts` (E13) and three in `packages/core/src/problem-details.filter.spec.ts` (E15) were added; lint has 0 errors (warnings only). Every acceptance criterion in section 6 has at least one automated test:
 
 | Area | Test file |
 |---|---|
@@ -216,7 +216,7 @@ Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --forc
 
 Web UI (item 9) is done (`apps/backoffice`; the simulator toggles are a screen in it since 29 Nov 2026, PRD 5.1): email and password sign-in with a Demo accounts dialog that fills the form (change `restore-demo-shortcuts`, after the demo shortcut removal in PR #1; the API has no public staff list), role queues, application form (the customer picker shows each customer's planned outcome and reason and fills the seeded request), case screen (decision record with replay, rule results, reasons, suggestion, review and approval, booking, loan account, schedule with reconciliation badge, case history), confirm dialogs on every consequential action, and a simulator control panel (a back office screen). Every screen labels simulated services. The look and screen structure follow the project prototype (queue and case layouts), restyled for production on 29 Nov 2026: shared WhiteBank design tokens, light and dark themes with a theme toggle (back office), and no raw hex colors in screen code (tested per package); see change `polish-ui-production`.
 
-Done since: design notes (with PDF) and the AI evidence summary. Dev deployment (item 10) is on Render: on 30 Nov 2026 the API health check returned 200 with the database up and version 0.1.0, staff sign-in worked, and a request without a token got 401. Still open: the video walkthrough, to be recorded on the current UI before submission.
+Done since: design notes (with PDF) and the AI evidence summary. Dev deployment (item 10) is on Render: on 30 Nov 2026 the API health check returned 200 with the database up and version 0.1.0, staff sign-in worked, and a request without a token got 401. The video walkthrough was re-recorded on the restyled UI on 30 Nov 2026 (6 min 30 s, under the 10-minute limit).
 
 ### PRD alignment additions (28 Nov 2026)
 

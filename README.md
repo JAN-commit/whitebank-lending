@@ -27,7 +27,7 @@ Start here.
 | F1 | Auto-approved personal loan: application, automated decision, borrower acceptance, booking (maker-checker) and disbursement | Maria Santos, PHP 150,000 / 24 months |
 | F2 | Referred loan: officer review, counter-offer with override reason, approval within authority, booking | Joel Reyes, PHP 200,000 / 36 months |
 | Failure | A credit bureau outage sends the case to manual review instead of declining it; a core banking timeout during booking is retried with the same idempotency key and no duplicate loan is created | any case, toggles on the back office Simulated services screen |
-| Controls | Roles, maker-checker and authority limits enforced by the API (Miguel Torres, limit PHP 150,000, is blocked on Rafael Gomez's PHP 400,000 case and Rina Aquino approves it; the booking maker cannot confirm his own booking) | Rafael Gomez, PHP 400,000 / 36 months |
+| Controls | Roles, maker-checker and authority limits enforced by the API (Miguel Torres, limit PHP 150,000, is blocked on Rafael Gomez's PHP 400,000 case and Rina Aquino approves it; the booking maker cannot confirm his own booking) | Rafael Gomez, PHP 400,000 / 36 months (the picker fills his seeded PHP 500,000; either is above Miguel's limit) |
 
 On a new application the customer list shows each customer with the planned outcome and a short reason (for example
 "Garcia, Lito Mendoza | Decline: credit score below 600"), and picking one fills amount, tenor and purpose from the seeded request; change

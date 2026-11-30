@@ -332,3 +332,19 @@ OpenSpec change `hide-panel-during-confirm` (spec-only). Branch `docs/limitation
 **Verification.** `openspec validate hide-panel-during-confirm --strict` passes; `node docs/render-pdf.mjs` gives 6 pages by PDFKit page count, last page read back; `wc -w docs/ai-evidence-summary.md` is 484; no em or en dashes in the changed files; Render health check returned 200 with the database up and version 0.1.0.
 
 **Not verified.** No tests or lint run (Andrei runs them before commit), so the 474 total is still unrun. The five Scenarios of the PR #10 requirement are not walked yet (tasks 2.1 to 2.5, for Andrei). The video walkthrough is still to be re-recorded on the current UI.
+
+---
+
+## E15 - Personal data out of the error log, last docs gaps closed (Mon 30 Nov 2026)
+
+No OpenSpec change (a fix to an AGENTS.md non-negotiable plus docs; no spec describes logging).
+
+**Task.** Andrei asked whether the submission is ready. The AI checked the repo against the Program Mechanics and the 30 Nov bug hunt, then Andrei said "fix 2 and 3": the open logging finding and the docs that disagree with the code.
+
+**What the AI did.** Bug hunt finding 1 (major): on an unexpected database error, `ProblemDetailsFilter` logged the whole exception, and a TypeORM `QueryFailedError` carries the SQL, its parameters and the failing row (staff name, free-text note). Added `safeErrorSummary()` in `packages/core/src/problem-details.filter.ts`: it logs only the error class, the database code, constraint and table, and the stack frames, never the message, query, parameters or row. Three unit tests in `problem-details.filter.spec.ts` use a real `QueryFailedError` with a staff name and a note in it. Docs: README and build plan now say the authority-limit tests use PHP 400,000 while Rafael Gomez's seeded request is PHP 500,000 (bug hunt finding 6); the design notes list "Own loans in DTI" as a limitation (bug hunt finding 2: a customer's booked WhiteBank loans are not added to obligations); the build plan no longer says the video is still open (E14 said it was still to be re-recorded; it was re-recorded on 30 Nov, 6 min 30 s); CHANGELOG has the fix. PDFs rebuilt.
+
+**What Andrei decided.** Fix the logging rather than list it as a limitation; document the DTI gap and the PHP 400,000 versus 500,000 wording instead of changing the seed or the rule the day before submission.
+
+**Verification.** `npx jest src/problem-details.filter.spec.ts` in `packages/core`: 6 passed. The new test would fail on the old code by reasoning, not by a run: the old log line contained the driver message ("violates check constraint"), which the test forbids. `node docs/render-pdf.mjs`: design notes still 6 pages, the full PDF still 9 pages (page objects counted, same as before the change). At Andrei's request, `pnpm turbo test lint --force` (28 tasks, 0 cached): 477 tests passed, 0 failed (API e2e 116 on a real Postgres, API unit 5, base 13, decision 25, shared 18, core 14, ui 192, backoffice 72, web 4, config 18); lint 0 errors, warnings only (complexity and function length, none new from this change).
+
+**Not verified.** The AI did not watch the video. Bug hunt findings 3, 4, 5, 7 and 8 (minor) and 10 to 12 (cosmetic) are not fixed. The `hide-panel-during-confirm` walks (tasks 2.1 to 2.5) are still Andrei's to do before that change is archived.
