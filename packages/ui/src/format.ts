@@ -86,8 +86,15 @@ export const asSentence = (s: string | null | undefined) => { const t = (s ?? ''
  */
 export const ltvWarning = (c: { ltvPermille: number | null; ltvLimitPct: number | null } | null | undefined) =>
   (c?.ltvPermille != null && c.ltvLimitPct != null && c.ltvPermille > c.ltvLimitPct * 10
-    ? `The appraisal puts the loan-to-value at ${(c.ltvPermille / 10).toFixed(1)}%, above the ${c.ltvLimitPct}% limit, so the requested amount will be refused. Recommend a counter-offer within the limit.`
+    ? `The appraisal puts the loan-to-value at ${(c.ltvPermille / 10).toFixed(1)}%, above the ${c.ltvLimitPct}% limit, so approving the requested amount will be refused. A counter-offer must keep the loan-to-value within the limit.`
     : null);
+/** Case page stage tracker (prototype). Acceptance and e-signature count as Documentation. */
+export const STAGES = ['Submitted', 'Checks', 'Review', 'Approval', 'Offer', 'Documentation', 'Booking', 'Disbursed'] as const;
+/** Index of the current stage; a draft has not reached any stage, so nothing is current (it read as "Submitted"). */
+export const STAGE_INDEX: Record<Exclude<Status, 'DECLINED'>, number> = {
+  DRAFT: -1, SUBMITTED: 1, PENDING_MANUAL_REVIEW: 2, REFERRED: 2, INFO_REQUESTED: 2, RECOMMENDED: 3, APPROVED: 4,
+  READY_FOR_BOOKING: 6, BOOKING_PENDING_CHECK: 6, BOOKING_FAILED: 6, BOOKED: 6, DISBURSED: 7,
+};
 /** The status next to the stage pill, or null when it would repeat the stage (a draft read "Draft - Draft"). */
 export const statusBesideStage = (status: Status) => (STATUS_META[status].label === STAGE[status].label ? null : STATUS_META[status].label);
 /** Disclosure label for `rateOf`: an amortizing (home) loan is not add-on priced (LND-CMP-002 disclosure, ADR-001 R3a). */

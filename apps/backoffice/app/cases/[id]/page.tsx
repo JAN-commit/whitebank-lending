@@ -12,19 +12,12 @@ import { Badge, Banner, Button, Card, EmptyState, ViewDialog, cx, ErrorBanner, E
 import { tabFor, type CaseTab } from '@/lib/case-tabs';
 import { can } from '@whitebank/ui/can';
 import { api } from '@whitebank/ui/api';
-import { asSentence, statusBesideStage, CHANNEL_LABEL, dateTime, intakeFlagNotice, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
+import { asSentence, STAGE_INDEX, STAGES, statusBesideStage, CHANNEL_LABEL, dateTime, intakeFlagNotice, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import { isLoanOps } from '@whitebank/ui/roles';
 import { refreshApps } from '@/lib/use-apps';
 import type { CaseDetail, Status } from '@whitebank/ui/types';
 
-/** Prototype stage tracker. Acceptance and e-signature count as Documentation. */
-const STAGES = ['Submitted', 'Checks', 'Review', 'Approval', 'Offer', 'Documentation', 'Booking', 'Disbursed'] as const;
-const STAGE_INDEX: Record<Exclude<Status, 'DECLINED'>, number> = {
-  // A draft has not reached any stage yet, so nothing is current (it read as "Submitted" before).
-  DRAFT: -1, SUBMITTED: 1, PENDING_MANUAL_REVIEW: 2, REFERRED: 2, INFO_REQUESTED: 2, RECOMMENDED: 3, APPROVED: 4,
-  READY_FOR_BOOKING: 6, BOOKING_PENDING_CHECK: 6, BOOKING_FAILED: 6, BOOKED: 6, DISBURSED: 7,
-};
 
 function StageTracker({ status }: { status: Status }) {
   if (status === 'DECLINED') {
@@ -321,7 +314,7 @@ function StatusBanner({ detail }: { detail: CaseDetail }) {
     case 'READY_FOR_BOOKING': return <Banner tone="info" title="Ready for booking.">Borrower signed. Loan operations can prepare the booking.</Banner>;
     case 'BOOKING_PENDING_CHECK': return <Banner tone="mc" title="Booking awaiting checker.">Prepared by {detail.booking?.preparedByName}. Another loan operations user who did not prepare it must confirm.</Banner>;
     case 'BOOKING_FAILED': return <Banner tone="bad" title="Booking failed.">{asSentence(detail.booking?.lastError)} Safe to retry; no duplicate will be created.</Banner>;
-    case 'BOOKED': return <Banner tone="warn" title="Booked, payout pending.">{detail.booking?.lastError ?? 'Disbursement not yet completed.'} Retry releases the funds once.</Banner>;
+    case 'BOOKED': return <Banner tone="warn" title="Booked, payout pending.">{asSentence(detail.booking?.lastError ?? 'Disbursement not yet completed.')} Retry releases the funds once.</Banner>;
     case 'DISBURSED': return <Banner tone="ok" title="Booked and disbursed.">{detail.loanAccount?.coreReference}: {php(detail.disbursement?.amountCentavos)} released. Decision record, loan account, schedule and disbursement all agree.</Banner>;
     default: return null;
   }

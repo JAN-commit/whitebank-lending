@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHANNEL_LABEL, DECISION_REASON_LABEL, overrideReasonLabel, RESTORED_ACTIVITY_LABEL, ROLE_LABEL, AML_STATUS_LABEL, AUTOMATION_MODE_LABEL,
   COMMITTEE_VOTE_LABEL, INCOME_CHOICE_LABEL, RULE_SET_STATUS_LABEL, RESTRUCTURE_STATUS_LABEL, WRITE_OFF_STATUS_LABEL, COLLECTION_STATUS_LABEL,
-  asSentence, ltvWarning, statusBesideStage, intakeFlagNotice, pricingPhrase, rateLabelOf, rateOf, scheduleWordsOf,
+  asSentence, ltvWarning, STAGE_INDEX, statusBesideStage, intakeFlagNotice, pricingPhrase, rateLabelOf, rateOf, scheduleWordsOf,
 } from './format';
 
 describe('found in the 1 Dec manual walk (tasks 28.4, 28.5)', () => {
@@ -31,6 +31,8 @@ describe('found in the 1 Dec manual walk (tasks 28.4, 28.5)', () => {
   it('a draft header shows "Draft" once, other statuses keep their label beside the stage (found in the video dry run)', () => {
     expect(statusBesideStage('DRAFT')).toBeNull();
     expect(statusBesideStage('REFERRED')).toBe('Referred');
+    expect(STAGE_INDEX.DRAFT).toBe(-1);
+    expect(STAGE_INDEX.SUBMITTED).toBe(1);
   });
   it('the recommend form warns when the appraisal put the LTV above the limit (found in the video dry run)', () => {
     expect(ltvWarning({ ltvPermille: 804, ltvLimitPct: 80 })).toMatch(/80\.4%, above the 80% limit/);
