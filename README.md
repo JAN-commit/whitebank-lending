@@ -8,7 +8,7 @@ the same engine, case history and booking path, flows F3 to F8 and Reports, with
 **Every external service is simulated, and all data is synthetic.** No real provider is called. No real person,
 credential or account is used.
 
-- Version: 0.1.0 (shown in the back office sidebar, on the sign-in screen, in the landing page footer and by `GET /api/health`); see [CHANGELOG.md](CHANGELOG.md)
+- Version: 0.2.0 (shown in the back office sidebar, on the sign-in screen, in the landing page footer and by `GET /api/health`); see [CHANGELOG.md](CHANGELOG.md)
 - Tenant bank: Kalinaw Bank (synthetic), named in the loan documents and borrower notices
 
 ## What it does

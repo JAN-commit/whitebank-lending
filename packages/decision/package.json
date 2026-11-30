@@ -1,6 +1,6 @@
 {
   "name": "@whitebank/decision",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Pure credit decision engine, rule sets, routing and test harness. No framework, DB, clock or randomness.",
   "main": "dist/index.js",
