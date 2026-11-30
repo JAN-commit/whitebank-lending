@@ -12,7 +12,7 @@ import { Badge, Banner, Button, Card, EmptyState, ViewDialog, cx, ErrorBanner, E
 import { tabFor, type CaseTab } from '@/lib/case-tabs';
 import { can } from '@whitebank/ui/can';
 import { api } from '@whitebank/ui/api';
-import { asSentence, CHANNEL_LABEL, dateTime, intakeFlagNotice, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL, STATUS_META } from '@whitebank/ui/format';
+import { asSentence, statusBesideStage, CHANNEL_LABEL, dateTime, intakeFlagNotice, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import { isLoanOps } from '@whitebank/ui/roles';
 import { refreshApps } from '@/lib/use-apps';
@@ -21,7 +21,8 @@ import type { CaseDetail, Status } from '@whitebank/ui/types';
 /** Prototype stage tracker. Acceptance and e-signature count as Documentation. */
 const STAGES = ['Submitted', 'Checks', 'Review', 'Approval', 'Offer', 'Documentation', 'Booking', 'Disbursed'] as const;
 const STAGE_INDEX: Record<Exclude<Status, 'DECLINED'>, number> = {
-  DRAFT: 0, SUBMITTED: 1, PENDING_MANUAL_REVIEW: 2, REFERRED: 2, INFO_REQUESTED: 2, RECOMMENDED: 3, APPROVED: 4,
+  // A draft has not reached any stage yet, so nothing is current (it read as "Submitted" before).
+  DRAFT: -1, SUBMITTED: 1, PENDING_MANUAL_REVIEW: 2, REFERRED: 2, INFO_REQUESTED: 2, RECOMMENDED: 3, APPROVED: 4,
   READY_FOR_BOOKING: 6, BOOKING_PENDING_CHECK: 6, BOOKING_FAILED: 6, BOOKED: 6, DISBURSED: 7,
 };
 
@@ -170,7 +171,7 @@ function CaseView() {
             <h1 tabIndex={-1}>{a.fullName}</h1>
             <div className="case-status">
               <StagePill status={app.status} /><SlaCell sla={app.sla} />
-              <span className="muted">{STATUS_META[app.status].label}</span>
+              {statusBesideStage(app.status) && <span className="muted">{statusBesideStage(app.status)}</span>}
             </div>
             <div className="facts">
               <span className="mono strong">{app.ref}</span>

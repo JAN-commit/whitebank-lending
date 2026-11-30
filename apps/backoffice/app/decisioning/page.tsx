@@ -149,8 +149,8 @@ function Decisioning() {
                       <td><b className="mono strong">{r.version}</b>{r.active && <><br /><Badge tone="green">Active</Badge></>}</td>
                       <td><Badge tone={STATUS_TONE[r.status]}>{labelOf(RULE_SET_STATUS_LABEL, r.status)}</Badge></td>
                       <td className="wide"><small>{r.changeNote ?? 'Seeded version'}</small>{r.baseVersion && <><br /><small className="muted">from {r.baseVersion}</small></>}{r.reviewNote && <><br /><small className="muted">Review: {r.reviewNote}</small></>}</td>
-                      <td><small>{r.createdByName ?? 'Seeded'}{r.reviewedByName ? <><br /><span className="muted">reviewed by {r.reviewedByName}</span></> : null}</small></td>
-                      <td>
+                      <td className="soft"><small>{r.createdByName ?? 'Seeded'}{r.reviewedByName ? <><br /><span className="muted">reviewed by {r.reviewedByName}</span></> : null}</small></td>
+                      <td className="soft">
                         <div className="acts">
                           <Button size="sm" variant="secondary" disabled={busy} onClick={() => harness(r.version)}>Run harness</Button>
                           {isRisk && r.status === 'DRAFT' && r.createdById === user.id && <>

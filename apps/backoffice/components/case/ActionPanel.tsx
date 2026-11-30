@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@whitebank/ui/api';
-import { asSentence, centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateLabelOf, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
+import { asSentence, centavosToPesosInput, ltvWarning, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateLabelOf, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import type { BookingResult, CaseDetail, Quote, User } from '@whitebank/ui/types';
 import { ApplicationForm } from '../ApplicationForm';
@@ -255,7 +255,8 @@ function RecommendForm({ detail, reload }: Props) {
 
   return (
     <Card className="next-card" title="Next action" tag="Recommend a decision">
-      <p className="mt-0">Review the evidence, then send a recommendation to an approver.</p>
+      <p className="mt-0">Review the evidence, then send a recommendation to {app.product?.secured ? 'the credit committee' : 'an approver'}.</p>
+      {ltvWarning(detail.collateral) && <div className="mb-3"><Banner tone="warn" title="Loan-to-value above the limit.">{ltvWarning(detail.collateral)}</Banner></div>}
       <div className="frow">
         <Field label="Recommend" required error={errors.action?.message}>
           <Controller control={form.control} name="action" render={({ field }) => (

@@ -49,7 +49,7 @@ function Audit() {
                 <td><b className="strong">{r.actorName}</b></td>
                 <td className="muted">{roleText(r.actorRole)}</td>
                 <td className="wide">{what(r)}</td>
-                <td className="muted">{r.toStatus ? `${statusText(r.fromStatus)} to ${statusText(r.toStatus)}` : '-'}</td>
+                <td className="muted wide">{r.toStatus ? `${statusText(r.fromStatus)} to ${statusText(r.toStatus)}` : '-'}</td>
                 <td><Link className="mono" href={`/cases/${r.applicationId}`}>{r.applicationRef}</Link><br /><small className="muted">{r.applicantName}</small></td>
               </tr>
             ))}</tbody>

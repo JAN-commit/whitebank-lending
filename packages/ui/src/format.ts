@@ -80,6 +80,16 @@ export const scheduleWordsOf = (x: Parameters<typeof rateOf>[0]) => ((x.approved
   : { interest: 'Total interest (add-on)', method: 'Interest = principal x monthly rate x months, rounded once (half up) to the centavo. Each month gets an equal share rounded down; the last month takes the remainder.' });
 /** A message as one sentence ending in exactly one period, so "... (simulated timeout)." + " Safe to retry" never reads "..". */
 export const asSentence = (s: string | null | undefined) => { const t = (s ?? '').trim(); return t === '' ? '' : /[.!?]$/.test(t) ? t : `${t}.`; };
+/**
+ * F5: the engine's suggestion is made before the appraisal, so on the recommend form say when the appraisal put the LTV
+ * above the limit (the API refuses an amount above it with the largest amount within). Null when within the limit.
+ */
+export const ltvWarning = (c: { ltvPermille: number | null; ltvLimitPct: number | null } | null | undefined) =>
+  (c?.ltvPermille != null && c.ltvLimitPct != null && c.ltvPermille > c.ltvLimitPct * 10
+    ? `The appraisal puts the loan-to-value at ${(c.ltvPermille / 10).toFixed(1)}%, above the ${c.ltvLimitPct}% limit, so the requested amount will be refused. Recommend a counter-offer within the limit.`
+    : null);
+/** The status next to the stage pill, or null when it would repeat the stage (a draft read "Draft - Draft"). */
+export const statusBesideStage = (status: Status) => (STATUS_META[status].label === STAGE[status].label ? null : STATUS_META[status].label);
 /** Disclosure label for `rateOf`: an amortizing (home) loan is not add-on priced (LND-CMP-002 disclosure, ADR-001 R3a). */
 export const rateLabelOf = (x: Parameters<typeof rateOf>[0]) =>
   ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null ? 'Interest rate (amortizing)' : 'Add-on rate');

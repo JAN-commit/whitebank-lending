@@ -221,6 +221,8 @@ table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-
 .t th{text-align:left;font:500 var(--fs-xs) var(--font);color:var(--muted);padding:var(--sp-2) var(--sp-4);height:36px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--sunken)}
 .t td{padding:var(--sp-2) var(--sp-4);height:44px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;color:var(--text)}
 .t td.wide{min-width:220px;max-width:320px;white-space:normal}
+/* A cell that may wrap without the wide minimum (short names, button rows), so narrow card tables are not cut off. */
+.t td.soft{white-space:normal}
 .t td.r,.t th.r{text-align:right}
 .t tr:last-child td{border-bottom:none}
 .t tfoot td{border-top:2px solid var(--border-ctl);font-weight:600;color:var(--text-strong)}
