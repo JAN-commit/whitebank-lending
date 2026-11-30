@@ -352,6 +352,10 @@ Not done by the AI: John walks each restored flow in the back office (locally or
 - [x] 27.2 The "above your approval limit" note, the restructuring list badge and the restructure confirm use the amount the API checks and books (`restructureBookingAmount`, `writeOffBookingAmount`). Verify: `collections.test.ts` passes.
 - [x] 27.3 The engine decline notice names Kalinaw Bank and the product applied for (one `TENANT_BANK` constant, also used by the loan documents and the committee notice). Verify: `borrower-notice.spec.ts` passes.
 - [x] 27.4 `maxLoanWithinLtv` rounds through the shared `roundDownToStep` (ADR-001). Verify: `ltv.spec.ts` passes unchanged.
+- [x] 27.5 (code review #3) On a retry after a booking attempt, `RESTRUCTURE_APPROVED` and `WRITE_OFF_APPROVED` log the proposed or recommended amount read from the proposal history, not the first attempt's figure; the write-off-in-progress message says to retry the approval when the terms were already sent to core. Verify: the two "history keeps the ... amount" e2e tests pass.
+- [x] 27.6 (code review #3) The write-off list shows the amount the approval books for a recommended write-off (`writeOffBookingAmount`). Verify: lint and `collections.test.ts` pass.
+- [x] 27.7 (code review #3) The loan page says why Reject is gone once an item was sent to core. Verify: read; manual walk with 25.4.
+- [ ] 27.8 (CI) `apps/backoffice/lint.spec.ts` timed out at 30 s on CI (cold type-aware ESLint load, 28 to 31 s; local about 1 s); timeout raised to 120 s, assertions unchanged. Verify: CI green on the PR.
 - Not done, left to Andrei: home loan suggest loop speed (not measured), confirms for Load feed and Submit for review, committee vote summary, and the nits.
 
 ## Workflow follow-up

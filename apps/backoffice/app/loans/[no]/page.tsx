@@ -131,6 +131,8 @@ export default function LoanPage() {
       {isCollections && blocked && a.status !== 'RESTRUCTURED' && <Banner tone="warn" title="Calls are blocked right now.">{blocked}</Banner>}
       {isApprover && openRs?.status === 'PROPOSED' && restructureBookingAmount(openRs, a) > limit && <Note>The outstanding balance is above your approval limit of {pesos0(limit)}. An approver with a higher limit must approve.</Note>}
       {isApprover && wo?.status === 'RECOMMENDED' && writeOffBookingAmount(wo, a) > limit && <Note>The write-off is above your approval limit of {pesos0(limit)}. An approver with a higher limit must approve.</Note>}
+      {(openRs?.status === 'PROPOSED' && openRs.bookingKey) || (wo?.status === 'RECOMMENDED' && wo.bookingKey)
+        ? <Note>Already sent to core banking for booking. An approver must approve again to finish it; it can no longer be rejected.</Note> : null}
 
       <div className="split">
         <div className="stack">

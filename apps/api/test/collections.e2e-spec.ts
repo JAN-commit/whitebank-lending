@@ -206,6 +206,17 @@ describe('Restructure booked once in core servicing', () => {
     expect(await actions(CELSO)).toContain('RESTRUCTURE_BOOKING_FAILED');
   });
 
+  it('code review fix: after a timeout and retry, history keeps the proposed balance next to the balance booked', async () => {
+    await proposed(CELSO); // proposed at PHP 312,400
+    await h.ds.query(`UPDATE collection_accounts SET outstanding_centavos = $1 WHERE loan_no = $2`, [pesos(315_000), CELSO]);
+    await h.simulate('core_servicing', 'timeout');
+    await h.as('rina', 'post', `${acct(CELSO)}/restructure/approve`, {}).expect(503); // core booked PHP 315,000
+    await h.simulate('core_servicing', 'normal');
+    const ok = await h.as('rina', 'post', `${acct(CELSO)}/restructure/approve`, {}).expect(200);
+    const approved = (ok.body.activities as Activity[]).find((x) => x.action === 'RESTRUCTURE_APPROVED')!;
+    expect(approved.details).toMatchObject({ outstandingCentavos: pesos(315_000), proposedOutstandingCentavos: pesos(312_400) });
+  });
+
   it('code review fix: terms sent to core cannot be rejected; the retried approval finishes the one booking', async () => {
     await proposed(CELSO);
     await h.simulate('core_servicing', 'timeout');
@@ -321,6 +332,17 @@ describe('Write-off booked once in core servicing', () => {
     expect(d.writeOffs[0].status).toBe('RECOMMENDED');
     expect(d.account.status).toBe('DELINQUENT');
     expect(await h.count('sim_core_servicing')).toBe(0);
+  });
+
+  it('code review fix: after a timeout and retry, history keeps the recommended amount next to the amount booked', async () => {
+    await recommend(ARNEL).expect(200); // recommended at PHP 46,300
+    await h.ds.query(`UPDATE collection_accounts SET outstanding_centavos = $1 WHERE loan_no = $2`, [pesos(47_000), ARNEL]);
+    await h.simulate('core_servicing', 'timeout');
+    await h.as('rina', 'post', `${acct(ARNEL)}/write-off/approve`, {}).expect(503); // core booked PHP 47,000
+    await h.simulate('core_servicing', 'normal');
+    const ok = await h.as('rina', 'post', `${acct(ARNEL)}/write-off/approve`, {}).expect(200);
+    const approved = (ok.body.activities as Activity[]).find((x) => x.action === 'WRITE_OFF_APPROVED')!;
+    expect(approved.details).toMatchObject({ amountCentavos: pesos(47_000), recommendedAmountCentavos: pesos(46_300) });
   });
 
   it('code review fix: a write-off sent to core cannot be rejected; the retried approval finishes the one booking', async () => {

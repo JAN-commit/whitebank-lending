@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Shell } from '@/components/Shell';
-import { WRITE_OFF_LABEL, type WriteOffRow } from '@/lib/collections';
+import { WRITE_OFF_LABEL, writeOffBookingAmount, type WriteOffRow } from '@/lib/collections';
 import { api } from '@whitebank/ui/api';
 import { pesos0 } from '@whitebank/ui/format';
 import { Icon } from '@whitebank/ui/icons';
@@ -46,7 +46,7 @@ function WriteOffView() {
                   <td><b className="strong">{r.borrowerName}</b></td>
                   <td className="mono" style={{ whiteSpace: 'nowrap' }}>{r.loanNo}</td>
                   <td className="r num">{wo ? wo.daysPastDue : r.daysPastDue}</td>
-                  <td className="r num">{pesos0(wo ? wo.amountCentavos : r.outstandingCentavos)}</td>
+                  <td className="r num">{pesos0(wo?.status === 'RECOMMENDED' ? writeOffBookingAmount(wo, r) : wo ? wo.amountCentavos : r.outstandingCentavos)}</td>
                   <td><Badge tone={tone}>{label}</Badge>{wo?.status === 'RECOMMENDED' && <><br /><small className="muted">by {wo.recommendedByName}</small></>}</td>
                   <td className="r num">{pesos0(r.recoveredCentavos)}</td>
                 </tr>

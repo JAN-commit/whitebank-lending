@@ -6,7 +6,7 @@ import { DomainError, Errors, bigintToNumber } from '@whitebank/core';
 import { formatPhp } from '@whitebank/shared';
 import { CORE_SERVICING, CoreServicingPort, ExternalServiceError } from '@whitebank/contracts';
 import { restructureInstallments, RESTRUCTURE_LIMITS, WRITE_OFF_MIN_DPD } from './collections-math';
-import { CollectionAccount, Recovery, Restructure, WriteOff } from './collections.entity';
+import { CollectionAccount, CollectionActivity, Recovery, Restructure, WriteOff } from './collections.entity';
 import { CollectionsService } from './collections.service';
 
 type Outcome = { kind: 'ok' } | { kind: 'replayed' } | { kind: 'blocked'; accountId: string; amountCentavos: number; limitCentavos: number } | { kind: 'failed'; accountId: string; error: ExternalServiceError; bookingKey: string };
@@ -89,8 +89,11 @@ export class WorkoutService {
       // Authority and booking use the balance as it is now; the feed may have moved it since the proposal.
       // Once a booking was attempted (bookingKey set), core may already hold it (timeout after booking), so a retry
       // keeps the amount sent then and core and lending can never disagree.
-      const proposedOutstanding = r.outstandingCentavos!;
-      const amount = r.bookingKey ? proposedOutstanding : acc.outstandingCentavos;
+      // The row's figure is replaced by the first booking attempt, so a retry reads the proposed one from history.
+      const proposedOutstanding = r.bookingKey
+        ? await this.amountWhen(m, acc.id, 'RESTRUCTURE_PROPOSED', 'restructureId', r.id, 'outstandingCentavos', r.outstandingCentavos!)
+        : r.outstandingCentavos!;
+      const amount = r.bookingKey ? r.outstandingCentavos! : acc.outstandingCentavos;
       r.outstandingCentavos = amount;
       const limit = approver.authorityLimitCentavos ?? 0;
       if (amount > limit) return { kind: 'blocked', accountId: acc.id, amountCentavos: amount, limitCentavos: limit };
@@ -153,8 +156,11 @@ export class WorkoutService {
       if (await m.findOneBy(WriteOff, { accountId: acc.id, status: In(['RECOMMENDED', 'WRITTEN_OFF']) })) {
         throw new DomainError(HttpStatus.CONFLICT, 'WRITE_OFF_IN_PROGRESS', 'A write-off is already recommended for this loan.');
       }
-      if (await this.openRestructure(m, acc.id)) {
-        throw new DomainError(HttpStatus.CONFLICT, 'RESTRUCTURE_IN_PROGRESS', 'This loan has a restructuring request in progress. Reject it before recommending a write-off.');
+      const open = await this.openRestructure(m, acc.id);
+      if (open) {
+        throw new DomainError(HttpStatus.CONFLICT, 'RESTRUCTURE_IN_PROGRESS', open.bookingKey
+          ? 'This loan has restructured terms already sent to core banking. Retry their approval to finish them before recommending a write-off.'
+          : 'This loan has a restructuring request in progress. Reject it before recommending a write-off.');
       }
       const wo = await m.save(WriteOff, m.create(WriteOff, {
         accountId: acc.id, status: 'RECOMMENDED', amountCentavos: acc.outstandingCentavos, daysPastDue: acc.daysPastDue, justification: dto.justification.trim(),
@@ -175,7 +181,9 @@ export class WorkoutService {
       if (wo.recommendedById === approver.id) throw Errors.makerChecker('You recommended this write-off, so another user must approve it');
       // Write off the balance as it is now, and check authority against it. A retry after a booking attempt keeps
       // the amount already sent to core (see approveRestructure).
-      const recommendedAmount = wo.amountCentavos;
+      const recommendedAmount = wo.bookingKey
+        ? await this.amountWhen(m, acc.id, 'WRITE_OFF_RECOMMENDED', 'writeOffId', wo.id, 'amountCentavos', wo.amountCentavos)
+        : wo.amountCentavos;
       if (!wo.bookingKey) wo.amountCentavos = acc.outstandingCentavos;
       const limit = approver.authorityLimitCentavos ?? 0;
       if (wo.amountCentavos > limit) return { kind: 'blocked', accountId: acc.id, amountCentavos: wo.amountCentavos, limitCentavos: limit };
@@ -275,6 +283,16 @@ export class WorkoutService {
     if (await m.findOneBy(WriteOff, { accountId, status: 'RECOMMENDED' })) {
       throw new DomainError(HttpStatus.CONFLICT, 'WRITE_OFF_IN_PROGRESS', 'A write-off is recommended for this loan. Reject it before restructuring.');
     }
+  }
+
+  /** An amount as logged when the item was proposed or recommended (the activity row is never changed afterwards). */
+  private async amountWhen(m: EntityManager, accountId: string, action: 'RESTRUCTURE_PROPOSED' | 'WRITE_OFF_RECOMMENDED', idKey: 'restructureId' | 'writeOffId', id: string, field: 'outstandingCentavos' | 'amountCentavos', fallback: number): Promise<number> {
+    const row = await m.getRepository(CollectionActivity).createQueryBuilder('a')
+      .where('a.accountId = :accountId AND a.action = :action', { accountId, action })
+      .andWhere(`a.details ->> '${idKey}' = :id`, { id })
+      .orderBy('a.createdAt', 'DESC').getOne();
+    const v = row?.details[field];
+    return typeof v === 'number' ? v : fallback;
   }
 
   private openRestructure(m: EntityManager, accountId: string) {
