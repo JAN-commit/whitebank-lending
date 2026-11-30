@@ -1,6 +1,6 @@
 # WhiteBank Lending MVP - Build Plan
 
-Status: approved by John (28 Nov 2026). Confirmed: TypeORM; prototype-derived numbers (7.2); officer records borrower acceptance (7.3); two approvers, Rina PHP 1M as in the PRD and Miguel Torres PHP 150k as a junior approver for the limit demo (section 1; Jose Santos PHP 250k and Teodoro Lim PHP 5M were replaced on 28 Nov 2026 to match the test workbook); booking checker is a loan operations supervisor as in PRD 4.1 (7.5, changed 28 Nov 2026 by John: it was any second loan ops user). Dev environment access not yet received: build and demo locally until it arrives. Deadline: Tue 1 Dec 2026, 12:00 noon. Scope narrowed on 28 Nov 2026 by John to the required slice and its five roles (section 10, "Scope narrowed").
+Status: approved by John (28 Nov 2026). Confirmed: TypeORM; prototype-derived numbers (7.2); officer records borrower acceptance (7.3); two approvers, Rina PHP 1M as in the PRD and Miguel Torres PHP 150k as a junior approver for the limit demo (section 1; Jose Santos PHP 250k and Teodoro Lim PHP 5M were replaced on 28 Nov 2026 to match the test workbook); booking checker is a loan operations supervisor as in PRD 4.1 (7.5, changed 28 Nov 2026 by John: it was any second loan ops user). No separate challenge dev environment was provided; the MVP is deployed on Render (section 10). Deadline: Tue 1 Dec 2026, 12:00 noon. Scope narrowed on 28 Nov 2026 by John to the required slice and its five roles (section 10, "Scope narrowed").
 
 Scope in one line: a staff web app that takes a **personal loan** from application, through an automated credit decision, through referral review and approval within authority limits, to idempotent booking and disbursement in a simulated core banking service. Flows F1 (auto-approve) and F2 (referred, counter-offer) from the PRD, plus one failure case (bureau outage) and one safe-retry case (core banking timeout during booking).
 
@@ -72,7 +72,7 @@ Rules:
 - An auto-approved case goes straight from `SUBMITTED` to `APPROVED` (the decision record shows it was automatic); there is no separate `AUTO_APPROVED` status.
 - A disbursement failure after a successful booking leaves the case `BOOKED`; the same confirm call retries only the payout.
 - `DECLINED` and `DISBURSED` are terminal.
-- An approver whose limit is below the approved amount gets `403 AUTHORITY_LIMIT_EXCEEDED`; the case stays `RECOMMENDED` and shows "requires approver with limit >= PHP X" (escalation = another approver with enough authority acts).
+- An approver whose limit is below the approved amount gets `403 AUTHORITY_LIMIT_EXCEEDED`; the case stays `RECOMMENDED`; the screen tells that approver "Above your approval limit. Needs a higher approver." (escalation = another approver with enough authority acts).
 - Bureau outage never declines. Knockouts that do not need the bureau (age, sanctions) still decline during an outage.
 
 ---
@@ -195,7 +195,7 @@ Backend first; each item lands with its tests.
 7. **Booking**: acceptance step, prepare (maker), confirm (checker) with idempotency keys, row lock, unique constraints, core + disbursement calls, failure -> `BOOKING_FAILED`, retry. Tests: duplicate confirm, concurrent confirm, timeout-then-retry, self-check rejected.
 8. **E2E API tests** for F1 and F2 against a real Postgres (supertest).
 9. **Web UI** (Next.js): email and password sign-in (demo credentials in the README), work queues per role, application form, case view (applicant, rule results, score, reasons, decision record, history), recommend/approve/book actions with confirm dialogs and clear errors, simulator control panel with a visible "SIMULATED" banner.
-10. **Deploy** to the provided dev environment (details pending), seed, smoke test F1 and F2 there.
+10. **Deploy** to the dev environment (Render, `render.yaml`), seed, smoke test there.
 11. **Design notes** (4-6 pages), **AI evidence log** finalization, **video** (F1, F2, bureau outage, booking retry, decision record, loan account, history), submission form.
 
 Time plan (rough): Fri night setup + plan; Sat items 1-6; Sun items 7-9; Mon item 9 finish, 10, 11; Tue morning buffer and submit.
@@ -204,19 +204,19 @@ Time plan (rough): Fri night setup + plan; Sat items 1-6; Sun items 7-9; Mon ite
 
 ## 10. Implementation status (updated 30 Nov 2026)
 
-Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) run 472 tests, all passing (config's 18 counted by `node --test`; API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18); lint has 0 errors (warnings only). Every acceptance criterion in section 6 has at least one automated test:
+Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) ran 472 tests, all passing (config's 18 counted by `node --test`; API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18; E11). Two tests added since in `packages/shared/src/version.spec.ts` (E13) bring the count to 474; that total has not been run as one suite yet; lint has 0 errors (warnings only). Every acceptance criterion in section 6 has at least one automated test:
 
 | Area | Test file |
 |---|---|
-| Decision rules, bands, reason codes, outage, determinism | `packages/decision/src/engine.spec.ts` (was `src/decision/engine/`) |
-| Money, rounding, schedule reconciliation (2,000 random cases) | `packages/shared/src/money.spec.ts` (was `src/common/`) |
+| Decision rules, bands, reason codes, outage, determinism | `packages/decision/src/engine.spec.ts` |
+| Money, rounding, schedule reconciliation (2,000 random cases) | `packages/shared/src/money.spec.ts` |
 | F1, F2, declines, bureau outage, decision replay and tamper detection | `test/flows.e2e-spec.ts` |
 | Roles, visibility, validation, authority limits, maker-checker, overrides | `test/security.e2e-spec.ts` |
 | Idempotent booking, concurrent confirms, core/disbursement timeout and outage retries | `test/booking.e2e-spec.ts` |
 
-Web UI (item 9) is done (`apps/web`, since ADR-002 `apps/backoffice`; `apps/admin` was folded into it on 29 Nov 2026, PRD 5.1): email and password sign-in with a Demo accounts dialog that fills the form (change `restore-demo-shortcuts`, after the demo shortcut removal in PR #1; the API has no public staff list), role queues, application form (the customer picker shows each customer's planned outcome and reason and fills the seeded request), case screen (decision record with replay, rule results, reasons, suggestion, review and approval, booking, loan account, schedule with reconciliation badge, case history), confirm dialogs on every consequential action, and a simulator control panel (a back office screen). Every screen labels simulated services. The look and screen structure follow the project prototype (queue and case layouts), restyled for production on 29 Nov 2026: shared WhiteBank design tokens, light and dark themes with a theme toggle (back office), and no raw hex colors in screen code (tested per package); see change `polish-ui-production`.
+Web UI (item 9) is done (`apps/backoffice`; the simulator toggles are a screen in it since 29 Nov 2026, PRD 5.1): email and password sign-in with a Demo accounts dialog that fills the form (change `restore-demo-shortcuts`, after the demo shortcut removal in PR #1; the API has no public staff list), role queues, application form (the customer picker shows each customer's planned outcome and reason and fills the seeded request), case screen (decision record with replay, rule results, reasons, suggestion, review and approval, booking, loan account, schedule with reconciliation badge, case history), confirm dialogs on every consequential action, and a simulator control panel (a back office screen). Every screen labels simulated services. The look and screen structure follow the project prototype (queue and case layouts), restyled for production on 29 Nov 2026: shared WhiteBank design tokens, light and dark themes with a theme toggle (back office), and no raw hex colors in screen code (tested per package); see change `polish-ui-production`.
 
-Done since: design notes (with PDF) and the AI evidence summary. Still open: dev deployment (item 10, waiting for dev environment access; Render is the fallback) and the video walkthrough, to be recorded on the current UI before submission.
+Done since: design notes (with PDF) and the AI evidence summary. Dev deployment (item 10) is on Render: on 30 Nov 2026 the API health check returned 200 with the database up and version 0.1.0, staff sign-in worked, and a request without a token got 401. Still open: the video walkthrough, to be recorded on the current UI before submission.
 
 ### PRD alignment additions (28 Nov 2026)
 
@@ -267,12 +267,12 @@ F3 to F8, Reports and the four extra roles are deferred and not built (OpenSpec 
 | Decision | Engine inputs without income basis, secured or amortizing pricing; outcome maps straight to status (no automation mode or kill switch); a sanctions decline is logged, with no AML escalation |
 | Money | Add-on interest only (ADR-001 R3a removed) |
 | Simulated services | KYC and AML screening (added after the cut), credit bureau, core banking, disbursement, e-signature, statement analysis |
-| Database | One `Init` migration for the slice; a database created by the earlier migrations must be recreated (`pnpm db:down -v`, then `pnpm db:up`) |
+| Database | One `Init` migration for the slice, plus `ApplicantNameParts` (revamp-ui); a database created by the earlier migrations must be recreated (`pnpm db:down -v`, then `pnpm db:up`) |
 | Admin console | Removed on 29 Nov 2026: the simulator toggles are a back office screen (PRD 5.1), open to every role |
 
 ### Rate limiting (28 Nov 2026, added to scope by John)
 
-Part of matching the participant guide's reference stack (OpenSpec change `adopt-reference-stack`, capability `api-rate-limiting`). `@nestjs/throttler` with `ThrottlerGuard` registered before `AuthGuard`: 300 requests per 60 s per address and route, sign-in 10 per 60 s, overridable by `THROTTLE_TTL_MS`, `THROTTLE_LIMIT` and `THROTTLE_LOGIN_LIMIT`. A blocked request gets `429 RATE_LIMITED` (problem details with `retryAfterSeconds` and a `Retry-After` header). `TRUST_PROXY` stays 0 until the dev environment's proxy hop count is known, so a forged `X-Forwarded-For` cannot buy a fresh counter.
+Part of matching the participant guide's reference stack (OpenSpec change `adopt-reference-stack`, capability `api-rate-limiting`). `@nestjs/throttler` with `ThrottlerGuard` registered before `AuthGuard`: 300 requests per 60 s per address and route, sign-in 10 per 60 s, overridable by `THROTTLE_TTL_MS`, `THROTTLE_LIMIT` and `THROTTLE_LOGIN_LIMIT`. A blocked request gets `429 RATE_LIMITED` (problem details with `retryAfterSeconds` and a `Retry-After` header). `TRUST_PROXY` stays 0 until the deployment's proxy hop count is confirmed, so a forged `X-Forwarded-For` cannot buy a fresh counter.
 
 Limits (design notes section 7): counters are per address and in memory, so staff behind one NAT share a budget and counters reset on restart; behind a real proxy with `TRUST_PROXY=0` everyone shares the proxy's address. Next step: a Redis store and per-user keys.
 

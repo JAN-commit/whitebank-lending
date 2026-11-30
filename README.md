@@ -185,7 +185,8 @@ separate step. The health check is `GET /api/health` (it also checks the databas
 
 ### Deploy on Render (free plan)
 
-Fallback host until the challenge dev environment is provided. `render.yaml` is a Render Blueprint with all three
+This is the MVP's dev deployment: API `https://wb-lending-api.onrender.com/api`, back office
+`https://wb-lending-backoffice.onrender.com`. `render.yaml` is a Render Blueprint with all three
 pieces in the Singapore region: `wb-lending-db` (Postgres 16, private network only), `wb-lending-api` and
 `wb-lending-backoffice`, built from the Dockerfiles above. A `wb-lending-admin` service left from an earlier blueprint
 is no longer used: delete it by hand in the Render dashboard (Render does not remove it on its own).

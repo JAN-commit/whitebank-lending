@@ -1,6 +1,6 @@
 # ADR-004: Lint-enforced code standards
 
-Status: Accepted, 28 Nov 2026. Decisions by John on 28 Nov 2026. Change: `openspec/changes/enforce-code-standards/`.
+Status: Accepted, 28 Nov 2026. Decisions by John on 28 Nov 2026. Change: `openspec/changes/archive/2026-11-29-enforce-code-standards/`.
 
 ## Context
 ADR-002 R2 sets one-way package dependencies, and AGENTS.md says a decision must give the same result when re-run.

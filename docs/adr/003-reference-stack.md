@@ -1,7 +1,7 @@
 # ADR-003: Reference stack alignment
 
 Status: Accepted, 28 Nov 2026, from decisions by John the same day (gap check against the participant guide reference
-stack). Change: `openspec/changes/adopt-reference-stack/`.
+stack). Change: `openspec/changes/archive/2026-11-29-adopt-reference-stack/`.
 
 ## Context
 The challenge rules require the participant guide reference stack. A gap check found five differences: no ESLint 9, no
