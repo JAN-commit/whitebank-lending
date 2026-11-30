@@ -74,6 +74,10 @@ export const pricingPhrase = (product: { secured?: boolean; annualRateBp?: numbe
  */
 export const intakeFlagNotice = (app: { status?: string; intakeSource?: { fileName: string; flags: string[] } | null }) =>
   (app.status === 'DRAFT' && app.intakeSource?.flags.length ? { title: `Flagged by the document reader: ${app.intakeSource.fileName}`, text: app.intakeSource.flags.join(' · ') } : null);
+/** Booking tab wording by pricing method (ADR-001 R3 add-on, R3a/R4 amortizing): the interest label and how the schedule is built. */
+export const scheduleWordsOf = (x: Parameters<typeof rateOf>[0]) => ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null
+  ? { interest: 'Total interest (amortizing)', method: 'Each month\'s interest is the remaining balance x annual rate / 12, rounded half up to the centavo. The installment is fixed; the last month takes what is left, so the schedule reconciles to principal plus interest.' }
+  : { interest: 'Total interest (add-on)', method: 'Interest = principal x monthly rate x months, rounded once (half up) to the centavo. Each month gets an equal share rounded down; the last month takes the remainder.' });
 /** Disclosure label for `rateOf`: an amortizing (home) loan is not add-on priced (LND-CMP-002 disclosure, ADR-001 R3a). */
 export const rateLabelOf = (x: Parameters<typeof rateOf>[0]) =>
   ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null ? 'Interest rate (amortizing)' : 'Add-on rate');

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHANNEL_LABEL, DECISION_REASON_LABEL, overrideReasonLabel, RESTORED_ACTIVITY_LABEL, ROLE_LABEL, AML_STATUS_LABEL, AUTOMATION_MODE_LABEL,
   COMMITTEE_VOTE_LABEL, INCOME_CHOICE_LABEL, RULE_SET_STATUS_LABEL, RESTRUCTURE_STATUS_LABEL, WRITE_OFF_STATUS_LABEL, COLLECTION_STATUS_LABEL,
-  intakeFlagNotice, pricingPhrase, rateLabelOf, rateOf,
+  intakeFlagNotice, pricingPhrase, rateLabelOf, rateOf, scheduleWordsOf,
 } from './format';
 
 describe('found in the 1 Dec manual walk (tasks 28.4, 28.5)', () => {
@@ -16,6 +16,12 @@ describe('found in the 1 Dec manual walk (tasks 28.4, 28.5)', () => {
     expect(intakeFlagNotice({ status: 'DRAFT', intakeSource: src })).toEqual({ title: 'Flagged by the document reader: cordillera-foods-hr-loan-requests-nov2026.xlsx (row 4)', text: 'Government ID number missing' });
     expect(intakeFlagNotice({ status: 'DRAFT', intakeSource: { fileName: 'x.xlsx', flags: [] } })).toBeNull();
     expect(intakeFlagNotice({ status: 'DRAFT', intakeSource: null })).toBeNull();
+  });
+  it('the Booking tab calls a home loan amortizing, not add-on (found in the video dry run)', () => {
+    expect(scheduleWordsOf({ rateBpAnnual: 800 }).interest).toBe('Total interest (amortizing)');
+    expect(scheduleWordsOf({ rateBpAnnual: 800 }).method).toMatch(/remaining balance/);
+    expect(scheduleWordsOf({ rateBpMonthly: 120 }).interest).toBe('Total interest (add-on)');
+    expect(scheduleWordsOf({ rateBpMonthly: 120 }).method).toMatch(/principal x monthly rate x months/);
   });
   it('the intake flags are not shown once the draft is submitted (code review #4: they are frozen at intake)', () => {
     expect(intakeFlagNotice({ status: 'REFERRED', intakeSource: { fileName: 'x.xlsx', flags: ['Government ID number missing'] } })).toBeNull();

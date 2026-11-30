@@ -1,5 +1,5 @@
 'use client';
-import { BOOKING_STATUS_LABEL, dateTime, labelOf, php, rateOf } from '@whitebank/ui/format';
+import { BOOKING_STATUS_LABEL, dateTime, labelOf, php, rateOf, scheduleWordsOf } from '@whitebank/ui/format';
 import type { CaseDetail } from '@whitebank/ui/types';
 import { Badge, Card, SimTag, Stat } from '@whitebank/ui/ui';
 
@@ -18,7 +18,7 @@ export function BookingPanel({ detail }: { detail: CaseDetail }) {
       {loan && (
         <Card title={<span>Loan account <SimTag /></span>} tag={<span className="mono">{loan.coreReference}</span>}>
           <div className="fact-grid">
-            <Stat items={[['Principal', php(loan.principalCentavos)], ['Total interest (add-on)', php(loan.totalInterestCentavos)], ['Total repayable', php(loan.principalCentavos + loan.totalInterestCentavos)]]} />
+            <Stat items={[['Principal', php(loan.principalCentavos)], [scheduleWordsOf(loan).interest, php(loan.totalInterestCentavos)], ['Total repayable', php(loan.principalCentavos + loan.totalInterestCentavos)]]} />
             <Stat items={[['Rate and tenor', `${rateOf(loan)}, ${loan.tenorMonths} months`], ['Booked', dateTime(loan.bookedAt)],
               ['Disbursement', disbursement ? `${php(disbursement.amountCentavos)} - ${disbursement.externalReference}` : 'Not yet disbursed']]} />
           </div>
@@ -26,7 +26,7 @@ export function BookingPanel({ detail }: { detail: CaseDetail }) {
       )}
       {schedule.length > 0 && tot && (
         <Card title="Repayment schedule" actions={reconciles ? <Badge tone="green">Reconciles to the centavo</Badge> : <Badge tone="red">Does not reconcile</Badge>} flush>
-          <p className="muted m-0 px-4 py-2.5 text-xs">Interest = principal x monthly rate x months, rounded once (half up) to the centavo. Each month gets an equal share rounded down; the last month takes the remainder.</p>
+          <p className="muted m-0 px-4 py-2.5 text-xs">{loan ? scheduleWordsOf(loan).method : ''}</p>
           <div className="tw scroll-y">
             <table className="t num">
               <thead><tr><th>#</th><th>Due date</th><th className="r">Principal</th><th className="r">Interest</th><th className="r">Installment</th></tr></thead>
