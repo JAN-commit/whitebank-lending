@@ -66,6 +66,11 @@ errors.
 - **WHEN** he uploads the Cordillera Foods file
 - **THEN** the screen lists three drafts with links, and Ana Dizon's row shows its flag
 
+#### Scenario: Flags on the draft
+- **GIVEN** Ana Dizon's draft created from the Cordillera Foods file
+- **WHEN** Paolo opens it to complete it
+- **THEN** the case shows "Flagged by the document reader" with "Government ID number missing", and once the case is submitted the warning is no longer shown
+
 #### Scenario: Approver has no Intake link
 - **GIVEN** Rina Aquino (approver) signed in
 - **WHEN** the sidebar renders

@@ -149,7 +149,7 @@ export function outcomeSummary(action: CaseAction, d: CaseDetail, result: Action
 
 const COMMITTEE_NEXT = 'The credit committee decides next: three approvers vote and the majority decides.';
 
-/** A secured (F5) case carries its collateral, which is registered before any recommendation. */
+/** A secured (F5) case: the same signal as `StatusBanner` on the case page. */
 function isSecuredCase(d: CaseDetail): boolean {
-  return !!(d.collateral || d.committee);
+  return !!d.application.product?.secured;
 }

@@ -84,7 +84,7 @@ function CaseView() {
   if (!detail) return <Shell crumbs={crumbs}><div className="card"><Skeleton rows={8} label="Loading the case" /></div></Shell>;
 
   const app = detail.application;
-  const intakeFlags = intakeFlagNotice(app);
+  const intakeFlags = intakeFlagNotice(app); // shown only while the draft is completed (the flags are frozen at intake)
   const a = app.applicant;
   const verifiedIncome = a.verifiedMonthlyIncomeCentavos ? `${php(a.verifiedMonthlyIncomeCentavos)} / mo` : 'Not verified';
   const isDraftEdit = !!user && can(user, 'editDraft', detail).show;

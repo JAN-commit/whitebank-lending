@@ -94,7 +94,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   const amountCentavos = amount ? pesosToCentavos(amount) : null;
   const tenorN = /^\d+$/.test(tenor ?? '') ? Number(tenor) : null;
 
-  // Loan calculator: core's figures at grade C pricing, refreshed as the terms change.
+  // Loan calculator: core's figures (grade C for a personal loan, the fixed annual rate for a home loan), refreshed as the terms change.
   // A quote is shown only while the terms are within the product, so invalid terms hide it without resetting state.
   const termsValid = !!product && amountCentavos !== null && tenorN !== null
     && amountCentavos >= product.minAmountCentavos && amountCentavos <= product.maxAmountCentavos

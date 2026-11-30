@@ -240,7 +240,7 @@ Time plan (rough): Fri night setup + plan; Sat items 1-6; Sun items 7-9; Mon ite
 
 ## 10. Implementation status (updated 30 Nov 2026)
 
-Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) ran 472 tests, all passing (config's 18 counted by `node --test`; API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18; E11). Later on 30 Nov 2026, `pnpm turbo test lint --force` (28 tasks, 0 cached) ran 477 tests, all passing, after two tests in `packages/shared/src/version.spec.ts` (E13) and three in `packages/core/src/problem-details.filter.spec.ts` (E15) were added; lint has 0 errors (warnings only). Both runs are from before the restore of 30 Nov 2026 (below); the first full run with the restored flows is recorded in `docs/ai-evidence-log.md`. Every acceptance criterion in section 6 has at least one automated test:
+Backend items 1-8 are done (`apps/api`). On 30 Nov 2026, `pnpm turbo test --force` and `pnpm turbo lint --force` (17 tasks each, 0 cached) ran 472 tests, all passing (config's 18 counted by `node --test`; API e2e against a real Postgres 116, API unit 5, base 13, decision 25, shared 16, core 11, ui 192, backoffice 72, web 4, config 18; E11). Later on 30 Nov 2026, `pnpm turbo test lint --force` (28 tasks, 0 cached) ran 477 tests, all passing, after two tests in `packages/shared/src/version.spec.ts` (E13) and three in `packages/core/src/problem-details.filter.spec.ts` (E15) were added; lint has 0 errors (warnings only). Both runs are from before the restore of 30 Nov 2026 (below); the first full run with the restored flows is recorded in `docs/ai-evidence-log.md`. On 1 Dec 2026, with the restored flows and the walk fixes, `pnpm turbo test lint --force` (28 tasks, 0 cached) ran 814 tests, all passing (API e2e 277, API unit 22, base 56, decision 43, shared 21, core 14, ui 234, backoffice 125, web 4, config 18; E17); lint has 0 errors. Every acceptance criterion in section 6 has at least one automated test:
 
 | Area | Test file |
 |---|---|
@@ -297,7 +297,7 @@ Tests: `apps/api/test/f2-info-request.e2e-spec.ts` and `apps/api/test/f1-documen
 
 F3 to F8, Reports and the four extra roles are deferred and not built (OpenSpec change `narrow-to-required-slice`, 28 Nov 2026). John's reason: every part of the submission should be something he can explain and defend in full, and the challenge asks for F1, F2 and the failure case. The deferral list is section 8.
 
-| Area | Now |
+| Area | Right after the cut (28 Nov 2026; restored 30 Nov, below) |
 |---|---|
 | Roles | `BRANCH_OFFICER`, `LOAN_OFFICER`, `APPROVER`, `LOAN_OPS` (the separate supervisor role was removed on 30 Nov 2026) |
 | Decision | Engine inputs without income basis, secured or amortizing pricing; outcome maps straight to status (no automation mode or kill switch); a sanctions decline is logged, with no AML escalation |

@@ -20,7 +20,7 @@ const rows = (r: [string, string][]) => Object.fromEntries(r);
 const noCode = (s: string) => expect(s).not.toMatch(/[A-Z]{2,}_[A-Z]/);
 
 describe('secured case recommendation goes to the credit committee (found in the 1 Dec manual walk)', () => {
-  const secured = () => ({ ...detail('REFERRED'), collateral: { ref: 'COL-0001' }, committee: { quorum: 3, votes: [] } }) as unknown as CaseDetail;
+  const secured = () => { const d = detail('REFERRED'); return { ...d, application: { ...d.application, product: { secured: true } } } as unknown as CaseDetail; };
   it('confirm names the committee, not one approver', () => {
     const c = confirmSummary('recommend', secured(), { recommend: { action: 'COUNTER_OFFER', amountCentavos: pesos(4_400_000), tenorMonths: 180 } });
     expect(c.title).toBe('Send recommendation to the credit committee?');

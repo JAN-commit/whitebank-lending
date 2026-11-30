@@ -38,7 +38,7 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 ## 6. F4 partner intake
 
 - [x] 6.1 `packages/base/src/intake/` module (spreadsheet, email bundle, file rules, row errors), Email intake channel. Verify: groups 14 and 21.
-- [ ] 6.2 Back office `/intake`. Verify: task 14.x for the screen requirement.
+- [x] 6.2 Back office `/intake`. Verify: task 14.x for the screen requirement.
 
 ## 7. F5 home loan and committee
 
@@ -151,7 +151,7 @@ Test files: `apps/api/test/f4-intake.e2e-spec.ts`. Each new test is named after 
 - [x] 14.6 Test "Email with a low-confidence field" (requirement "Email bundle creates one draft"). Verify: the test passes.
 - [x] 14.7 Test "Email for an unknown customer" (requirement "Email bundle creates one draft"). Verify: the test passes.
 - [x] 14.8 Test "Email bundle by an approver" (requirement "Email bundle creates one draft"). Verify: the test passes.
-- [ ] 14.9 Manual walk "Results on screen" (requirement "Intake screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
+- [x] 14.9 Manual walk "Results on screen" (requirement "Intake screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [x] 14.10 Manual walk "Approver has no Intake link" (requirement "Intake screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 15. Tests: `home-loan-committee` (F5)
@@ -330,9 +330,9 @@ Test files: `apps/backoffice/lib/home.test.ts`. Each new test is named after its
 
 Planned as John's walk. On 1 Dec Andrei asked the AI to do it: the AI walked each flow in the built-in browser against the
 local API and back office as the named demo users and recorded the result in `docs/ai-evidence-log.md` (E17, "Manual
-walk of every restored Scenario"). Andrei still owns the walk on Render before the demo. Open: 14.9 (and so 6.2) was not
-seen live, because earlier test drafts for the same three people make every row a duplicate; it needs
-`pnpm --filter @whitebank/api seed -- --reset` first. 19.22 cannot be produced from the screens (every override needs
+walk of every restored Scenario"). Andrei still owns the walk on Render before the demo. 14.9 (and so 6.2) could not be seen
+on the dev database (earlier test drafts for the same three people make every row a duplicate), so it was walked on a
+fresh database made for the demo video recording (`whitebank_fullscope_video`, Andrei's dev database untouched). 19.22 cannot be produced from the screens (every override needs
 a reason code); it rests on `reports.e2e-spec.ts` and `restored-labels.spec.ts`. 27.7's message was not seen (the walked
 items were booked without a core timeout).
 
@@ -369,8 +369,9 @@ items were booked without a core timeout).
 - [x] 28.1 The disclosure in "Record acceptance" labels a home loan rate "Interest rate (amortizing)", not "Add-on rate" (`rateLabelOf` in `packages/ui/src/format.ts`, used by `ActionPanel.tsx`; LND-CMP-002). Verify: `restored-labels.spec.ts` passes.
 - [x] 28.2 Every API code of the restored flows has a plain title in `packages/ui/src/errors.ts` (the LTV refusal read "Ltv above limit"). Verify: `errors.spec.ts` passes.
 - [x] 28.3 The recommend confirm and result on a secured case say the credit committee decides next, not "an approver with enough authority" (`action-text.ts`). Verify: `action-text.spec.ts` passes.
-- [x] 28.4 Picking a home loan customer validates amount and tenor after the home loan limits apply (deferred `form.trigger`, as the Product select does), and the estimate says "at 8.00% a year fixed", not "grade C pricing" (`pricingPhrase`, `ApplicationForm.tsx`). Verify: `restored-labels.spec.ts` passes; browser: Carlo Mendoza shows PHP 1,000,000 to 15,000,000 and 60 to 240 months with no limit error, two tries.
-- [x] 28.5 An intake draft shows its document reader flags under the status banner (`intakeFlagNotice`, case page; PRD F4 "staff complete and submit them"). Verify: `restored-labels.spec.ts` passes; browser: APP-1087 shows "Government ID number missing".
+- [x] 28.4 Picking a home loan customer validates amount and tenor after the home loan limits apply (deferred `form.trigger`, as the Product select does), and the estimate says "at 8.00% a year fixed", not "grade C pricing" (`pricingPhrase`, `ApplicationForm.tsx`). Code by the forked session, helper and test by the AI. Verify: `restored-labels.spec.ts` passes; browser (the AI, dev database): Carlo Mendoza shows PHP 1,000,000 to 15,000,000 and 60 to 240 months with no limit error, two tries.
+- [x] 28.5 An intake draft shows its document reader flags under the status banner, only while it is a draft (`intakeFlagNotice`, case page; PRD F4 "staff complete and submit them"; spec delta partner-intake "Flags on the draft"). Code by the forked session, helper, draft-only rule and test by the AI (code review #4). Verify: `restored-labels.spec.ts` passes; browser: APP-1087 on the dev database shows "Government ID number missing".
+- [x] 28.6 (code review #4) A secured case is detected by `product.secured` in `action-text.ts`, as on the case page; the intake banner title has no nested brackets; a stale pricing comment fixed. Verify: `action-text.spec.ts` and `restored-labels.spec.ts` pass.
 
 ## Workflow follow-up
 

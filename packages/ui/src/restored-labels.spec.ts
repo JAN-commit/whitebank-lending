@@ -12,10 +12,13 @@ describe('found in the 1 Dec manual walk (tasks 28.4, 28.5)', () => {
     expect(pricingPhrase(null)).toBe('at grade C pricing');
   });
   it('an intake draft shows its document reader flags with the file name', () => {
-    const n = intakeFlagNotice({ intakeSource: { fileName: 'cordillera-foods-hr-loan-requests-nov2026.xlsx (row 4)', flags: ['Government ID number missing'] } });
-    expect(n).toEqual({ title: 'Flagged by the document reader (cordillera-foods-hr-loan-requests-nov2026.xlsx (row 4)).', text: 'Government ID number missing' });
-    expect(intakeFlagNotice({ intakeSource: { fileName: 'x.xlsx', flags: [] } })).toBeNull();
-    expect(intakeFlagNotice({ intakeSource: null })).toBeNull();
+    const src = { fileName: 'cordillera-foods-hr-loan-requests-nov2026.xlsx (row 4)', flags: ['Government ID number missing'] };
+    expect(intakeFlagNotice({ status: 'DRAFT', intakeSource: src })).toEqual({ title: 'Flagged by the document reader: cordillera-foods-hr-loan-requests-nov2026.xlsx (row 4)', text: 'Government ID number missing' });
+    expect(intakeFlagNotice({ status: 'DRAFT', intakeSource: { fileName: 'x.xlsx', flags: [] } })).toBeNull();
+    expect(intakeFlagNotice({ status: 'DRAFT', intakeSource: null })).toBeNull();
+  });
+  it('the intake flags are not shown once the draft is submitted (code review #4: they are frozen at intake)', () => {
+    expect(intakeFlagNotice({ status: 'REFERRED', intakeSource: { fileName: 'x.xlsx', flags: ['Government ID number missing'] } })).toBeNull();
   });
 });
 
