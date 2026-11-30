@@ -189,7 +189,7 @@ The planned outcome, reason and seeded request SHALL be returned only by the cus
 - **THEN** neither response carries the demo hint; only the customer catalog does
 
 #### Scenario: Other roles cannot read the demo hint
-- **GIVEN** Rina Aquino (approver), Marco Bautista (loan operations) or Ella Reyes (loan operations supervisor)
+- **GIVEN** Rina Aquino (approver), Marco Bautista (loan operations) or Ella Reyes (loan operations)
 - **WHEN** they request the customer catalog
 - **THEN** the API refuses with `403` `FORBIDDEN_ROLE` and the body carries no demo hint or outcome
 

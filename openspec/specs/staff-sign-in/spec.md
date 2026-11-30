@@ -76,19 +76,6 @@ The sign-in screen SHALL show "Your session has ended" only when a stored sessio
 - **WHEN** a staff screen calls the API
 - **THEN** the sign-in screen opens with the "session has ended" note
 
-### Requirement: Every role lands on Home after sign-in
-After a successful sign-in on the back office every role SHALL land on the Home screen, which shows that role's own work.
-
-#### Scenario: Approver signs in
-- **GIVEN** the approver Rina Aquino
-- **WHEN** she signs in on the back office with the right password
-- **THEN** she lands on the Home screen showing the cases waiting for her approval
-
-#### Scenario: Loan operations supervisor signs in
-- **GIVEN** the supervisor Ella Reyes
-- **WHEN** she signs in on the back office
-- **THEN** she lands on the Home screen showing the bookings to prepare and to check
-
 ### Requirement: Demo accounts fill the form
 In every build, a "Demo accounts" button SHALL open a dialog with one button per seeded staff user, grouped under the role and showing the name. Picking one SHALL close the dialog, fill the email and the shared test password, and clear any failure message. It MUST NOT send the sign-in request. Closing the dialog without a pick SHALL leave the fields as they were.
 
@@ -124,3 +111,16 @@ The API MUST NOT expose a public list of staff users: a request for the former d
 - **GIVEN** a caller with no session
 - **WHEN** it requests `GET /api/auth/demo-users`
 - **THEN** the API answers `404` and the body contains no `@whitebank.test` address
+
+### Requirement: Each staff role lands on Home after sign-in
+After a successful sign-in on the back office every role SHALL land on the Home screen, which shows that role's own work.
+
+#### Scenario: Approver signs in
+- **GIVEN** the approver Rina Aquino
+- **WHEN** she signs in on the back office with the right password
+- **THEN** she lands on the Home screen showing the cases waiting for her approval
+
+#### Scenario: Loan operations user signs in
+- **GIVEN** Ella Reyes, loan operations
+- **WHEN** she signs in on the back office
+- **THEN** she lands on the Home screen showing the bookings to prepare and to check

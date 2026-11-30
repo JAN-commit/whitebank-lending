@@ -17,7 +17,7 @@ The Home screen SHALL greet the user by name and role and show counts for that r
 #### Scenario: Loan operations Home
 - **GIVEN** Marco Bautista is signed in
 - **WHEN** the Home screen loads
-- **THEN** it shows the bookings to prepare and the booking exceptions, and no approval count
+- **THEN** it shows the bookings to prepare, the bookings to check and the booking exceptions, and no approval count
 
 ### Requirement: Next cases to act on
 The Home screen SHALL list up to five cases from the user's own queue, oldest SLA first, each with applicant, amount, status label and time left, and each opening its case. With none it SHALL show a plain empty message.
@@ -54,7 +54,7 @@ The Home screen SHALL offer shortcuts only to the screens the user's role can op
 - **THEN** there is no new application, booking or disbursement shortcut
 
 ### Requirement: Home has one primary action for the role
-Home SHALL show one primary action in its header, chosen by role: New application for branch and loan officers, Approvals for approvers, and Booking for loan operations and their supervisor.
+Home SHALL show one primary action in its header, chosen by role: New application for branch and loan officers, Approvals for approvers, and Booking for loan operations.
 
 #### Scenario: Loan officer Home action
 - **GIVEN** Paolo Tan signed in
