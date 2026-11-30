@@ -33,12 +33,12 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 
 ## 5. F3 branch-assisted capture
 
-- [ ] 5.1 Scan endpoint, income choice, submit check, verified income source in `packages/base/src/applications/` and `decision/`. Verify: groups 12, 13 and 21.
+- [x] 5.1 Scan endpoint, income choice, submit check, verified income source in `packages/base/src/applications/` and `decision/`. Verify: groups 12, 13 and 21.
 - [ ] 5.2 Scan and income choice on the back office new application screen. Verify: task 13.x for the screen requirement.
 
 ## 6. F4 partner intake
 
-- [ ] 6.1 `packages/base/src/intake/` module (spreadsheet, email bundle, file rules, row errors), Email intake channel. Verify: groups 14 and 21.
+- [x] 6.1 `packages/base/src/intake/` module (spreadsheet, email bundle, file rules, row errors), Email intake channel. Verify: groups 14 and 21.
 - [ ] 6.2 Back office `/intake`. Verify: task 14.x for the screen requirement.
 
 ## 7. F5 home loan and committee
@@ -115,12 +115,12 @@ Test files: `packages/decision/src/engine.spec.ts`, `apps/api/test/f3-branch-ass
 - [x] 12.9 Test "Kill switch decision is logged as a referral" (requirement "Decision is logged in case activity"). Verify: the test passes.
 - [x] 12.10 Existing test "Auto-approve (F1)" (requirement "Automatic approval") still passes after the change. Verify: the test passes.
 - [x] 12.11 Test "Clean case with the kill switch on" (requirement "Automatic approval"). Verify: the test passes.
-- [ ] 12.12 Test "Declared income kept (F3)" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
+- [x] 12.12 Test "Declared income kept (F3)" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
 - [ ] 12.13 Test "Secured product always refers (F5)" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
 - [ ] 12.14 Test "Low score still declines a secured product" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
-- [ ] 12.15 Test "Scan differs from the record" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
-- [ ] 12.16 Test "No scan" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
-- [ ] 12.17 Test "Payslip read as zero" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
+- [x] 12.15 Test "Scan differs from the record" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
+- [x] 12.16 Test "No scan" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
+- [x] 12.17 Test "Payslip read as zero" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
 - [x] 12.18 Test "Replay with routing" (requirement "Decision record keeps the income basis and routing"). Verify: the test passes.
 - [x] 12.19 Test "Older record still replays" (requirement "Decision record keeps the income basis and routing"). Verify: the test passes.
 
@@ -128,16 +128,16 @@ Test files: `packages/decision/src/engine.spec.ts`, `apps/api/test/f3-branch-ass
 
 Test files: `apps/api/test/f3-branch-assisted.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 13.1 Test "Grace scans Liza's payslip (F3)" (requirement "Scan a document on a draft"). Verify: the test passes.
-- [ ] 13.2 Test "OCR outage" (requirement "Scan a document on a draft"). Verify: the test passes.
-- [ ] 13.3 Test "Scan after submit" (requirement "Scan a document on a draft"). Verify: the test passes.
-- [ ] 13.4 Test "Approver scans" (requirement "Scan a document on a draft"). Verify: the test passes.
-- [ ] 13.5 Test "Unknown document type" (requirement "Scan a document on a draft"). Verify: the test passes.
-- [ ] 13.6 Test "Rescan after a choice" (requirement "A new payslip scan clears the income choice"). Verify: the test passes.
-- [ ] 13.7 Test "Submit without a choice" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
-- [ ] 13.8 Test "Keep the declared income" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
-- [ ] 13.9 Test "Choice without a mismatch" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
-- [ ] 13.10 Test "Unreadable payslip blocks nothing" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
+- [x] 13.1 Test "Grace scans Liza's payslip (F3)" (requirement "Scan a document on a draft"). Verify: the test passes.
+- [x] 13.2 Test "OCR outage" (requirement "Scan a document on a draft"). Verify: the test passes.
+- [x] 13.3 Test "Scan after submit" (requirement "Scan a document on a draft"). Verify: the test passes.
+- [x] 13.4 Test "Approver scans" (requirement "Scan a document on a draft"). Verify: the test passes.
+- [x] 13.5 Test "Unknown document type" (requirement "Scan a document on a draft"). Verify: the test passes.
+- [x] 13.6 Test "Rescan after a choice" (requirement "A new payslip scan clears the income choice"). Verify: the test passes.
+- [x] 13.7 Test "Submit without a choice" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
+- [x] 13.8 Test "Keep the declared income" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
+- [x] 13.9 Test "Choice without a mismatch" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
+- [x] 13.10 Test "Unreadable payslip blocks nothing" (requirement "Income mismatch must be confirmed before submit"). Verify: the test passes.
 - [ ] 13.11 Manual walk "Mismatch choice on screen" (requirement "Assisted capture screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [ ] 13.12 Manual walk "OCR unavailable on screen" (requirement "Assisted capture screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
@@ -145,14 +145,14 @@ Test files: `apps/api/test/f3-branch-assisted.e2e-spec.ts`. Each new test is nam
 
 Test files: `apps/api/test/f4-intake.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 14.1 Test "Cordillera Foods spreadsheet (F4)" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
-- [ ] 14.2 Test "Same file again" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
-- [ ] 14.3 Test "Wrong file type and size" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
-- [ ] 14.4 Test "OCR outage on intake" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
-- [ ] 14.5 Test "Approver uploads" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
-- [ ] 14.6 Test "Email with a low-confidence field" (requirement "Email bundle creates one draft"). Verify: the test passes.
-- [ ] 14.7 Test "Email for an unknown customer" (requirement "Email bundle creates one draft"). Verify: the test passes.
-- [ ] 14.8 Test "Email bundle by an approver" (requirement "Email bundle creates one draft"). Verify: the test passes.
+- [x] 14.1 Test "Cordillera Foods spreadsheet (F4)" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
+- [x] 14.2 Test "Same file again" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
+- [x] 14.3 Test "Wrong file type and size" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
+- [x] 14.4 Test "OCR outage on intake" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
+- [x] 14.5 Test "Approver uploads" (requirement "Partner spreadsheet creates one draft per row"). Verify: the test passes.
+- [x] 14.6 Test "Email with a low-confidence field" (requirement "Email bundle creates one draft"). Verify: the test passes.
+- [x] 14.7 Test "Email for an unknown customer" (requirement "Email bundle creates one draft"). Verify: the test passes.
+- [x] 14.8 Test "Email bundle by an approver" (requirement "Email bundle creates one draft"). Verify: the test passes.
 - [ ] 14.9 Manual walk "Results on screen" (requirement "Intake screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [ ] 14.10 Manual walk "Approver has no Intake link" (requirement "Intake screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
@@ -286,17 +286,17 @@ Test files: `apps/api/test/simulators.e2e-spec.ts`. Each new test is named after
 
 Test files: `apps/api/test/loan-application.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 21.1 Existing test "Unknown customer or product" (requirement "Create a draft") still passes after the change. Verify: the test passes.
-- [ ] 21.2 Existing test "Incomplete draft is saved" (requirement "Create a draft") still passes after the change. Verify: the test passes.
-- [ ] 21.3 Test "Intake draft channel" (requirement "Create a draft"). Verify: the test passes.
-- [ ] 21.4 Existing test "Out of limits on create" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
-- [ ] 21.5 Existing test "Message names the product limits" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
-- [ ] 21.6 Existing test "Money that is not whole centavos" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
-- [ ] 21.7 Existing test "Out of limits on edit" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
+- [x] 21.1 Existing test "Unknown customer or product" (requirement "Create a draft") still passes after the change. Verify: the test passes.
+- [x] 21.2 Existing test "Incomplete draft is saved" (requirement "Create a draft") still passes after the change. Verify: the test passes.
+- [x] 21.3 Test "Intake draft channel" (requirement "Create a draft"). Verify: the test passes.
+- [x] 21.4 Existing test "Out of limits on create" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
+- [x] 21.5 Existing test "Message names the product limits" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
+- [x] 21.6 Existing test "Money that is not whole centavos" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
+- [x] 21.7 Existing test "Out of limits on edit" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
 - [ ] 21.8 Test "Home loan limits" (requirement "Terms within product limits on every save"). Verify: the test passes.
-- [ ] 21.9 Existing test "Incomplete draft is refused on submit" (requirement "Submit needs a complete application") still passes after the change. Verify: the test passes.
-- [ ] 21.10 Existing test "One consent missing" (requirement "Submit needs a complete application") still passes after the change. Verify: the test passes.
-- [ ] 21.11 Test "Income choice missing" (requirement "Submit needs a complete application"). Verify: the test passes.
+- [x] 21.9 Existing test "Incomplete draft is refused on submit" (requirement "Submit needs a complete application") still passes after the change. Verify: the test passes.
+- [x] 21.10 Existing test "One consent missing" (requirement "Submit needs a complete application") still passes after the change. Verify: the test passes.
+- [x] 21.11 Test "Income choice missing" (requirement "Submit needs a complete application"). Verify: the test passes.
 
 ## 22. Tests: `permission-aware-actions` (UI)
 

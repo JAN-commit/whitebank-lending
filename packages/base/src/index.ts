@@ -44,4 +44,5 @@ export * from './governance/governance.service';
 export * from './governance/rule-changes';
 export * from './health/health.controller';
 export * from './intake/intake.entity';
+export * from './intake/intake.service';
 export * from './database/migrations';

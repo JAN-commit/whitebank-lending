@@ -157,3 +157,18 @@ describe('loan-application: consents, submit and history', () => {
     expect(row).toMatchObject({ actorName: 'Paolo Tan', details: { requestedAmountCentavos: pesos(200_000) } });
   });
 });
+
+describe('loan-application: intake drafts (F4)', () => {
+  it('spec loan-application "Intake draft channel": each draft from the Cordillera Foods spreadsheet has channel Email intake', async () => {
+    const r = await h.as('paolo', 'post', '/intake/spreadsheet', { fileName: 'cordillera-foods-hr-loan-requests-nov2026.xlsx', sizeBytes: 46_210 });
+    expect(r.status).toBe(201);
+    expect(r.body.created).toHaveLength(3);
+    for (const c of r.body.created) {
+      const d = await detail(c.id);
+      expect(d.application).toMatchObject({ status: 'DRAFT', channel: 'EMAIL_INTAKE' });
+      expect(d.activities.find((x: { action: string }) => x.action === 'APPLICATION_CREATED').details).toMatchObject({ channel: 'EMAIL_INTAKE' });
+    }
+    const list = (await h.as('paolo', 'get', '/applications')).body as { channel: string }[];
+    expect(list.filter((a) => a.channel === 'EMAIL_INTAKE')).toHaveLength(3);
+  });
+});

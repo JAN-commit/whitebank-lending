@@ -15,7 +15,7 @@ const HOME: NavItemDef = { href: '/home', label: 'Home', icon: 'home' };
 const QUEUES: NavItemDef = { href: '/queues', label: 'Work queues', icon: 'inbox', count: 'queues' };
 const SLA: NavItemDef = { href: '/sla', label: 'SLA watch', icon: 'clock' };
 const ALL_APPS: NavItemDef = { href: '/applications', label: 'All applications', icon: 'doc' };
-const CAPTURE: NavGroupDef = { group: 'Applications', items: [ALL_APPS, { href: '/applications/new', label: 'New application', icon: 'plus' }] };
+const CAPTURE: NavGroupDef = { group: 'Applications', items: [ALL_APPS, { href: '/applications/new', label: 'New application', icon: 'plus' }, { href: '/intake', label: 'Intake', icon: 'upload' }] };
 
 /** F6: AML escalations and the audit log, for compliance only (spec compliance-escalation "Compliance screens"). */
 const COMPLIANCE_GROUP: NavGroupDef = { group: 'Compliance', items: [

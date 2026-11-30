@@ -10,7 +10,7 @@ import { Product } from '../catalog/product.entity';
 import { Errors } from '@whitebank/core';
 import { BureauSubject, CREDIT_BUREAU, CreditBureauPort, ExternalServiceError, KYC_AML, KycAmlPort, KycAmlResult } from '@whitebank/contracts';
 import { DecisionRecord } from './decision-record.entity';
-import { decide, routeDecision, ROUTED_OUTCOME, BureauReport, DecisionInputs } from '@whitebank/decision';
+import { decide, routeDecision, ROUTED_OUTCOME, verifiedIncomeOf, BureauReport, DecisionInputs, Outcome } from '@whitebank/decision';
 import { RuleSet } from './rule-set.entity';
 import { AmlEscalation } from '../compliance/aml-escalation.entity';
 import { borrowerDeclineNotice, BORROWER_NOTICE_CHANNEL } from '../compliance/borrower-notice';
@@ -61,6 +61,8 @@ export class DecisionService {
         asOfDate: manilaToday(),
         application: {
           requestedAmountCentavos: app.requestedAmountCentavos!, requestedTenorMonths: app.requestedTenorMonths!,
+          // F3: the officer's income choice after a payslip mismatch (absent when there was nothing to confirm).
+          ...(app.incomeChoice ? { incomeBasis: app.incomeChoice } : {}),
         },
         product: {
           code: product.code, minAmountCentavos: product.minAmountCentavos, autoApproveLimitCentavos: product.autoApproveLimitCentavos,
@@ -69,7 +71,8 @@ export class DecisionService {
           birthDate: applicant.birthDate,
           employmentYears: applicant.employmentYears,
           declaredMonthlyIncomeCentavos: applicant.declaredMonthlyIncomeCentavos,
-          verifiedMonthlyIncomeCentavos: applicant.verifiedMonthlyIncomeCentavos,
+          // F3: the payslip scan beats the applicant record when it read an income above zero; the source is stored.
+          ...verifiedIncomeOf(app.documentScans?.PAYSLIP?.incomeCentavos, applicant.verifiedMonthlyIncomeCentavos),
           monthlyObligationsCentavos: applicant.monthlyObligationsCentavos,
           existingDefault: applicant.existingDefault,
           salaryCreditingCustomer: applicant.salaryCreditingCustomer,
