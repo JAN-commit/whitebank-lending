@@ -2,8 +2,8 @@
 
 Staff web app (back office) and API for a bank's personal loan origination: application, automated
 credit decision, referral review and approval within authority limits, and idempotent booking and disbursement. It
-implements the challenge's required slice of the WhiteBank Lending PRD: flows F1 and F2 and the failure case, with five
-staff roles.
+implements the challenge's required slice of the WhiteBank Lending PRD (flows F1 and F2 and the failure case) and, on
+the same engine, case history and booking path, flows F3 to F8 and Reports, with nine staff roles.
 
 **Every external service is simulated, and all data is synthetic.** No real provider is called. No real person,
 credential or account is used.
@@ -45,17 +45,31 @@ Every simulated service has an outage mode and a timeout mode. Where each requir
 | Declines | Knockouts (sanctions from the KYC and AML screening, age, existing default; debt-to-income is covered by tests) and a low score decline with reason codes | Ramon Cruz (sanctions), Ben Ocampo (age), Jessa Manalo (existing default), Lito Garcia (low score) |
 | KYC and AML | A screening outage or timeout goes to manual review and is retried; identity not verified refers the case (no seeded applicant has it, the tests cover it) | Kristine Uy, PHP 40,000 / 12 months, with the `kyc_aml` toggle |
 
-### Not in this build
+### Other PRD flows
 
-The other PRD flows (F3 OCR scan, F4 intake, F5 home loan and credit committee, F6 AML escalation, F7 collections,
-F8 rule set governance) and Reports are not built: John deferred them on 28 Nov 2026 to keep the submission to
-the required slice. They are deferred: see [build plan section 8](docs/build-plan.md#8-explicit-deferrals-vs-prd).
+John deferred these on 28 Nov 2026 to keep the submission to the required slice, and restored them on 30 Nov 2026
+from his earlier full-scope build ([build plan section 10](docs/build-plan.md)). A flow not finished and tested by
+the freeze (1 Dec 2026, 09:00) is removed and listed in [build plan section 8](docs/build-plan.md#8-explicit-deferrals-vs-prd).
+
+| Flow | What you can run | Persona |
+|---|---|---|
+| F3 | Branch-assisted capture: ID and payslip scan, income mismatch the officer must confirm before submit | Liza Navarro (declared PHP 85,000, payslip PHP 64,000), as Grace Lim |
+| F4 | Partner spreadsheet (one draft per row, row flags and errors) and email bundle intake into drafts | Cordillera Foods file (Hannah Lopez, Mark Dela Cruz, Ana Dizon); Paulo Esguerra's email, as Paolo Tan |
+| F5 | Home loan: collateral, appraisal (LTV 80.4% vs 80%), counter-offer PHP 4,400,000, three-vote credit committee, lien and insurance, amortizing schedule, payout to the developer | Carlo Mendoza, PHP 4,500,000 / 180 months; committee Rina Aquino, Ben Castro, Miguel Torres |
+| F6 | Sanctions decline opens an AML escalation; plain borrower notice on every decline; Compliance exports and reads the audit log | Ramon Cruz, as Diane Yu |
+| F7 | Delinquency feed, collector queue, fair collection rules, promises, restructuring and write-off within authority, recoveries | Feed loans LN-2025-0387, LN-2024-0791, LN-2024-0874, LN-2024-0918, as Jun Ramos and Rina Aquino |
+| F8 | Rule set draft, harness on past cases, four-eyes publish, automation mode and kill switch | Celia Ortiz drafts, Leo Santiago publishes |
+| Reports | Origination funnel, turnaround and SLA, decision mix, portfolio quality, collections performance (LND-RPT-001 to 005, read-only; metrics without data say why) | Any of the six report roles |
+
+The Cordillera Foods applicants already have open cases in the full demo set (`--demo-cases`), so walk F4 on a
+database seeded without it.
 
 ## Roles and demo users
 
 Sign in with email and password at `/login`. Every user has the test-only password `demo1234`. Everyone signs in on
 the back office (http://localhost:3000/login), where every role lands on Home, which shows that role's own work. The simulator toggles are a back office screen
-that every role opens from the sidebar (Integrations, Simulated services). The sign-in screen has a
+that only the loan operations supervisor and the tenant admin see (sidebar: Integrations, Simulated services) and only they can change; the API lets every
+signed-in user read the modes. The sign-in screen has a
 "Demo accounts" button that opens a dialog: picking a user fills the email and the shared test password, then press Sign in. The API still has no public
 staff list.
 A wrong email or password always shows "Email or password is incorrect"; too many attempts show the wait the API returns.
@@ -64,13 +78,19 @@ A wrong email or password always shows "Email or password is incorrect"; too man
 |---|---|---|
 | Branch officer | Grace Lim | Capture and submit |
 | Loan officer | Paolo Tan, Andrea Lim | Capture, review referrals, request documents, recommend, record borrower acceptance, retry a decision after an outage |
-| Approver | Rina Aquino (PHP 1,000,000), Miguel Torres (PHP 150,000) | Approve, decline or return within authority |
-| Loan operations | Marco Bautista, Ella Reyes, Lorna Pineda | Prepare a booking (maker), confirm or retry a booking another loan ops user prepared (checker), follow up booking exceptions. Never confirm your own booking |
+| Approver | Rina Aquino (PHP 1,000,000), Miguel Torres (PHP 150,000), Ben Castro (PHP 1,000,000) | Approve, decline or return within authority; vote in the credit committee (any approver, whatever the limit); decide restructures and write-offs within authority |
+| Loan operations | Marco Bautista, Ella Reyes, Lorna Pineda | Prepare a booking (maker), confirm or retry a booking another loan ops user prepared (checker), follow up booking exceptions, record lien, insurance and committee conditions. Never confirm your own booking |
+| Compliance | Diane Yu | Read-only on cases; AML escalations, audit log, Decisioning (read-only), reports |
+| Credit risk | Celia Ortiz | Draft rule sets, run the harness, publish someone else's draft, automation mode and kill switch; reports |
+| Tenant admin | Leo Santiago | Publish or reject rule set drafts (never own), automation mode and kill switch; reports |
+| Collections | Jun Ramos | Load the delinquency feed, calls and promises, propose restructures, recommend write-offs, record recoveries, demo clock; reports |
 
-These are the PRD 4.1 roles the slice uses. Collections, credit risk manager, compliance/audit and tenant administrator are deferred; the platform operator is phase 2 in the PRD.
+These are the PRD 4.1 roles; the platform operator is phase 2 in the PRD. The loan officer, approver, collections, credit risk, compliance and tenant admin roles also see Reports (PRD 4.1). Every role may change a simulator mode (a demo control).
 
 Workbook users sign in as `<username>@whitebank.test`: `paolo.tan`, `rina.aquino`, `miguel.torres`, `marco.bautista`,
-`ella.reyes`. Grace Lim (`grace.branch`) and Andrea Lim (`andrea.officer`) are kept from the prototype. Lorna Pineda
+`ella.reyes`. Grace Lim (`grace.branch`) and Andrea Lim (`andrea.officer`) are kept from the prototype. The restored
+roles and Ben Castro follow the same pattern (for example `diane.yu`, `celia.ortiz`, `leo.santiago`, `jun.ramos`,
+`ben.castro`); the Demo accounts dialog lists them all. Lorna Pineda
 (`lorna.pineda`) is a third loan ops user. Demo: Marco prepares, Ella confirms. Rowena Dizon (loan officer and approver) from the test workbook is not seeded: a user has one role.
 `pnpm --filter @whitebank/api seed -- --reset` wipes case data and removes users and applicants no longer in the seed. Roles, maker-checker and authority limits are enforced by the API; the UI only hides what a user cannot do (one
 shared rule, `packages/ui/src/can.ts`): actions for the wrong role or status are not shown, the maker sees a note
@@ -90,10 +110,10 @@ approve), see [design notes section 5](docs/design-notes.md#5-security-boundarie
 | Path | What |
 |---|---|
 | `apps/api/` | NestJS bootstrap and wiring, simulated adapters (`src/simulators/`), seed runner (`src/seed/`), e2e tests (`test/`, one spec per area) |
-| `apps/backoffice/` | Staff screens: queues, SLA watch, applications, approvals, booking, disbursements, booking exceptions, simulated services (port 3000) |
+| `apps/backoffice/` | Staff screens: queues, SLA watch, applications, approvals, booking, disbursements, booking exceptions, intake, committee, AML escalations, audit log, collections, loans, reports, Decisioning, simulated services (port 3000) |
 | `apps/web/` | Public landing page (static, one "Staff sign in" link, no form); borrower self-service is deferred (port 3003) |
 | `packages/base/` | API feature modules, entities and the migrations (`src/database/migrations/`, registered in `index.ts`, run on API boot) |
-| `packages/decision/` | Pure decision engine and rule sets |
+| `packages/decision/` | Pure decision engine, rule sets, routing and the harness |
 | `packages/shared/` | Money and rounding (ADR-001), roles; no framework |
 | `packages/contracts/` | Port interfaces and tokens for every external service |
 | `packages/core/` | `DomainError`, problem-details filter, role and user decorators |
@@ -126,7 +146,7 @@ Screens (one design system in both apps: neutral grays, one indigo accent, Inter
 | App | Screens |
 |---|---|
 | Web :3003 | Landing page: how it works, benefits, FAQ |
-| Back office :3000 | Landing (signed out), Sign-in, Home, Work queues, SLA watch, All applications, New application (steps: Customer, Loan request, Preview; Submit opens the consent confirmation), Approvals, Booking, Disbursements, Booking exceptions, Simulated services (a summary says which services are not normal, with "Set all to normal"), Case detail (tabs Overview, Decision, Documents, Booking, History; `?tab=` in the address; the case actions sit in the header, which stays in view in compact form on wide screens) |
+| Back office :3000 | Landing (signed out), Sign-in, Home, Work queues, SLA watch, All applications, New application (steps: Customer, Loan request, Preview; ID and payslip scan with the income choice; Submit opens the consent confirmation), Intake (`/intake`), Approvals, Committee (`/committee`), Booking, Disbursements, Booking exceptions, AML escalations (`/aml`), Audit log (`/audit`), Collections (`/collections`, `/collections/queue`, `/collections/restructuring`, `/collections/write-off`), Loan (`/loans/[no]`), Reports (`/reports/funnel`, `/turnaround`, `/decisions`, `/portfolio`, `/collections`), Decisioning (`/decisioning`, under Administration), Simulated services (a summary says which services are not normal, with "Set all to normal"), Case detail (tabs Overview, Decision, Documents, Booking, History; `?tab=` in the address; the case actions sit in the header, which stays in view in compact form on wide screens) |
 
 Light and dark themes: the back office follows the device setting until you press the sun or moon button in the top
 bar (also on sign-in), which switches at once and remembers the choice in this browser (`wb-theme` in local storage,
@@ -140,10 +160,13 @@ Every case list has a search box (applicant name or application number, sent to 
 and, where it holds more than one stage, a stage filter. Both stay in the page address, so a link or Back reopens the
 same view. When a list is narrower than 820 px (always on a phone) it shows one card per case instead of a table.
 
-On every boot, the API runs migrations and upserts the seed data: users, the personal loan product, rule sets,
-applicants and simulator settings. It never touches cases.
+On every boot, the API runs migrations and upserts the seed data: users, the personal loan and home loan products,
+rule sets (`PL-RS-n`, `HL-RS-1`), applicants, sample intake files, feed loans and simulator settings. It never touches cases.
 
-The schema is one `Init` migration plus `ApplicantNameParts` (last, first and middle name on applicants, filled by the seed on boot). To start from a clean database: `pnpm db:down -v` (deletes the local volume), then `pnpm db:up`, and recreate `whitebank_test`.
+The schema is one `Init` migration, then `ApplicantNameParts` (last, first and middle name on applicants, filled by
+the seed on boot), then `RestoreFullScope` (30 Nov 2026: the tables and columns of the restored flows). An existing
+database, including the Render one, migrates forward on the next boot with no reset; `RestoreFullScope.down()` drops
+what it added. To start from a clean database: `pnpm db:down -v` (deletes the local volume), then `pnpm db:up`, and recreate `whitebank_test`.
 
 - To load sample cases (Joel and Liza referred, three declines): `node apps/api/scripts/demo-cases.mjs`
 - To wipe all cases and re-seed: `pnpm --filter @whitebank/api seed -- --reset`
@@ -178,7 +201,7 @@ same ports (3000, 3001).
 
 | Service | Settings |
 |---|---|
-| api | `DATABASE_URL`, `JWT_SECRET` (required), `WEB_ORIGINS` (the back office URL), `PORT`, `TRUST_PROXY` once the proxy hop count is known |
+| api | `DATABASE_URL`, `JWT_SECRET` (required), `WEB_ORIGINS` (the back office URL), `PORT`, `TRUST_PROXY` once the proxy hop count is known, `DEMO_CONTROLS=on` to keep the collections demo clock in production |
 | backoffice | Build argument `NEXT_PUBLIC_API_URL` (the API URL ending in `/api`). The browser reads it, so Next.js bakes it in at build time: a new API address needs a rebuild |
 
 On start the API runs pending migrations and upserts the seed reference data, so a fresh database is ready without a
@@ -203,7 +226,7 @@ is no longer used: delete it by hand in the Render dashboard (Render does not re
 
 Free plan limits: each service sleeps after 15 minutes idle and takes about a minute to wake, so the first page load
 after a quiet spell is slow (open both service URLs a few minutes before a demo). The free database expires 30 days after
-it is created. A sleeping API also resets the in-memory rate-limit counters.
+it is created. A sleeping API also resets the in-memory rate-limit counters and the collections demo clock.
 
 ## Tests
 
@@ -236,26 +259,35 @@ the wait time.
 
 ## Simulated services
 
-Each service sits behind its own interface, so a real provider can replace it without changing the workflow. You can
-toggle modes on the back office Simulated services screen (sidebar: Integrations) or with `PUT /api/simulators/{service}` and the body
-`{"mode": "normal" | "outage" | "timeout"}`.
+Each service sits behind its own interface, so a real provider can replace it without changing the workflow. The loan
+operations supervisor and the tenant admin toggle modes on the back office Simulated services screen (sidebar:
+Integrations) or with `PUT /api/simulators/{service}` and the body `{"mode": "normal" | "outage" | "timeout"}`; any other
+role gets `403`. Every signed-in user can read the modes with `GET /api/simulators`.
 
 | Service key | Stands in for |
 |---|---|
-| `kyc_aml` | KYC and AML screening: identity check and sanctions or watchlist screening (outage sends new decisions to manual review) |
+| `kyc_aml` | KYC and AML screening: identity check and sanctions or watchlist screening (outage sends new decisions to manual review), and the AML escalation export (F6) |
 | `credit_bureau` | Credit bureau report |
 | `core_banking` | Core banking: offer quotes and loan creation |
-| `disbursement` | Payout to the borrower |
+| `disbursement` | Payout to the borrower, or to the developer account for a home loan |
 | `e_signature` | Borrower signature |
 | `statement_analysis` | Bank statement analysis |
+| `ocr` | Document reading: ID and payslip scans, partner spreadsheets and email bundles (F3, F4) |
+| `appraisal` | Property appraisal (F5) |
+| `delinquency_feed` | Core banking's daily delinquency feed (F7) |
+| `core_servicing` | Core servicing: restructure and write-off booking (F7) |
+
+The collections screens also have a demo clock to show the contact-hours and Sunday rules. Only collections can set
+it, it affects the collections rules only, every change is logged, and it is off in production unless `DEMO_CONTROLS=on`.
 
 ## Design rules
 
 - **Money:** integer centavos everywhere, with rounding only in `money.ts`
-  ([ADR-001](docs/adr/001-money-as-integer-centavos.md)). Add-on rates are monthly basis points (R3).
+  ([ADR-001](docs/adr/001-money-as-integer-centavos.md)). Add-on rates are monthly basis points (R3); home loan rates
+  are annual basis points on an amortizing schedule (R3a).
 - **Decisions:** every decision stores its inputs, rule set version and outcome. `GET /api/decisions/:id/replay`
-  re-runs it and must match. Rule sets are versioned (`PL-RS-n`). A seeded version never changes, and
-  cases keep the version they were submitted under.
+  re-runs it and must match. Rule sets are versioned (`PL-RS-n`, `HL-RS-1`). A published version never changes,
+  a new one is published only by a second person, and cases keep the version they were submitted under.
 - **Booking:** booking and disbursement are idempotent (idempotency key, unique constraints, row lock), and core
   schedules must reconcile to the centavo.
 - **Audit:** every state change writes an activity row with who, what and when, in the same transaction.

@@ -23,6 +23,20 @@ Amended 29 Nov 2026 (John's decision): `apps/admin` is removed. The simulator to
 separate admin app, and the app held one screen at the cost of its own build, image, Render service, CORS origin and
 sign-in. Option not taken: keep the app and record the deviation from the PRD. R1's `apps/admin` line and the
 Consequences line on admin screens no longer apply. Every role can still toggle the simulators, as before.
+Amended 30 Nov 2026 (change `restore-full-scope`, John's decisions, design D6 and D7), restoring flows F3 to F8 and
+Reports:
+- R1: `apps/backoffice` also holds Decisioning (rule sets, harness, automation mode and kill switch, under an
+  Administration group), AML escalations, the audit log, intake, the credit committee, collections (overview, collector
+  queue, restructuring, write-off and recovery, loan screen) and reports. The admin screens join the back office
+  instead of a new app, so the app list does not change.
+- R2: `decision` again holds routing (automation mode and kill switch, stored on each decision record) and the
+  harness that re-decides past cases with a candidate rule set; both stay pure. `contracts` gains the ports for OCR,
+  appraisal, the delinquency feed and core servicing, and the AML export joins the KYC and AML port. `base` gains the
+  `intake`, `collateral`, `compliance`, `collections`, `governance` and `reports` modules. No package and no
+  dependency between packages is added, so the ADR-004 boundary matrix does not change.
+- The 29 Nov note "every role can still toggle the simulators" no longer holds: every signed-in user still reads the
+  modes, but only the tenant admin and the loan operations supervisor change one (`403` for every other role). Option
+  not taken: tenant admin only, which would break the recorded walkthrough and three specs where Ella Reyes toggles.
 
 ## Context
 The repo had one NestJS app (`apps/api`) and one Next.js app (`apps/web`) holding every staff screen. The API folders
@@ -36,7 +50,8 @@ screens have different users and release risk, so they should not share one Next
   - `apps/api`: NestJS bootstrap, env, module wiring, simulator fakes (`src/simulators/`, one per port, each with its
     outage/timeout toggle), seed runner (`src/seed/`) and e2e tests (`test/`).
   - `apps/backoffice`: staff operations (applications, approvals, booking, disbursements, booking exceptions, queues,
-    SLA). Port 3000.
+    SLA; since 30 Nov 2026 also Decisioning, AML escalations, audit log, intake, committee, collections and reports,
+    see the amendment above). Port 3000.
   - `apps/admin`: simulator toggles. Port 3002. (Removed 29 Nov 2026; the toggles are a back office screen, see the
     amendment above.)
   - `apps/web`: customer-facing site. A static public landing page only (amended by `revamp-ui`): no form, session or
@@ -45,7 +60,8 @@ screens have different users and release risk, so they should not share one Next
   - `shared`: no framework. Money and rounding (`money.ts`, ADR-001 R4), roles, plain helpers. Imports nothing internal.
   - `contracts`: port interfaces, injection tokens, port data types (including `BureauReport`) and `ExternalServiceError`.
     -> shared.
-  - `decision`: the pure decision engine and rule sets. No NestJS, TypeORM, clock or randomness.
+  - `decision`: the pure decision engine, rule sets, routing and the harness (amended 30 Nov 2026). No NestJS,
+    TypeORM, clock or randomness.
     -> shared, contracts.
   - `fixtures`: synthetic seed data (users, applicants, products, bureau profiles). -> shared, contracts. Used by
     `apps/api` (seed runner, fakes) and by `decision` tests only.
