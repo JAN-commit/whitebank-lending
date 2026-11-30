@@ -37,7 +37,8 @@ export async function seedDemoCases(): Promise<void> {
     if (!r.ok) throw new Error(`${method} ${path} as ${who}: ${r.status} ${json.code ?? ''}`.trim());
     return json;
   };
-  const simulate = (service: string, mode: 'normal' | 'outage') => call('paolo.tan', 'PUT', `/simulators/${service}`, { mode });
+  // Only the tenant admin and the loan operations supervisor change simulators (spec simulator-control): Ella toggles.
+  const simulate = (service: string, mode: 'normal' | 'outage') => call('ella.reyes', 'PUT', `/simulators/${service}`, { mode });
 
   const applicants: Json[] = await call('paolo.tan', 'GET', '/catalog/applicants') as never;
   const [product] = await call('paolo.tan', 'GET', '/catalog/products') as never as Json[];

@@ -19,6 +19,11 @@ export const U = {
   miguel: 'miguel.torres@whitebank.test',
   marco: 'marco.bautista@whitebank.test',
   ella: 'ella.reyes@whitebank.test',
+  ben: 'ben.castro@whitebank.test',
+  diane: 'diane.yu@whitebank.test',
+  celia: 'celia.ortiz@whitebank.test',
+  leo: 'leo.santiago@whitebank.test',
+  jun: 'jun.ramos@whitebank.test',
 } as const;
 export type Who = keyof typeof U;
 
@@ -117,8 +122,9 @@ export class Harness {
     return this.catalog.productId;
   }
 
+  /** Ella (loan operations supervisor) toggles: only she and the tenant admin may (spec simulator-control). */
   async simulate(service: string, mode: 'normal' | 'outage' | 'timeout') {
-    await this.as('paolo', 'put', `/simulators/${service}`, { mode }).expect(200);
+    await this.as('ella', 'put', `/simulators/${service}`, { mode }).expect(200);
   }
 
   async count(table: string, where = 'TRUE', params: unknown[] = []) {
