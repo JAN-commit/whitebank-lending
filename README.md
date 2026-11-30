@@ -61,6 +61,9 @@ the freeze (1 Dec 2026, 09:00) is removed and listed in [build plan section 8](d
 | F8 | Rule set draft, harness on past cases, four-eyes publish, automation mode and kill switch | Celia Ortiz drafts, Leo Santiago publishes |
 | Reports | Origination funnel, turnaround and SLA, decision mix, portfolio quality, collections performance (LND-RPT-001 to 005, read-only; metrics without data say why) | Any of the six report roles |
 
+The Cordillera Foods applicants already have open cases in the full demo set (`--demo-cases`), so walk F4 on a
+database seeded without it.
+
 ## Roles and demo users
 
 Sign in with email and password at `/login`. Every user has the test-only password `demo1234`. Everyone signs in on
@@ -266,7 +269,7 @@ role gets `403`. Every signed-in user can read the modes with `GET /api/simulato
 | `kyc_aml` | KYC and AML screening: identity check and sanctions or watchlist screening (outage sends new decisions to manual review), and the AML escalation export (F6) |
 | `credit_bureau` | Credit bureau report |
 | `core_banking` | Core banking: offer quotes and loan creation |
-| `disbursement` | Payout to the borrower |
+| `disbursement` | Payout to the borrower, or to the developer account for a home loan |
 | `e_signature` | Borrower signature |
 | `statement_analysis` | Bank statement analysis |
 | `ocr` | Document reading: ID and payslip scans, partner spreadsheets and email bundles (F3, F4) |
