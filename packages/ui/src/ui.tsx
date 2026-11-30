@@ -292,12 +292,15 @@ export function Stat({ items }: { items: [string, React.ReactNode][] }) {
   return <div className="stat">{items.map(([k, v]) => <div key={k}><div className="lbl">{k}</div><b>{v}</b></div>)}</div>;
 }
 
+/** Set by `PanelDialog`: a `ConfirmDialog` inside it calls this with +1 on open and -1 on close. Null outside a panel. */
+const PanelConfirmContext = React.createContext<((delta: number) => void) | null>(null);
+
 /**
  * Confirm step before every irreversible action (spec staff-screen-feedback "Confirm dialog with a summary"). `summary`
  * rows name the applicant, the amount and the outcome. Nothing is sent until Confirm; Cancel, Escape and closing send
- * nothing. It is always its own modal: inside a `PanelDialog` it opens on top of the panel, which stays open behind it
- * (spec staff-screen-feedback "Confirmation opens over the action panel"). Focus moves into it and returns to the button
- * that opened it.
+ * nothing. It is always its own modal. Inside a `PanelDialog` the panel is hidden while it is open, so only one dialog
+ * shows; the panel stays mounted and keeps what was typed, and shows again on Cancel, Escape or a refused request.
+ * Focus moves into it and returns to the button that opened it.
  */
 export function ConfirmDialog({ open, title, children, summary, confirmLabel, cancelLabel = 'Cancel', description = 'Check the details below. Nothing is sent until you confirm.', danger, busy, onConfirm, onCancel }: {
   open: boolean; title: string; children?: React.ReactNode; summary?: [string, React.ReactNode][]; confirmLabel: string; cancelLabel?: string; description?: string; danger?: boolean; busy?: boolean; onConfirm: () => void; onCancel: () => void;
@@ -309,6 +312,14 @@ export function ConfirmDialog({ open, title, children, summary, confirmLabel, ca
   React.useLayoutEffect(() => {
     if (open && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) opener.current = document.activeElement;
   }, [open]);
+  // Tell the enclosing panel (if any) to hide while this is open. Layout effect, so the panel is shown again before
+  // Radix returns focus to the opener on close.
+  const panelConfirming = React.useContext(PanelConfirmContext);
+  React.useLayoutEffect(() => {
+    if (!open || !panelConfirming) return;
+    panelConfirming(1);
+    return () => panelConfirming(-1);
+  }, [open, panelConfirming]);
   const body = (
     <>
       {summary && summary.length > 0 && (
@@ -352,13 +363,18 @@ export function ViewDialog({ open, title, children, onClose }: { open: boolean; 
 
 /**
  * A larger dialog that holds a whole form (case actions opened from the page header). Closes on Escape, the close
- * button or a click outside. A `ConfirmDialog` inside it opens as its own modal on top; while it is open, Escape and
- * clicks reach only the confirmation, so the panel and what was typed stay as they were.
+ * button or a click outside. While a `ConfirmDialog` inside it is open, the panel and its backdrop are hidden
+ * (opacity 0, no pointer events) so the two never overlap; it stays mounted, so what was typed is kept and the
+ * button that opened the confirmation can take focus back. Escape and clicks reach only the confirmation.
  */
 export function PanelDialog({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
+  const [confirms, setConfirms] = React.useState(0);
+  const track = React.useCallback((delta: number) => setConfirms((c) => Math.max(0, c + delta)), []);
+  const hidden = confirms > 0 ? 'opacity-0 pointer-events-none' : undefined;
   return (
+    <PanelConfirmContext.Provider value={track}>
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent aria-describedby={undefined} className="panel-dialog w-[min(640px,calc(100vw-32px))]">
+      <DialogContent aria-describedby={undefined} overlayClassName={hidden} className={cn('panel-dialog w-[min(640px,calc(100vw-32px))]', hidden)}>
         <DialogHeader className="flex items-center justify-between gap-3 border-b border-border-soft pb-3">
           <DialogTitle>{title}</DialogTitle>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">Close</Button>
@@ -368,6 +384,7 @@ export function PanelDialog({ open, title, onClose, children }: { open: boolean;
         </DialogBody>
       </DialogContent>
     </Dialog>
+    </PanelConfirmContext.Provider>
   );
 }
 
