@@ -18,7 +18,13 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+- A confirmation opened from a case action panel no longer overlaps it: the panel hides until the confirmation
+  closes and keeps what was typed (PR #10; spec aligned by OpenSpec change `hide-panel-during-confirm`).
+
+### Changed
+- Render is the dev deployment (no separate challenge environment was provided); two known limitations added to the
+  design notes, and the docs aligned with the code after a full scan against the Program Mechanics and the PRD.
 
 ## [0.1.0] - 2026-11-30
 
@@ -47,7 +53,7 @@ on `main` after merge.
   are blocked by lint in the apps.
 - CI for affected packages (`.github/workflows/ci.yml`).
 - Container images for the API and back office, `docker-compose.prod.yml` and a Render Blueprint
-  (`render.yaml`) as the fallback host until the challenge dev environment is provided.
+  (`render.yaml`) as the dev deployment host.
 - Staff and customer UI revamp (OpenSpec change `revamp-ui`): public landing page (`apps/web`, :3003); Home per role;
   a search box (`GET /applications?q=`) and stage filter on every case list, kept in the address; the new application
   as a stepper (Customer, Loan request, Preview) with the three consents in the submit confirmation; case detail

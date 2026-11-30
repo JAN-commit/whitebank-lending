@@ -285,7 +285,7 @@ No OpenSpec change (docs, plus two seed display strings in a separate commit). B
 
 **What Andrei decided.** README version reads "unreleased" (no package bump). Docs follow `main` only: F3 to F8 read as deferred and not built, and the CHANGELOG 0.1.0 and 0.2.0 sections are removed. The build plan is aligned to the code (scope and acceptance criteria unchanged). The seed string fix goes in this change. Then "fix everything": the minor items too.
 
-**Minor items, second pass.** Migration dates dropped from the README and design notes (the class-name timestamps read 27 and 30 Nov, the docs said 28 and 29); ADR-004's three warning numbers labelled (44 functions over complexity alone, 58 warnings over all four rules at adoption, no fixed later count); "Andrei" changed to "John" in the project docs (README, CHANGELOG, build plan, design notes, ADR-002) so one name is used; this log keeps both, explained in its header. Local `archive/*` and `backup/*` tags and branches were left alone: they are not pushed, and git history is Andrei's call.
+**Minor items, second pass.** Migration dates dropped from the README and design notes (the class-name timestamps read 27 and 30 Nov, the docs said 28 and 29); ADR-004's three warning numbers labelled (44 functions over complexity alone, 58 warnings over all four rules at adoption, no fixed later count); "Andrei" changed to "John" in the project docs (README, CHANGELOG, build plan, design notes, ADR-002) so one name is used; this log keeps both, explained in its header.
 
 **Outage versus the PRD (third pass).** Andrei asked whether the outage flow matches the mechanics and the PRD. The AI read the PRD again and found that it says outages "degrade to referral, not rejection" (LND-NFR-005) and "refer to human if the bureau is unavailable" (LND-IH-003), while the code sends the case to manual review, where the officer can only retry. Both sources share the core rule (never decline, a person handles it), so the code was not changed. But the design notes cited LND-NFR-005 for manual review with no explanation. The AI also corrected its own earlier explanation, which said only that the mechanics require manual review and left out the PRD's wording, and which suggested wrongly that the officer cannot see the case (they see everything except the bureau data; only Retry decision is allowed, `can.ts`). Andrei chose to keep the rule and record it: an assumption in design notes section 1 and build plan section 7 (item 11), the D3 note pointing to it, and a limitation (a long outage stalls the case; escalation to referral after the 4-hour SLA is a next step, not built). The old KYC line on manual review was folded into the new assumption. The first PDF render ran to 7 pages; the AI shortened the new lines until it was back to 6 (PDFKit page count, last page read back). No code, spec or test changed.
 
@@ -310,3 +310,25 @@ No OpenSpec change (versioning only, ADR-003 R7). Branch `feat/product-version`,
 **Verification.** None run by the AI for this split. `version.spec.ts` and the updated `health.controller.spec.ts` cover the constant and the health response.
 
 **Not verified.** No tests or lint run (Andrei runs them before commit). The pills have no automated test; they read the tested constant and were not walked on screen by the AI.
+
+---
+
+## E14 - Full scan against the mechanics and the PRD, PR #10 spec aligned (Mon 30 Nov 2026)
+
+OpenSpec change `hide-panel-during-confirm` (spec-only). Branch `docs/limitations-and-render`.
+
+**Task.** Andrei asked for a full scan: is everything in the Program Mechanics done, does the app match the PRD, and do the docs agree with the code. Then "fix the design notes, 7 pages" and "do everything".
+
+**Context given to the AI.** The Program Mechanics PDF, the PRD artifact, AGENTS.md, CLAUDE.local.md (rubric) and the repo.
+
+**What the AI did.** Read the PRD flows F1 and F2 and sections 6 and 7, and ran two read-only audit agents in parallel: code and tests against every Mechanics capability, and docs against code. It re-checked every high finding in the files before editing. Findings: every required capability is met, and F1 and F2 reproduce the PRD numbers (Maria 742 A, Joel 612 C); PR #10 (hide the panel while its confirmation is open) had changed behavior the `staff-screen-feedback` spec still described the old way; the build plan claimed a 474-test run that was never recorded (the last run was 472; `version.spec.ts` added 2 later); the summary was over 500 words by `wc -w` (568) and stale (E12, "Six PRs"); this log mentioned local branch names it should not; the CHANGELOG had nothing for PR #10 and still called Render a fallback; ADR-003 and ADR-004 pointed to change folders that are now archived; the lifecycle diagram missed `BOOKING_FAILED -> BOOKED`; the 8-hour sign-in token with no server-side revocation was not listed as a limitation; a code comment said localStorage where the code uses sessionStorage. The design notes PDF was 7 pages (the last held only the end of the References line).
+
+**What the AI changed.** Trimmed section 7 of the design notes and rendered it back to 6 pages; added the token limitation and the missing lifecycle path; reworded the test count to what was actually run; rewrote the summary to 484 words by `wc -w`; fixed the other items above; wrote the spec delta for PR #10 and updated the design notes and CHANGELOG to match.
+
+**Corrections to the AI.** The proposal-verifier rejected the first submission of `hide-panel-during-confirm`: tasks 1.2 to 1.4 were ticked before the docs work was done. The AI finished the docs, named each Scenario in its own walk task and put a flow key in the proposal's first line, then resubmitted.
+
+**What Andrei decided.** Fix everything found; keep the over-limit decline rule and the manual review rule as they are (defense points, already recorded as his decisions).
+
+**Verification.** `openspec validate hide-panel-during-confirm --strict` passes; `node docs/render-pdf.mjs` gives 6 pages by PDFKit page count, last page read back; `wc -w docs/ai-evidence-summary.md` is 484; no em or en dashes in the changed files; Render health check returned 200 with the database up and version 0.1.0.
+
+**Not verified.** No tests or lint run (Andrei runs them before commit), so the 474 total is still unrun. The five Scenarios of the PR #10 requirement are not walked yet (tasks 2.1 to 2.5, for Andrei). The video walkthrough is still to be re-recorded on the current UI.

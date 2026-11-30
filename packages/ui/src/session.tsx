@@ -11,8 +11,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    // Read the stored session only after mount: localStorage does not exist during server render, so reading it in state init would mismatch hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage, see comment above
+    // Read the stored session only after mount: sessionStorage does not exist during server render, so reading it in state init would mismatch hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from sessionStorage, see comment above
     setUser(session.user());
     setReady(true);
   }, []);
