@@ -18,22 +18,11 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-- A confirmation opened from a case action panel no longer overlaps it: the panel hides until the confirmation
-  closes and keeps what was typed (PR #10; spec aligned by OpenSpec change `hide-panel-during-confirm`).
-- An unexpected server error no longer writes the SQL parameters or the failing row to the API log; the log keeps
-  only the error class, the database code, constraint and table, and the stack frames (no personal data).
-
-### Changed
-- Render is the dev deployment (no separate challenge environment was provided); two known limitations added to the
-  design notes, and the docs aligned with the code after a full scan against the Program Mechanics and the PRD.
-- `docs/render-pdf.mjs` also builds `docs/technical-documentation.pdf` (title page, design notes, AI evidence
-  summary) for the submission form's single upload; design notes trimmed to the 6-page limit.
-
 ## [0.1.0] - 2026-11-30
 
-First versioned release: everything on `main` from PRs #1 to #6 plus the docs alignment PR that precedes this one. Tag `v0.1.0`
-on `main` after merge.
+First versioned release and the version submitted for the challenge (deadline 1 Dec 2026, 12:00 noon): everything on
+`main` from PRs #1 to #16 plus the release PR that closes OpenSpec change `hide-panel-during-confirm`. Tag `v0.1.0` on
+`main` after merge.
 
 ### Added
 - Product version 0.1.0 in every `package.json`, one constant `APP_VERSION` in `packages/shared/src/version.ts`
@@ -97,6 +86,12 @@ on `main` after merge.
   `openspec/specs/` no longer describe the admin console, the Demo users shortcut or demo outcomes in the customer
   list (the demo shortcuts came back as the Demo accounts dialog in PR #3, with spec deltas). Three requirements have new names: "Every role lands on Home after sign-in", "Theme toggle on every screen and
   on sign-in" and "Simulators screen says which services are not normal".
+- Render is the dev deployment (no separate challenge environment was provided); two known limitations added to the
+  design notes, and the docs aligned with the code after a full scan against the Program Mechanics and the PRD.
+- `docs/render-pdf.mjs` also builds `docs/technical-documentation.pdf` (title page, design notes, AI evidence
+  summary) for the submission form's single upload; design notes trimmed to the 6-page limit.
+- The `LOAN_OFFICER` role is shown as "Loan officer" (was "Loan officer / credit analyst"), matching the README,
+  design notes and specs. Display label only; the role code, permissions and stored data are unchanged.
 
 ### Removed
 - Admin console (`apps/admin`, :3002): the simulator toggles are a back office screen at `/simulators` (PRD 5.1,
@@ -118,6 +113,10 @@ on `main` after merge.
 - The Retry decision and Simulate borrower upload confirmations no longer say the same thing twice.
 - The case header no longer flickers; form fields and preview cards line up; side-by-side cards on Home and the case
   tabs share one height.
+- A confirmation opened from a case action panel no longer overlaps it: the panel hides until the confirmation
+  closes and keeps what was typed (PR #10; spec aligned by OpenSpec change `hide-panel-during-confirm`).
+- An unexpected server error no longer writes the SQL parameters or the failing row to the API log; the log keeps
+  only the error class, the database code, constraint and table, and the stack frames (no personal data).
 
 [Unreleased]: https://github.com/JAN-commit/whitebank-lending/compare/v0.1.0...main
 [0.1.0]: https://github.com/JAN-commit/whitebank-lending/releases/tag/v0.1.0
