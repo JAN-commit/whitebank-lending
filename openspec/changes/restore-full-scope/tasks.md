@@ -369,7 +369,8 @@ items were booked without a core timeout).
 - [x] 28.1 The disclosure in "Record acceptance" labels a home loan rate "Interest rate (amortizing)", not "Add-on rate" (`rateLabelOf` in `packages/ui/src/format.ts`, used by `ActionPanel.tsx`; LND-CMP-002). Verify: `restored-labels.spec.ts` passes.
 - [x] 28.2 Every API code of the restored flows has a plain title in `packages/ui/src/errors.ts` (the LTV refusal read "Ltv above limit"). Verify: `errors.spec.ts` passes.
 - [x] 28.3 The recommend confirm and result on a secured case say the credit committee decides next, not "an approver with enough authority" (`action-text.ts`). Verify: `action-text.spec.ts` passes.
-- Not done by the AI: the home loan request step once showed personal loan limit errors and "grade C pricing", and an intake draft did not show its flags. Uncommitted edits by another session in `ApplicationForm.tsx` and `cases/[id]/page.tsx` address both; Andrei decides whether they join this change (they need a task line and a test here if so).
+- [x] 28.4 Picking a home loan customer validates amount and tenor after the home loan limits apply (deferred `form.trigger`, as the Product select does), and the estimate says "at 8.00% a year fixed", not "grade C pricing" (`pricingPhrase`, `ApplicationForm.tsx`). Verify: `restored-labels.spec.ts` passes; browser: Carlo Mendoza shows PHP 1,000,000 to 15,000,000 and 60 to 240 months with no limit error, two tries.
+- [x] 28.5 An intake draft shows its document reader flags under the status banner (`intakeFlagNotice`, case page; PRD F4 "staff complete and submit them"). Verify: `restored-labels.spec.ts` passes; browser: APP-1087 shows "Government ID number missing".
 
 ## Workflow follow-up
 

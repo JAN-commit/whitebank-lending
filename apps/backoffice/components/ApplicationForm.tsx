@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@whitebank/ui/api';
-import { byLastName, centavosToPesosInput, CLOSED, demoRequest, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php, pickerLabel, rateOf } from '@whitebank/ui/format';
+import { byLastName, centavosToPesosInput, CLOSED, demoRequest, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php, pickerLabel, pricingPhrase, rateOf } from '@whitebank/ui/format';
 import { useApps } from '@/lib/use-apps';
 import type { Applicant, Application, Product, Quote } from '@whitebank/ui/types';
 import { payslipGap, scanFailureText, type ScanDocument } from '@/lib/scan';
@@ -149,9 +149,12 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
       const pick = hl && who?.demoHint && who.demoHint.amountCentavos >= hl.minAmountCentavos ? hl : pl;
       if (pick) setProductId(pick.id);
       setOtherPurpose(!!req.purpose && !(PURPOSE_OPTIONS as readonly string[]).includes(req.purpose));
-      form.setValue('amount', req.amount, { shouldValidate: true });
-      form.setValue('tenor', req.tenor, { shouldValidate: true });
+      form.setValue('amount', req.amount);
+      form.setValue('tenor', req.tenor);
       form.setValue('purpose', req.purpose, { shouldValidate: true });
+      // Validate amount and tenor after the render that applies the picked product's limits (as the Product select does),
+      // or a home loan request is checked against the personal loan limits.
+      setTimeout(() => void form.trigger(['amount', 'tenor']), 0);
     }
     // Open the dialog after the list has closed, so the Enter that picked the customer cannot also press a dialog button.
     if (open && who) setTimeout(() => setConflict({ id: open.id, ref: open.ref, name: who.fullName, message: `${who.fullName} already has an open ${open.product?.name ?? 'personal loan'} application (${open.ref}).` }), 150);
@@ -259,6 +262,8 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   };
 
   // No estimate while the terms are outside the product: a figure for PHP 300 billion would only mislead.
+  // A home loan has one fixed annual rate; only the personal loan is priced by grade.
+  const pricing = pricingPhrase(product);
   const install = !termsValid ? null : quote ? quote.regularInstallmentCentavos : product?.indicativeRateBpMonthly != null ? regularInstallment(amountCentavos!, product.indicativeRateBpMonthly, tenorN!) : null;
   const declared = applicant?.declaredMonthlyIncomeCentavos ?? 0;
   const scans = draft?.documentScans ?? null;
@@ -360,7 +365,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
           <p className="est-note">
             {!termsValid
               ? (product ? `Enter an amount from ${pesos0(product.minAmountCentavos)} to ${pesos0(product.maxAmountCentavos)} and a tenor of ${product.minTenorMonths} to ${product.maxTenorMonths} months to see it.` : 'Loading the product limits...')
-              : quote ? 'Calculated by core banking at grade C pricing.' : quoteErr ? 'Estimate: core banking is not responding. Final figures come from core with the offer.' : 'Estimate at grade C pricing.'}
+              : quote ? `Calculated by core banking ${pricing}.` : quoteErr ? 'Estimate: core banking is not responding. Final figures come from core with the offer.' : `Estimate ${pricing}.`}
           </p>
           <Kv tight items={[
             ['Loan amount', amountCentavos !== null ? php(amountCentavos) : '-'],
@@ -423,7 +428,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
         <div className="pv-inst">
           <p className="lbl">Indicative monthly repayment</p>
           <p className="pv-amt sm">{install !== null ? php(install) : '-'}</p>
-          <p className="muted m-0 text-xs">{quote ? 'From core, at grade C pricing' : 'Estimate at grade C pricing'}. Final figures come with the offer.</p>
+          <p className="muted m-0 text-xs">{quote ? `From core, ${pricing}` : `Estimate ${pricing}`}. Final figures come with the offer.</p>
         </div>
       </section>
       <div className="pv-grid">

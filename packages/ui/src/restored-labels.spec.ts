@@ -2,8 +2,22 @@ import { describe, expect, it } from 'vitest';
 import {
   CHANNEL_LABEL, DECISION_REASON_LABEL, overrideReasonLabel, RESTORED_ACTIVITY_LABEL, ROLE_LABEL, AML_STATUS_LABEL, AUTOMATION_MODE_LABEL,
   COMMITTEE_VOTE_LABEL, INCOME_CHOICE_LABEL, RULE_SET_STATUS_LABEL, RESTRUCTURE_STATUS_LABEL, WRITE_OFF_STATUS_LABEL, COLLECTION_STATUS_LABEL,
-  rateLabelOf, rateOf,
+  intakeFlagNotice, pricingPhrase, rateLabelOf, rateOf,
 } from './format';
+
+describe('found in the 1 Dec manual walk (tasks 28.4, 28.5)', () => {
+  it('a home loan estimate is priced at its fixed annual rate, a personal loan at grade C', () => {
+    expect(pricingPhrase({ secured: true, annualRateBp: 800 })).toBe('at 8.00% a year fixed');
+    expect(pricingPhrase({ secured: false })).toBe('at grade C pricing');
+    expect(pricingPhrase(null)).toBe('at grade C pricing');
+  });
+  it('an intake draft shows its document reader flags with the file name', () => {
+    const n = intakeFlagNotice({ intakeSource: { fileName: 'cordillera-foods-hr-loan-requests-nov2026.xlsx (row 4)', flags: ['Government ID number missing'] } });
+    expect(n).toEqual({ title: 'Flagged by the document reader (cordillera-foods-hr-loan-requests-nov2026.xlsx (row 4)).', text: 'Government ID number missing' });
+    expect(intakeFlagNotice({ intakeSource: { fileName: 'x.xlsx', flags: [] } })).toBeNull();
+    expect(intakeFlagNotice({ intakeSource: null })).toBeNull();
+  });
+});
 
 /** No raw code in user-facing text (memory rule, spec reporting "Reports screens content"): every label is plain words. */
 const plain = (label: string) => !/[A-Z]{2,}_[A-Z]/.test(label) && !/_/.test(label);

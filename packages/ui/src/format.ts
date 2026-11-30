@@ -64,6 +64,12 @@ export const rateOf = (x: { rateBpMonthly?: number | null; approvedRateBpMonthly
   const annual = x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp;
   return annual != null ? annualRate(annual) : rate(x.approvedRateBpMonthly ?? x.rateBpMonthly);
 };
+/** How the repayment estimate is priced: a home loan has one fixed annual rate; only the personal loan is graded (F5). */
+export const pricingPhrase = (product: { secured?: boolean; annualRateBp?: number | null } | null | undefined) =>
+  (product?.secured ? `at ${rateOf(product)} fixed` : 'at grade C pricing');
+/** PRD F4: staff complete an intake draft, so the case shows what the document reader flagged. Null when nothing was flagged. */
+export const intakeFlagNotice = (app: { intakeSource?: { fileName: string; flags: string[] } | null }) =>
+  (app.intakeSource?.flags.length ? { title: `Flagged by the document reader (${app.intakeSource.fileName}).`, text: app.intakeSource.flags.join(' · ') } : null);
 /** Disclosure label for `rateOf`: an amortizing (home) loan is not add-on priced (LND-CMP-002 disclosure, ADR-001 R3a). */
 export const rateLabelOf = (x: Parameters<typeof rateOf>[0]) =>
   ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null ? 'Interest rate (amortizing)' : 'Add-on rate');

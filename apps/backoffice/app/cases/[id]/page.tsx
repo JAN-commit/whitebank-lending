@@ -12,7 +12,7 @@ import { Badge, Banner, Button, Card, EmptyState, ViewDialog, cx, ErrorBanner, E
 import { tabFor, type CaseTab } from '@/lib/case-tabs';
 import { can } from '@whitebank/ui/can';
 import { api } from '@whitebank/ui/api';
-import { CHANNEL_LABEL, dateTime, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL, STATUS_META } from '@whitebank/ui/format';
+import { CHANNEL_LABEL, dateTime, intakeFlagNotice, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL, STATUS_META } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import { isLoanOps } from '@whitebank/ui/roles';
 import { refreshApps } from '@/lib/use-apps';
@@ -84,6 +84,7 @@ function CaseView() {
   if (!detail) return <Shell crumbs={crumbs}><div className="card"><Skeleton rows={8} label="Loading the case" /></div></Shell>;
 
   const app = detail.application;
+  const intakeFlags = intakeFlagNotice(app);
   const a = app.applicant;
   const verifiedIncome = a.verifiedMonthlyIncomeCentavos ? `${php(a.verifiedMonthlyIncomeCentavos)} / mo` : 'Not verified';
   const isDraftEdit = !!user && can(user, 'editDraft', detail).show;
@@ -189,6 +190,8 @@ function CaseView() {
       <StageTracker status={app.status} />
 
       <div className="case-banner"><StatusBanner detail={detail} /></div>
+      {/* PRD F4: staff complete an intake draft, so show what the document reader flagged on it (e.g. a missing ID number). */}
+      {intakeFlags && <div className="case-banner"><Banner tone="warn" title={intakeFlags.title}>{intakeFlags.text}</Banner></div>}
       {!isDraftEdit && <CaseActionNote detail={detail} />}
 
       {isDraftEdit ? (
