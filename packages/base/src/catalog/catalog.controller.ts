@@ -1,7 +1,7 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { Roles } from '@whitebank/core';
 import { Type } from 'class-transformer';
-import { IsInt, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { ACTIVE_RULE_SET } from '@whitebank/decision';
 import { CORE_BANKING, CoreBankingPort } from '@whitebank/contracts';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -13,6 +13,8 @@ import { OVERRIDE_REASON_CODES } from '../applications/dto';
 class QuoteQuery {
   @Type(() => Number) @IsInt() @Min(1) @Max(1_000_000_000_00) amountCentavos: number;
   @Type(() => Number) @IsInt() @Min(1) @Max(600) tenorMonths: number;
+  /** F5: the product to quote (default the personal loan); an amortizing product is quoted at its annual rate. */
+  @IsOptional() @IsString() @MaxLength(20) productCode?: string;
 }
 
 @Controller('catalog')
@@ -38,13 +40,18 @@ export class CatalogController {
   @Get('products')
   async listProducts() {
     const products = await this.products.find({ order: { code: 'DESC' } });
-    return products.map((p) => ({ ...p, indicativeRateBpMonthly: ACTIVE_RULE_SET.rateBpByGrade.C }));
+    // An amortizing (home loan) product has its own annual rate and no add-on estimate.
+    return products.map((p) => ({ ...p, indicativeRateBpMonthly: p.pricingMethod === 'AMORTIZING' ? undefined : ACTIVE_RULE_SET.rateBpByGrade.C }));
   }
 
   /** Loan calculator on the capture form: core's figures at grade C pricing (the most conservative rate). */
   @Get('quote')
   @Roles('BRANCH_OFFICER', 'LOAN_OFFICER')
-  quote(@Query() q: QuoteQuery) {
+  async quote(@Query() q: QuoteQuery) {
+    const product = q.productCode ? await this.products.findOneBy({ code: q.productCode }) : null;
+    if (product?.pricingMethod === 'AMORTIZING' && product.annualRateBp != null) {
+      return this.core.quote({ principalCentavos: q.amountCentavos, rateBpMonthly: 0, tenorMonths: q.tenorMonths, pricingMethod: 'AMORTIZING', annualRateBp: product.annualRateBp });
+    }
     return this.core.quote({ principalCentavos: q.amountCentavos, rateBpMonthly: ACTIVE_RULE_SET.rateBpByGrade.C, tenorMonths: q.tenorMonths });
   }
 

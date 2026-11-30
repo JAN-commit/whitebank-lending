@@ -8,6 +8,8 @@ import { ReviewService } from './applications/review.service';
 import { AuthController } from './auth/auth.controller';
 import { BookingService } from './booking/booking.service';
 import { CatalogController } from './catalog/catalog.controller';
+import { CollateralController, PropertyCatalogController } from './collateral/collateral.controller';
+import { CollateralService } from './collateral/collateral.service';
 import { BASE_ENTITIES } from './database/entities';
 import { DecisionService } from './decision/decision.service';
 import { DecisionsController } from './decision/decisions.controller';
@@ -19,8 +21,8 @@ import { HealthController } from './health/health.controller';
  */
 @Module({
   imports: [TypeOrmModule.forFeature(BASE_ENTITIES)],
-  controllers: [HealthController, AuthController, CatalogController, ApplicationsController, DecisionsController],
-  providers: [CaseService, ApplicationsService, DecisionService, ReviewService, BookingService, InfoRequestService],
+  controllers: [HealthController, AuthController, CatalogController, ApplicationsController, DecisionsController, CollateralController, PropertyCatalogController],
+  providers: [CaseService, ApplicationsService, DecisionService, ReviewService, BookingService, InfoRequestService, CollateralService],
   exports: [TypeOrmModule],
 })
 export class BaseModule {}

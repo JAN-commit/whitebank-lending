@@ -9,15 +9,19 @@ import { loanDocuments, storeDocument } from '../documents/documents';
 import { DecisionRecord } from '../decision/decision-record.entity';
 import { CORE_BANKING, CoreBankingPort, E_SIGNATURE, ESignaturePort } from '@whitebank/contracts';
 import { canView, manilaToday } from './case.service';
+import { CollateralService } from '../collateral/collateral.service';
 import { Application } from './application.entity';
 import { Approval } from './approval.entity';
 import { CaseService } from './case.service';
 import { ApprovalDto, RecommendDto } from './dto';
 import { Recommendation } from './recommendation.entity';
 
-/** Core quote for the approved terms (add-on monthly rate). */
+/** Core quote for the approved terms: add-on monthly rate, or the fixed annual rate of an amortizing home loan (ADR-001 R3a). */
 export function quoteRequest(app: Application) {
-  return { principalCentavos: app.approvedAmountCentavos!, rateBpMonthly: app.approvedRateBpMonthly ?? 0, tenorMonths: app.approvedTenorMonths! };
+  return {
+    principalCentavos: app.approvedAmountCentavos!, rateBpMonthly: app.approvedRateBpMonthly ?? 0, tenorMonths: app.approvedTenorMonths!,
+    ...(app.approvedAnnualRateBp != null ? { pricingMethod: 'AMORTIZING' as const, annualRateBp: app.approvedAnnualRateBp } : {}),
+  };
 }
 
 /** Referral review (officer recommends), approval (approver within authority) and borrower acceptance. */
@@ -35,7 +39,7 @@ export class ReviewService {
     const app = await this.ds.manager.findOneBy(Application, { id });
     if (!app) throw Errors.notFound('Application');
     if (!canView(user, app)) throw Errors.forbidden('This case is not in your queue');
-    if (!app.approvedAmountCentavos || !app.approvedTenorMonths || !app.approvedRateBpMonthly) throw Errors.invalidState(app.status, 'quote an offer');
+    if (!app.approvedAmountCentavos || !app.approvedTenorMonths || (!app.approvedRateBpMonthly && !app.approvedAnnualRateBp)) throw Errors.invalidState(app.status, 'quote an offer');
     return this.core.quote(quoteRequest(app));
   }
 
@@ -66,6 +70,9 @@ export class ReviewService {
         if (errors.length) throw Errors.validation(errors);
       }
 
+      // F5: a secured loan needs an appraised collateral and an LTV within the product limit before it goes to committee.
+      const ltv = product.secured && dto.action !== 'DECLINE' ? await CollateralService.checkForRecommendation(m, app, product, amount!) : null;
+
       // Override = the recommendation differs from what the engine suggested.
       const s = decision.result.suggestion;
       // Review fix: with no suggestion (the engine declined, then routing sent it to a person), declining agrees with the engine.
@@ -87,6 +94,7 @@ export class ReviewService {
       }));
       await this.cases.transition(m, app, 'RECOMMENDED', officer, 'RECOMMENDED', {
         recommendationId: rec.id, action: dto.action, amountCentavos: amount, tenorMonths: tenor, isOverride, overrideReasonCode: rec.overrideReasonCode, note: rec.note,
+        ...(product.secured ? { toCommittee: true, ...(ltv ? { ltvPct: ltv.ltvPct } : {}) } : {}),
       }, { recommendedAt: new Date() });
       return rec;
     });
@@ -96,6 +104,9 @@ export class ReviewService {
     return this.ds.transaction(async (m) => {
       const app = await this.cases.lock(m, id);
       this.cases.requireStatus(app, ['RECOMMENDED'], 'approve or decline');
+      // F5: a secured loan is decided by the three-member credit committee, never by one approver.
+      const product = await m.findOneByOrFail(Product, { id: app.productId });
+      if (product.secured) throw new DomainError(HttpStatus.CONFLICT, 'COMMITTEE_REQUIRED', 'A secured loan is decided by the credit committee. Vote on the case instead.');
       const rec = await m.findOneOrFail(Recommendation, { where: { applicationId: id, active: true } });
       if (rec.officerId === approver.id) throw Errors.makerChecker('You recommended this case, so you cannot also approve it');
       if (dto.action !== 'APPROVE' && (dto.note?.trim().length ?? 0) < 5) {
