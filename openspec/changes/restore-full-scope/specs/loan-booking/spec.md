@@ -1,19 +1,20 @@
 ## MODIFIED Requirements
 
-### Requirement: Maker prepares after the pre-booking checklist
-Only `LOAN_OPS` and `LOAN_OPS_SUPERVISOR` SHALL prepare a booking on a `READY_FOR_BOOKING` case. It MUST pass every
-pre-booking check (consent, approval complete, terms within limits, borrower signed, no loan account yet; for a
-secured case also lien, insurance and conditions) or fail with `409 PRE_BOOKING_CHECK_FAILED` listing the failures. On
-success it SHALL create one booking with key `BK-<application ref>` and move the case to `BOOKING_PENDING_CHECK`.
+### Requirement: Loan operations prepares after the pre-booking checklist
+The system SHALL let only `LOAN_OPS` prepare a booking on a `READY_FOR_BOOKING` case.
+Preparation MUST pass every pre-booking check (consent on record, approval complete, approved terms within product
+limits, borrower signed, no loan account yet; for a secured case also lien, insurance and conditions) or fail with
+`409 PRE_BOOKING_CHECK_FAILED` listing the failed checks. On success it SHALL create one booking with key
+`BK-<application ref>` and move the case to `BOOKING_PENDING_CHECK`.
 
 #### Scenario: Prepare a ready case
 - **GIVEN** a case in `READY_FOR_BOOKING` with all checks passing
 - **WHEN** Marco (loan ops) prepares the booking
 - **THEN** status is `BOOKING_PENDING_CHECK` and `BOOKING_PREPARED` is logged with the booking key and approved terms
 
-#### Scenario: Supervisor prepares
+#### Scenario: Another loan ops user prepares
 - **GIVEN** a case in `READY_FOR_BOOKING` with all checks passing
-- **WHEN** Ella (loan ops supervisor) prepares the booking
+- **WHEN** Ella (loan ops) prepares the booking
 - **THEN** status is `BOOKING_PENDING_CHECK`
 
 #### Scenario: Wrong role prepares
@@ -24,7 +25,7 @@ success it SHALL create one booking with key `BK-<application ref>` and move the
 ## ADDED Requirements
 
 ### Requirement: Secured loans need lien, insurance and conditions before booking
-For a secured case, `LOAN_OPS` and `LOAN_OPS_SUPERVISOR` SHALL record the lien registration (reference 3 to 100
+For a secured case, `LOAN_OPS` SHALL record the lien registration (reference 3 to 100
 characters), the fire and MRI insurance, and that the committee conditions are met (note 3 to 1000 characters), each
 logged, on an `APPROVED` or `READY_FOR_BOOKING` case. Preparing the booking before all three MUST fail with
 `409 PRE_BOOKING_CHECK_FAILED` listing `LIEN`, `INSURANCE` or `CONDITIONS`. A second lien MUST get `409 INVALID_STATE`.

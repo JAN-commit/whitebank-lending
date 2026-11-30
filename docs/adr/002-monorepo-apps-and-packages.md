@@ -34,9 +34,9 @@ Reports:
   appraisal, the delinquency feed and core servicing, and the AML export joins the KYC and AML port. `base` gains the
   `intake`, `collateral`, `compliance`, `collections`, `governance` and `reports` modules. No package and no
   dependency between packages is added, so the ADR-004 boundary matrix does not change.
-- The 29 Nov note "every role can still toggle the simulators" no longer holds: every signed-in user still reads the
-  modes, but only the tenant admin and the loan operations supervisor change one (`403` for every other role). Option
-  not taken: tenant admin only, which would break the recorded walkthrough and three specs where Ella Reyes toggles.
+- The 29 Nov note "every role can still toggle the simulators" still holds and now covers the four restored roles too
+  (John, design D7): a demo control, which a real bank would limit to an admin. Option not taken: only the tenant
+  admin changes a mode, which would need a second sign-in to demo every outage.
 
 ## Context
 The repo had one NestJS app (`apps/api`) and one Next.js app (`apps/web`) holding every staff screen. The API folders

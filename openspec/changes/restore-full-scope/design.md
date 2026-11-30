@@ -40,9 +40,12 @@ before the next flow starts. F1, F2 and the failure case behave exactly as today
 - **D6 Admin screens move into the back office** (`/decisioning`, under an Administration group), not a new app.
   The ADR-002 app list stays the same, but R1's back office screen list and R2 (`decision` has routing and a harness
   again) are amended (task 24.3).
-- **D7 Simulator control** for `TENANT_ADMIN` and `LOAN_OPS_SUPERVISOR` (John, 30 Nov). Ella Reyes keeps toggling as in the
-  video and in the current specs. Alternative: tenant admin only (rejected: the video and three specs would be wrong). Amends the ADR-002 29 Nov note
-  "every role can still toggle the simulators" (task 24.3).
+- **D7 Simulators stay open to every staff role** (demo trade-off accepted by John on 29 Nov, kept on 30 Nov). Every
+  signed-in staff user, the four restored roles included, reads and changes a simulated service mode, and every role
+  sees the Simulated services link, exactly as on `main`. A real bank would limit this to an admin; with real providers
+  the switch would not exist. Alternative: only the tenant admin changes a mode (rejected: every role demos an outage
+  without a second sign-in, and the e2e helpers and seed keep toggling as Paolo). The ADR-002 29 Nov note "every role
+  can still toggle the simulators" stays as is.
 - **D8 Personas.** Keep today's seeds. Add Carlo Mendoza (`CUST-017`, home loan), approver Ben Castro (PHP 1,000,000) as
   the third committee member with Rina and Miguel (John, 30 Nov; Teodoro Lim stays removed as decided on 28 Nov), Diane Yu (compliance), Celia Ortiz (credit risk), Leo
   Santiago (tenant admin) and Jun Ramos (collections). Miguel Torres (PHP 150,000) shows the collections authority block.
@@ -60,7 +63,7 @@ before the next flow starts. F1, F2 and the failure case behave exactly as today
   8.00% a year amortizing, LTV limit 80%, no automatic approval, fire and MRI insurance before booking, payout to the
   developer account; intake files up to 10 MB. Recorded in build plan section 7 (task 24.4).
 - **D14 Collections demo clock (John, 30 Nov).** Only `COLLECTIONS`, only with demo controls on, affects the collections
-  rules only, every set logged. Alternative: tenant admin and supervisor (rejected: needs a second sign-in in the demo).
+  rules only, every set logged. Alternative: the tenant admin sets it (rejected: needs a second sign-in in the demo).
 - **D10 Freeze rule.** Flows are built in parallel tracks on one shared foundation (roles, ports, entities, one
   `RestoreFullScope` migration, seeds). At 09:00 on 1 Dec any flow not finished (API, screen, e2e test green) is removed
   from this change: its own spec folder and tasks are deleted, its requirements and scenarios in the shared deltas
@@ -79,7 +82,6 @@ before the next flow starts. F1, F2 and the failure case behave exactly as today
 - [Old tests assume old personas] → rewrite fixtures per D8; never loosen an assertion to make it pass.
 - [F4 seeded Cordillera Foods applicants already have open demo cases (Hannah, Mark, Ana in `demo-cases.ts`)] → the
   F4 e2e runs on a database seeded without demo cases; the manual walk uses a database seeded without `--demo-cases`.
-- [Simulator role change breaks e2e helpers that toggle as another user] → helpers sign in as Ella.
 
 ## Migration Plan
 

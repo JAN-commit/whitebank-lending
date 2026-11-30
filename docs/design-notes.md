@@ -89,7 +89,7 @@ Highlighted steps are the two independent approvals. Amounts are PHP.
 ![System view: browser UI, NestJS API with guard, workflow, decision engine and booking, ports to simulated providers, PostgreSQL](system-view.svg)
 
 - The UI hides actions a role cannot take; the API re-checks every rule (section 5).
-- Each external service has its own interface (`packages/contracts/src/ports.ts`) bound to a simulated adapter in one module (`apps/api/src/simulators/`); a real provider replaces one binding. The feature modules (`packages/base`) cannot import a fake: the package dependencies forbid it (ADR-002). Each has `normal`, `outage` and `timeout` modes, switched on screen by the tenant admin or the loan operations supervisor, and simulated values are labelled in the UI. The F6 AML export is a second call on the KYC and AML port (same simulated provider, same toggle).
+- Each external service has its own interface (`packages/contracts/src/ports.ts`) bound to a simulated adapter in one module (`apps/api/src/simulators/`); a real provider replaces one binding. The feature modules (`packages/base`) cannot import a fake: the package dependencies forbid it (ADR-002). Each has `normal`, `outage` and `timeout` modes, switched on screen by any signed-in staff user (a demo control), and simulated values are labelled in the UI. The F6 AML export is a second call on the KYC and AML port (same simulated provider, same toggle).
 - Simulated core, core servicing and disbursement remember what they did per idempotency key, like real external systems. Per PRD principle P2, core calculates the schedule and quote; lending keeps a read-only snapshot taken at booking.
 - Errors are RFC 9457 problem details with a stable `code`; the UI shows a plain-language title and the `detail`, never the code.
 
@@ -152,7 +152,7 @@ Each transition is one transaction: row lock on the application, state check (`4
 | Input validation | Amounts and tenors within product limits, integer centavos only, unknown fields rejected | DTO validation pipe + service checks against the product | 400 tests |
 | Client form checks | Convenience only: shared Zod schemas send nothing while invalid; the API re-checks everything | `packages/ui/src/schemas/` | Schema tests; the 400 tests pass with no client |
 | Rate limiting | 300 requests per 60 s per address and route, sign-in 10; counted before the auth check. `TRUST_PROXY` stays 0, so a forged `X-Forwarded-For` cannot buy a fresh counter | `ThrottlerGuard` before `AuthGuard` | `rate-limit.e2e-spec.ts` |
-| Simulator toggles | Only the tenant admin and the loan operations supervisor change a mode (John, 30 Nov); other roles get `403`. Only those two see the Simulated services screen, while the API still lets every staff role read the modes: a deliberate UI-only difference, since reading changes nothing | `@Roles` on `PUT /simulators/:service`; `GET` open to signed-in staff | `simulators.e2e-spec.ts`, `permissions.spec.ts` |
+| Simulator toggles | Any signed-in staff user reads and changes a mode, every role sees the Simulated services screen (John, 29 Nov: a demo control; a real bank would limit it to an admin). No token gets `401` | `GET` and `PUT /simulators/:service` open to signed-in staff | `security.e2e-spec.ts` (no token), `nav.test.ts` "Simulated services link for every role" |
 
 **Code boundaries (ADR-004).** `pnpm lint` fails on a package import ADR-002 R2 does not allow, and on clock, randomness or NestJS/TypeORM in the engine and `shared` (lint, not a runtime sandbox).
 

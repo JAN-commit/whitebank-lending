@@ -16,7 +16,8 @@ John cut the app to the required slice on 28 Nov 2026; on 30 Nov he decided to r
 - F5: home loan product, collateral, appraisal and LTV, credit committee, amortizing schedule (ADR-001 R3a restored).
 - F7: delinquency feed, collector queue, contacts, promises, restructuring, write-off and recovery.
 - Reports LND-RPT-001 to 005.
-- `PUT /simulators` limited to `TENANT_ADMIN` and `LOAN_OPS_SUPERVISOR`.
+- Simulator control unchanged: every staff role, the restored roles included, may change a simulated service mode and sees the Simulated services link (design D7).
+- Loan operations stays one role (`LOAN_OPS`, change `merge-loan-ops-roles`): the restored flows give loan ops the lien, insurance and conditions steps, and any other loan ops user confirms a booking.
 - **BREAKING (data)**: one new migration after `Init`; `ENGINE_VERSION` becomes `engine-1.2.0`.
 
 ## Capabilities
@@ -29,16 +30,15 @@ John cut the app to the required slice on 28 Nov 2026; on 30 Nov he decided to r
 - `collections`: F7.
 - `rule-governance`: F8.
 - `reporting`: Reports.
-- `simulator-control`: who may change a simulated service.
 
 ### Modified Capabilities
-- `credit-decision`, `loan-application`, `referral-approval`, `loan-booking`, `permission-aware-actions`, `staff-home`. ADR-001 (R3a) and ADR-002 (R1, R2, simulators note) are amended.
+- `credit-decision`, `loan-application`, `referral-approval`, `loan-booking`, `permission-aware-actions`, `staff-home`. ADR-001 (R3a) and ADR-002 (R1, R2) are amended; the ADR-002 simulators note stays as is.
 
 ## Impact
 
 - `packages/shared/src/` (roles, amortizing money), `packages/core/src/` (role names), `packages/contracts/src/` (new ports), `packages/decision/src/` (income basis, secured trigger, routing, harness).
 - `packages/base/src/`: new modules `intake`, `collateral`, `compliance`, `collections`, `governance`, `reports`; changed `applications`, `decision`, `booking`, `catalog` (home loan product, quote), `documents` (scan, intake and minutes documents), `database` (one migration).
-- `apps/api/src/` (simulators, seed, controller role), `apps/api/test/` (e2e per flow), `packages/fixtures/src/`, `packages/ui/src/`, `apps/backoffice/app/` (new screens).
+- `apps/api/src/` (simulators, seed), `apps/api/test/` (e2e per flow), `packages/fixtures/src/`, `packages/ui/src/`, `apps/backoffice/app/` (new screens).
 
 ## Out of scope
 

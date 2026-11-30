@@ -33,7 +33,7 @@ For branch officers, loan officers, approvers and loan operations, the Home scre
 
 ### Requirement: Home has one primary action for the role
 Home SHALL show one primary action in its header, chosen by role: New application for branch and loan officers,
-Approvals for approvers, Booking for loan operations and their supervisor, AML escalations for compliance,
+Approvals for approvers, Booking for loan operations, AML escalations for compliance,
 Decisioning for credit risk and the tenant admin, and the collector queue for collections.
 
 #### Scenario: Loan officer Home action

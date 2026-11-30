@@ -68,8 +68,7 @@ database seeded without it.
 
 Sign in with email and password at `/login`. Every user has the test-only password `demo1234`. Everyone signs in on
 the back office (http://localhost:3000/login), where every role lands on Home, which shows that role's own work. The simulator toggles are a back office screen
-that only the loan operations supervisor and the tenant admin see (sidebar: Integrations, Simulated services) and only they can change; the API lets every
-signed-in user read the modes. The sign-in screen has a
+that every role sees and can change (sidebar: Integrations, Simulated services), a demo control. The sign-in screen has a
 "Demo accounts" button that opens a dialog: picking a user fills the email and the shared test password, then press Sign in. The API still has no public
 staff list.
 A wrong email or password always shows "Email or password is incorrect"; too many attempts show the wait the API returns.
@@ -259,10 +258,10 @@ the wait time.
 
 ## Simulated services
 
-Each service sits behind its own interface, so a real provider can replace it without changing the workflow. The loan
-operations supervisor and the tenant admin toggle modes on the back office Simulated services screen (sidebar:
-Integrations) or with `PUT /api/simulators/{service}` and the body `{"mode": "normal" | "outage" | "timeout"}`; any other
-role gets `403`. Every signed-in user can read the modes with `GET /api/simulators`.
+Each service sits behind its own interface, so a real provider can replace it without changing the workflow. Any
+signed-in staff user toggles modes on the back office Simulated services screen (sidebar: Integrations) or with
+`PUT /api/simulators/{service}` and the body `{"mode": "normal" | "outage" | "timeout"}`, and reads them with
+`GET /api/simulators`. This is a demo control; a real bank would limit it to an admin.
 
 | Service key | Stands in for |
 |---|---|

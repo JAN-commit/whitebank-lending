@@ -8,7 +8,7 @@ not available with the reason.
 ## ADDED Requirements
 ### Requirement: Report access by role
 The system SHALL serve every report under `GET /reports/*` only to `LOAN_OFFICER`, `APPROVER`, `COLLECTIONS`,
-`CREDIT_RISK`, `COMPLIANCE` and `TENANT_ADMIN` (PRD 4.1). Other roles, including `LOAN_OPS` and `LOAN_OPS_SUPERVISOR`,
+`CREDIT_RISK`, `COMPLIANCE` and `TENANT_ADMIN` (PRD 4.1). Other roles, including `LOAN_OPS`,
 MUST get `403`. A request without a valid token MUST get `401`. Reports are read-only: no report endpoint SHALL change
 data or write a case activity row.
 
@@ -23,13 +23,8 @@ data or write a case activity row.
 - **THEN** the API returns `403`
 
 #### Scenario: Loan ops is refused
-- **GIVEN** a signed-in `LOAN_OPS` user
-- **WHEN** they call `GET /reports/decisions`
-- **THEN** the API returns `403`
-
-#### Scenario: Loan ops supervisor is refused
-- **GIVEN** a signed-in `LOAN_OPS_SUPERVISOR` user
-- **WHEN** they call `GET /reports/funnel`
+- **GIVEN** a signed-in `LOAN_OPS` user (Marco Bautista or Ella Reyes)
+- **WHEN** they call `GET /reports/decisions` or `GET /reports/funnel`
 - **THEN** the API returns `403`, and the back office sidebar shows them no Reports group
 
 #### Scenario: No token
@@ -192,7 +187,7 @@ back office and land on Home like every role, with no case work screens in their
 #### Scenario: Credit risk signs in
 - **GIVEN** the back office login
 - **WHEN** Celia Ortiz (credit risk) signs in
-- **THEN** she lands on Home and the sidebar shows the Reports group and Decisioning, with no case work screens and no "Simulated services" link
+- **THEN** she lands on Home and the sidebar shows the Reports group, Decisioning and the "Simulated services" link, with no case work screens
 
 #### Scenario: Branch officer has no Reports link
 - **GIVEN** the seeded branch officer Grace Lim

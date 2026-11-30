@@ -8,7 +8,6 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 ## 1. Contracts, roles and types
 
 - [x] 1.1 Add `COMPLIANCE`, `CREDIT_RISK`, `COLLECTIONS`, `TENANT_ADMIN` and `REPORT_ROLES` to `packages/shared/src/roles.ts` and the role names in `packages/core/src/`. Verify: `pnpm --filter @whitebank/shared test` and typecheck pass.
-- [x] 1.2 Add `SIMULATOR_CONTROL_ROLES` (`TENANT_ADMIN`, `LOAN_OPS_SUPERVISOR`) to `packages/shared/src/roles.ts`. Verify: typecheck.
 - [x] 1.3 Ports and tokens in `packages/contracts/src/`: `OcrPort`, `AppraisalPort`, `DelinquencyFeedPort`, `CoreServicingPort`, and `exportEscalation` on `KycAmlPort` (design D4, D5). Verify: typecheck.
 - [x] 1.4 Decision types in `packages/decision/src/`: income basis, verified income source, secured pricing, routing, harness types; `ENGINE_VERSION` `engine-1.2.0` (design D3). Verify: typecheck.
 - [x] 1.5 UI types, role labels and reason labels in `packages/ui/src/` for the new roles, statuses, reason codes and actions (plain language, no raw codes). Verify: `pnpm --filter @whitebank/ui test`.
@@ -51,10 +50,9 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 - [x] 8.1 `packages/base/src/collections/` module (feed, queue, contacts, promises, restructure, write-off, recovery, demo clock). Verify: group 18.
 - [ ] 8.2 Back office `/collections`, `/collections/queue`, `/collections/restructuring`, `/collections/write-off`, `/loans/[no]`. Verify: task 18.x for the screen requirement.
 
-## 9. Reports, simulator control, navigation
+## 9. Reports and navigation
 
 - [x] 9.1 `packages/base/src/reports/` module and back office `/reports/*`. Verify: group 19.
-- [x] 9.2 `@Roles(...SIMULATOR_CONTROL_ROLES)` on `PUT /simulators/:service`; e2e helpers toggle as Ella. Verify: group 20 and the existing e2e suite still green.
 - [x] 9.3 Sidebar, Home primary action and shortcuts for the new roles in `packages/ui/src/`. Verify: groups 22 and 23.
 
 ## 10. Tests: `compliance-escalation` (F6)
@@ -198,9 +196,9 @@ Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`. Each new test is named aft
 
 Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`, `packages/shared/src/money.spec.ts` (scenario "Amortizing schedule figures"). Each new test is named after its Scenario and fails without the change.
 
-- [x] 17.1 Existing test "Prepare a ready case" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
-- [x] 17.2 Existing test "Supervisor prepares" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
-- [x] 17.3 Existing test "Wrong role prepares" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
+- [x] 17.1 Existing test "Prepare a ready case" (requirement "Loan operations prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
+- [x] 17.2 Existing test "Another loan ops user prepares" (requirement "Loan operations prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
+- [x] 17.3 Existing test "Wrong role prepares" (requirement "Loan operations prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
 - [x] 17.4 Test "Prepare before the lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
 - [x] 17.5 Test "Approver records a lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
 - [x] 17.6 Test "Conditions note of spaces" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
@@ -249,7 +247,7 @@ Test files: `apps/api/test/reports.e2e-spec.ts`. Each new test is named after it
 - [x] 19.1 Test "Allowed role reads a report" (requirement "Report access by role"). Verify: the test passes.
 - [x] 19.2 Test "Branch officer is refused" (requirement "Report access by role"). Verify: the test passes.
 - [x] 19.3 Test "Loan ops is refused" (requirement "Report access by role"). Verify: the test passes.
-- [ ] 19.4 Test "Loan ops supervisor is refused" (requirement "Report access by role") for the `403`; the sidebar half is a manual walk per `revamp-ui` D8 recorded in `docs/ai-evidence-log.md`. Verify: the test passes and the evidence entry exists.
+- [ ] 19.4 Test "Loan ops is refused" (requirement "Report access by role") also covers Ella Reyes, now loan operations, for the `403`; the sidebar half is a manual walk per `revamp-ui` D8 recorded in `docs/ai-evidence-log.md`. Verify: the test passes and the evidence entry exists.
 - [x] 19.5 Test "No token" (requirement "Report access by role"). Verify: the test passes.
 - [x] 19.6 Test "Rounding" (requirement "Rates from integer counts"). Verify: the test passes.
 - [x] 19.7 Test "Empty denominator" (requirement "Rates from integer counts"). Verify: the test passes.
@@ -272,16 +270,6 @@ Test files: `apps/api/test/reports.e2e-spec.ts`. Each new test is named after it
 - [ ] 19.24 Manual walk "Credit risk signs in" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [ ] 19.25 Manual walk "Branch officer has no Reports link" (requirement "Reports navigation and sign-in") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
-## 20. Tests: `simulator-control` (All)
-
-Test files: `apps/api/test/simulators.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
-
-- [x] 20.1 Test "Supervisor sets an outage" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-- [x] 20.2 Test "Tenant admin sets a timeout" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-- [x] 20.3 Test "Loan officer is refused" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-- [x] 20.4 Test "No token" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-- [x] 20.5 Test "Unknown mode" (requirement "Only tenant admin and supervisor change a simulator"). Verify: the test passes.
-
 ## 21. Tests: `loan-application` (F3/F4/F5)
 
 Test files: `apps/api/test/loan-application.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
@@ -302,13 +290,11 @@ Test files: `apps/api/test/loan-application.e2e-spec.ts`. Each new test is named
 
 Test files: `packages/ui/src/can.spec.ts`, `apps/backoffice/lib/nav.test.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [x] 22.1 Existing test "Loan officer on a recommended case" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
-- [x] 22.2 Existing test "Loan operations user who is not a supervisor" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
-- [x] 22.3 Existing test "Navigation for an approver" (requirement "Hide actions and links the role cannot use") still passes after the change. Verify: the test passes.
-- [x] 22.0 Rewrite the tests of the REMOVED requirement: `apps/backoffice/lib/nav.test.ts` "Simulated services link for every role" and `packages/ui/src/can.spec.ts` "every role opens the simulators" now assert the link and access only for `TENANT_ADMIN` and `LOAN_OPS_SUPERVISOR`. Verify: both files pass.
-- [x] 22.4 Test "Simulated services link for the roles that change simulators" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
-- [x] 22.5 Test "No simulated services link for other roles" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
-- [x] 22.6 Test "Navigation for the restored roles" (requirement "Hide actions and links the role cannot use"). Verify: the test passes.
+- [x] 22.1 Existing test "Loan officer on a recommended case" (requirement "Hide actions a role can never use") still passes after the change. Verify: the test passes.
+- [x] 22.2 Existing test "Loan operations user on a booking another user prepared" (requirement "Hide actions a role can never use") still passes after the change. Verify: the test passes.
+- [x] 22.3 Existing test "Navigation for an approver" (requirement "Hide actions a role can never use") still passes after the change. Verify: the test passes.
+- [x] 22.6 Test "Navigation for the restored roles" (requirement "Hide actions a role can never use"). Verify: the test passes.
+- [x] 22.7 Existing test "Simulated services link for every role" (requirement "Hide actions a role can never use") now also covers the four restored roles (design D7). Verify: the test passes.
 
 ## 23. Tests: `staff-home` (UI)
 
@@ -333,7 +319,7 @@ Test files: `apps/backoffice/lib/home.test.ts`. Each new test is named after its
 
 - [x] 24.1 `docs/build-plan.md` sections 1 (roles), 2 (lifecycle), 3 (data model), 4 (engine), 5 (money), 7 (drop item 1 'home loans out of scope'; item 6 disbursement: developer account for secured loans), 8 (deferrals) and 10 (history), with the honest history (deferred 28 Nov, restored 30 Nov, what did not make the freeze). Shown to John first (source of truth). Verify: read.
 - [x] 24.2 `docs/adr/001-*`: amendment restoring R3a (annual rate in integer basis points a year for amortizing loans) and amending R4 (the amortizing installment is the smallest whole-centavo payment whose last installment is not larger; monthly interest rounded half up; last row takes the remaining balance). Add-on loans keep R4 as is. Verify: read.
-- [x] 24.3 `docs/adr/002-*`: amendment for R2 (`decision` has routing and a harness again), R1 (back office screen list: Decisioning, AML escalations, audit log, intake, committee, collections, reports) and the 29 Nov note (simulators now changed only by tenant admin and loan operations supervisor). Verify: read.
+- [x] 24.3 `docs/adr/002-*`: amendment for R2 (`decision` has routing and a harness again), R1 (back office screen list: Decisioning, AML escalations, audit log, intake, committee, collections, reports) ; the 29 Nov note (every role can toggle the simulators) stays as is (design D7). Verify: read.
 - [x] 24.4 `docs/build-plan.md` section 7 assumptions: any approver may vote on a committee case (design D11); fair collection rules 08:00 to 20:00 Manila, no Sundays, 3 staff calls a day, promises up to 30 days ahead; write-off at 91 days past due; restructure 3 to 36 months with up to 3 months holiday; rule set parameter bounds; LTV exceptions deferred (design D12); home loan terms, insurance, developer payout and the 10 MB intake cap (design D13); the collections demo clock (design D14). Verify: read.
 - [x] 24.5 `docs/design-notes.md` (scope, roles, lifecycle, security boundaries, limitations, still 4 to 6 pages), `docs/system-view.svg` if ports changed, and regenerate `design-notes.pdf`. Verify: read and page count.
 - [x] 24.6 `README.md`: demo users, screens, simulated services and the migration step. Verify: read.
@@ -348,7 +334,7 @@ Not done by the AI: John walks each restored flow in the back office (locally or
 - [ ] 25.2 Walk F8 (Celia drafts, harness, Leo publishes, kill switch).
 - [ ] 25.3 Walk F3 and F4 (Liza Navarro mismatch, Cordillera Foods spreadsheet).
 - [ ] 25.4 Walk F5 and F7 (Carlo Mendoza committee and booking, collections restructure and write-off).
-- [ ] 25.5 Walk Reports and simulator control (Paolo has no Simulated services link and gets 403 in Postman).
+- [ ] 25.5 Walk Reports and the Simulated services link (every role sees it; for example Jun Ramos sets an outage and back to normal).
 
 ## Workflow follow-up
 
