@@ -132,7 +132,7 @@ export class ApplicationsService {
    */
   async list(user: User, status?: ApplicationStatus, q?: string) {
     // A role without case access gets an empty list, matching canView.
-    if (!['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER'].includes(user.role) && !isLoanOps(user.role)) return [];
+    if (!['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'COMPLIANCE'].includes(user.role) && !isLoanOps(user.role)) return [];
     const base: FindOptionsWhere<Application> = {};
     if (status) base.status = status;
     if (user.role === 'APPROVER') base.recommendedAt = Not(IsNull());

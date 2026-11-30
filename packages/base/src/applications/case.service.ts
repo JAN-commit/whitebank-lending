@@ -52,9 +52,12 @@ export class CaseService {
   }
 }
 
-/** Who may see a case. Branch and loan officers see all; approvers once it was recommended; ops once it was approved. */
+/**
+ * Who may see a case. Branch and loan officers see all; approvers once it was recommended; ops once it was approved.
+ * Compliance reads every case (F6, read-only: no case-changing route lists COMPLIANCE in @Roles).
+ */
 export function canView(user: Pick<User, 'role'>, app: Pick<Application, 'recommendedAt' | 'approvedAt'>): boolean {
-  if (user.role === 'LOAN_OFFICER' || user.role === 'BRANCH_OFFICER') return true;
+  if (user.role === 'LOAN_OFFICER' || user.role === 'BRANCH_OFFICER' || user.role === 'COMPLIANCE') return true;
   if (user.role === 'APPROVER') return app.recommendedAt !== null;
   if (isLoanOps(user.role)) return app.approvedAt !== null;
   return false;

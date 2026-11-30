@@ -111,7 +111,10 @@ describe('automated declines carry reason codes', () => {
 
   it('spec credit-decision "Sanctions decline writes case activity": a sanctions decline logs one SYSTEM decision row in the same move', async () => {
     const { detail } = await h.submitted('CUST-004', 50_000, 12);
-    const after = detail.activities.filter((a: { action: string }) => a.action !== 'APPLICATION_CREATED' && a.action !== 'CONSENT_RECORDED' && a.action !== 'APPLICATION_SUBMITTED');
+    const all = detail.activities.filter((a: { action: string }) => a.action !== 'APPLICATION_CREATED' && a.action !== 'CONSENT_RECORDED' && a.action !== 'APPLICATION_SUBMITTED');
+    // F6 (compliance-escalation) adds the escalation and the borrower notice in the same transaction; no other row.
+    expect(all.map((a: { action: string }) => a.action).sort()).toEqual(['AML_ESCALATED', 'BORROWER_NOTIFIED', 'DECISION_DECLINE']);
+    const after = all.filter((a: { action: string }) => a.action.startsWith('DECISION_'));
     expect(after).toHaveLength(1);
     expect(after[0]).toMatchObject({ action: 'DECISION_DECLINE', actorRole: 'SYSTEM', fromStatus: 'SUBMITTED', toStatus: 'DECLINED' });
     expect(after[0].details).toMatchObject({ decisionRecordId: detail.latestDecision.id, ruleSetVersion: 'PL-RS-2', reasons: [expect.objectContaining({ code: 'KO_SANCTIONS' })] });
