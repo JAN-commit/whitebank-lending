@@ -12,6 +12,7 @@ import { CollateralController, PropertyCatalogController } from './collateral/co
 import { CollateralService } from './collateral/collateral.service';
 import { ComplianceController } from './compliance/compliance.controller';
 import { ComplianceService } from './compliance/compliance.service';
+import { CollectionsModule } from './collections/collections.module';
 import { BASE_ENTITIES } from './database/entities';
 import { DecisionService } from './decision/decision.service';
 import { DecisionsController } from './decision/decisions.controller';
@@ -26,7 +27,7 @@ import { IntakeService } from './intake/intake.service';
  * imports this module must provide them (apps/api binds them to the simulator fakes in a global SimulatorsModule).
  */
 @Module({
-  imports: [TypeOrmModule.forFeature(BASE_ENTITIES)],
+  imports: [TypeOrmModule.forFeature(BASE_ENTITIES), CollectionsModule],
   controllers: [HealthController, AuthController, CatalogController, ApplicationsController, DecisionsController,
     ComplianceController, GovernanceController, IntakeController, CollateralController, PropertyCatalogController],
   providers: [CaseService, ApplicationsService, DecisionService, ReviewService, BookingService, InfoRequestService,

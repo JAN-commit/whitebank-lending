@@ -48,7 +48,7 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 
 ## 8. F7 collections
 
-- [ ] 8.1 `packages/base/src/collections/` module (feed, queue, contacts, promises, restructure, write-off, recovery, demo clock). Verify: group 18.
+- [x] 8.1 `packages/base/src/collections/` module (feed, queue, contacts, promises, restructure, write-off, recovery, demo clock). Verify: group 18.
 - [ ] 8.2 Back office `/collections`, `/collections/queue`, `/collections/restructuring`, `/collections/write-off`, `/loans/[no]`. Verify: task 18.x for the screen requirement.
 
 ## 9. Reports, simulator control, navigation
@@ -213,33 +213,33 @@ Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`, `packages/shared/src/money
 
 Test files: `apps/api/test/collections.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 18.1 Test "Load the feed" (requirement "Daily delinquency feed"). Verify: the test passes.
-- [ ] 18.2 Test "Load twice" (requirement "Daily delinquency feed"). Verify: the test passes.
-- [ ] 18.3 Test "Feed outage" (requirement "Daily delinquency feed"). Verify: the test passes.
-- [ ] 18.4 Test "Call and promise" (requirement "Calls and promises within fair collection rules"). Verify: the test passes.
-- [ ] 18.5 Test "Call on Sunday" (requirement "Calls and promises within fair collection rules"). Verify: the test passes.
-- [ ] 18.6 Test "Promise out of range" (requirement "Calls and promises within fair collection rules"). Verify: the test passes.
-- [ ] 18.7 Test "Above authority, then approved" (requirement "Restructuring within authority"). Verify: the test passes.
-- [ ] 18.8 Test "Approve before a proposal" (requirement "Restructuring within authority"). Verify: the test passes.
-- [ ] 18.9 Test "Proposal out of bounds" (requirement "Restructuring within authority"). Verify: the test passes.
-- [ ] 18.10 Test "Reject note too short" (requirement "Restructuring within authority"). Verify: the test passes.
-- [ ] 18.11 Test "Approve sent twice" (requirement "Restructure booked once in core servicing"). Verify: the test passes.
-- [ ] 18.12 Test "Core timeout then retry" (requirement "Restructure booked once in core servicing"). Verify: the test passes.
-- [ ] 18.13 Test "Write-off approved" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
-- [ ] 18.14 Test "Not eligible" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
-- [ ] 18.15 Test "Justification too short" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
-- [ ] 18.16 Test "Recovery before write-off" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
-- [ ] 18.17 Test "Recovery above the unrecovered balance" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
-- [ ] 18.18 Test "Collector approves a write-off" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
-- [ ] 18.19 Test "Write-off above authority" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
-- [ ] 18.20 Test "Write-off approve sent twice" (requirement "Write-off booked once in core servicing"). Verify: the test passes.
-- [ ] 18.21 Test "Core outage on write-off" (requirement "Write-off booked once in core servicing"). Verify: the test passes.
-- [ ] 18.22 Test "Restructure history" (requirement "Every collections step is logged"). Verify: the test passes.
-- [ ] 18.23 Test "Loan officer on collections" (requirement "Collections role boundaries"). Verify: the test passes.
-- [ ] 18.24 Test "Collector approves" (requirement "Collections role boundaries"). Verify: the test passes.
-- [ ] 18.25 Test "Jun sets a Sunday" (requirement "Collections demo clock"). Verify: the test passes.
-- [ ] 18.26 Test "Demo controls off" (requirement "Collections demo clock"). Verify: the test passes.
-- [ ] 18.27 Test "Approver sets the clock" (requirement "Collections demo clock"). Verify: the test passes.
+- [x] 18.1 Test "Load the feed" (requirement "Daily delinquency feed"). Verify: the test passes.
+- [x] 18.2 Test "Load twice" (requirement "Daily delinquency feed"). Verify: the test passes.
+- [x] 18.3 Test "Feed outage" (requirement "Daily delinquency feed"). Verify: the test passes.
+- [x] 18.4 Test "Call and promise" (requirement "Calls and promises within fair collection rules"). Verify: the test passes.
+- [x] 18.5 Test "Call on Sunday" (requirement "Calls and promises within fair collection rules"). Verify: the test passes.
+- [x] 18.6 Test "Promise out of range" (requirement "Calls and promises within fair collection rules"). Verify: the test passes.
+- [x] 18.7 Test "Above authority, then approved" (requirement "Restructuring within authority"). Verify: the test passes.
+- [x] 18.8 Test "Approve before a proposal" (requirement "Restructuring within authority"). Verify: the test passes.
+- [x] 18.9 Test "Proposal out of bounds" (requirement "Restructuring within authority"). Verify: the test passes.
+- [x] 18.10 Test "Reject note too short" (requirement "Restructuring within authority"). Verify: the test passes.
+- [x] 18.11 Test "Approve sent twice" (requirement "Restructure booked once in core servicing"). Verify: the test passes.
+- [x] 18.12 Test "Core timeout then retry" (requirement "Restructure booked once in core servicing"). Verify: the test passes.
+- [x] 18.13 Test "Write-off approved" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
+- [x] 18.14 Test "Not eligible" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
+- [x] 18.15 Test "Justification too short" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
+- [x] 18.16 Test "Recovery before write-off" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
+- [x] 18.17 Test "Recovery above the unrecovered balance" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
+- [x] 18.18 Test "Collector approves a write-off" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
+- [x] 18.19 Test "Write-off above authority" (requirement "Write-off and recovery with maker-checker"). Verify: the test passes.
+- [x] 18.20 Test "Write-off approve sent twice" (requirement "Write-off booked once in core servicing"). Verify: the test passes.
+- [x] 18.21 Test "Core outage on write-off" (requirement "Write-off booked once in core servicing"). Verify: the test passes.
+- [x] 18.22 Test "Restructure history" (requirement "Every collections step is logged"). Verify: the test passes.
+- [x] 18.23 Test "Loan officer on collections" (requirement "Collections role boundaries"). Verify: the test passes.
+- [x] 18.24 Test "Collector approves" (requirement "Collections role boundaries"). Verify: the test passes.
+- [x] 18.25 Test "Jun sets a Sunday" (requirement "Collections demo clock"). Verify: the test passes.
+- [x] 18.26 Test "Demo controls off" (requirement "Collections demo clock"). Verify: the test passes.
+- [x] 18.27 Test "Approver sets the clock" (requirement "Collections demo clock"). Verify: the test passes.
 - [ ] 18.28 Manual walk "Blocked call on screen" (requirement "Collections screens") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
 ## 19. Tests: `reporting` (Reports)
