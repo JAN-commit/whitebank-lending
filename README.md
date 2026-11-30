@@ -3,7 +3,7 @@
 Staff web app (back office) and API for a bank's personal loan origination: application, automated
 credit decision, referral review and approval within authority limits, and idempotent booking and disbursement. It
 implements the challenge's required slice of the WhiteBank Lending PRD (flows F1 and F2 and the failure case) and, on
-the same engine, case history and booking path, flows F3 to F8 and Reports, with nine staff roles.
+the same engine, case history and booking path, flows F3 to F8 and Reports, with eight staff roles.
 
 **Every external service is simulated, and all data is synthetic.** No real provider is called. No real person,
 credential or account is used.
