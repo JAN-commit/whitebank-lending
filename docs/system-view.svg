@@ -15,7 +15,7 @@
   <rect class="grp" x="10" y="40" width="170" height="130" rx="10"/>
   <text class="t" x="22" y="62">Browser</text>
   <rect class="box" x="22" y="74" width="146" height="84" rx="8"/>
-  <text class="t" x="32" y="94">Next.js 16 staff apps</text>
+  <text class="t" x="32" y="94">Next.js 16 back office</text>
   <text class="s" x="32" y="112">back office (simulators inside)</text>
   <text class="s" x="32" y="128">hides actions by role,</text>
   <text class="s" x="32" y="144">but holds no rules</text>

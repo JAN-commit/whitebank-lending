@@ -5,7 +5,7 @@
 # the free database expires 30 days after it is created.
 #
 # Public URLs: Render names each service <name>.onrender.com. If a name is already taken, Render adds a suffix; then
-# update NEXT_PUBLIC_API_URL (and redeploy the two staff apps) and WEB_ORIGINS in the dashboard.
+# update NEXT_PUBLIC_API_URL (and redeploy the back office) and WEB_ORIGINS in the dashboard.
 
 databases:
   - name: wb-lending-db

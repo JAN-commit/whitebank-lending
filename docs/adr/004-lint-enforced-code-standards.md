@@ -7,7 +7,7 @@ ADR-002 R2 sets one-way package dependencies, and AGENTS.md says a decision must
 Before this ADR only review and the pnpm workspace protected those rules. pnpm stops an import of a package that is not
 listed in `package.json`. It does not stop a deep `/src` import, a relative path into another workspace, a dependency
 added against R2, or `Date.now()` inside the decision engine. Nothing measured function size either. A check on 28 Nov
-2026 found 44 functions over complexity 10 (worst: `ApplicationForm` 99, `LoanPage` 92, `decide()` 53) and no boundary
+2026 found 44 functions over complexity 10 alone (worst: `ApplicationForm` 99, `LoanPage` 92, `decide()` 53) and no boundary
 violations.
 
 ## Decision
@@ -24,7 +24,7 @@ violations.
   are passed in by the caller.
 - **R4.** Size and complexity are warnings in every workspace: `complexity` 10, `max-depth` 4, `max-lines-per-function`
   80 (blank lines and comments not counted), `max-params` 5. `pnpm lint` does not fail on them. The 58 warnings at
-  adoption are the refactor backlog. Each refactor is its own small change, and turning them into errors is a later
+  adoption (all four rules) are the refactor backlog. Each refactor is its own small change, and turning them into errors is a later
   decision.
 - **R5.** Every workspace config is `withStandards(base|next, '<name>')`. A new workspace needs an `ALLOWED` row. A
   test in `packages/config/eslint/standards.test.mjs` fails until the row exists. In flat config every override block
@@ -45,4 +45,5 @@ violations.
   The escape regex is name-based. It can miss a relative import into an unlisted sibling folder, because no package
   sets `rootDir`. It can also wrongly flag an internal folder named like a workspace (`core`, `api`, `ui`) that has a
   `src`, `lib` or `test` child. Nothing matches today.
-- Harder: 61 warnings in lint output until the backlog shrinks.
+- Harder: size and complexity warnings stay in lint output until the backlog shrinks (58 at adoption; the count moves
+  with each change).
