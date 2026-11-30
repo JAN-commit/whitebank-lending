@@ -2,7 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { DomainError } from '@whitebank/core';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { buildSchedule } from '@whitebank/shared';
+import { buildAmortizingSchedule, buildSchedule } from '@whitebank/shared';
 import { CoreBankingPort, CreateLoanRequest, CreateLoanResponse, ExternalServiceError, QuoteRequest, QuoteResponse } from '@whitebank/contracts';
 import { SimCoreLoan } from './sim-records.entity';
 import { SimulatorSettingsService } from './simulator-settings.service';
@@ -31,6 +31,7 @@ export class FakeCoreBanking implements CoreBankingPort {
       lastInstallmentCentavos: rows[rows.length - 1].totalCentavos,
       tenorMonths: req.tenorMonths,
       rateBpMonthly: req.rateBpMonthly,
+      ...(req.annualRateBp != null ? { annualRateBp: req.annualRateBp } : {}),
       effectiveRatePctMonthly: effectiveMonthlyRate(req.principalCentavos, rows.map((r) => r.totalCentavos)),
     };
   }
@@ -51,9 +52,18 @@ export class FakeCoreBanking implements CoreBankingPort {
   }
 }
 
-/** Add-on schedule. A zero or negative rate is refused so a missing rate can never book a 0% loan. */
-function schedule(req: { principalCentavos: number; rateBpMonthly: number; tenorMonths: number }, start: string) {
-  if (req.rateBpMonthly <= 0) {
+/**
+ * Add-on schedule (ADR-001 R3), or amortizing for secured loans (R3a). The method must match the rate given, and a
+ * zero or negative rate is refused, so a missing rate can never book a 0% loan.
+ */
+function schedule(req: { principalCentavos: number; rateBpMonthly: number; tenorMonths: number; pricingMethod?: 'ADD_ON' | 'AMORTIZING'; annualRateBp?: number }, start: string) {
+  if (req.pricingMethod === 'AMORTIZING') {
+    if (req.annualRateBp == null || req.annualRateBp <= 0 || req.rateBpMonthly !== 0) {
+      throw new DomainError(HttpStatus.BAD_REQUEST, 'PRICING_MISMATCH', 'The pricing method and the rate sent to core banking do not match.');
+    }
+    return buildAmortizingSchedule(req.principalCentavos, req.annualRateBp, req.tenorMonths, start);
+  }
+  if (req.annualRateBp != null || req.rateBpMonthly <= 0) {
     throw new DomainError(HttpStatus.BAD_REQUEST, 'PRICING_MISMATCH', 'The rate sent to core banking is missing or not positive.');
   }
   return buildSchedule(req.principalCentavos, req.rateBpMonthly, req.tenorMonths, start);

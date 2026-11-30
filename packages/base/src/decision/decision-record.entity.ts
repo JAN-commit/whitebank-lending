@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
-import { DecisionInputs, DecisionResult, Outcome } from '@whitebank/decision';
+import { DecisionInputs, DecisionResult, Outcome, Routing } from '@whitebank/decision';
 
 /** Append-only. Stores the exact inputs and rule set version so the decision can be replayed. */
 @Entity('decision_records')
@@ -15,5 +15,7 @@ export class DecisionRecord {
   @Column({ type: 'varchar', nullable: true }) grade: string | null;
   @Column({ type: 'jsonb' }) inputs: DecisionInputs;
   @Column({ type: 'jsonb' }) result: DecisionResult;
+  /** F8: where automation sent the case (mode, kill switch, routed status). Null on records from before routing (= LIVE). */
+  @Column({ type: 'jsonb', nullable: true }) routing: Routing | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt: Date;
 }

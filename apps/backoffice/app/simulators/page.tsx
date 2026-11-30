@@ -10,11 +10,15 @@ const MODE_LABEL: Record<Mode, string> = { normal: 'Normal', outage: 'Outage', t
 /** Where in the loan flow the API calls each service (shown in the info dialog). */
 const USED: Record<string, { when: string; who: string }> = {
   credit_bureau: { when: 'Automated decision, right after an application is submitted.', who: 'Pulls the credit score and existing debts that the rule set uses to grade the applicant.' },
-  kyc_aml: { when: 'Automated decision, together with the credit bureau check.', who: 'Confirms the applicant is who they say they are and is not on a sanctions or watch list.' },
+  kyc_aml: { when: 'Automated decision, together with the credit bureau check; and when Compliance exports an AML escalation.', who: 'Confirms the applicant is who they say they are and is not on a sanctions or watch list, and receives reviewed AML escalations.' },
   core_banking: { when: 'Loan quote on the application, the disclosure at borrower acceptance, and booking.', who: 'Computes the amortization quote, then creates the loan account and its repayment schedule.' },
   disbursement: { when: 'After booking, when the funds are released.', who: 'Sends the loan proceeds to the borrower account. Runs once per loan, even on retry.' },
   statement_analysis: { when: 'When an officer asks for more information and bank statements are uploaded.', who: 'Reads the statements to confirm salary and recurring obligations for the review.' },
   e_signature: { when: 'Borrower acceptance, after the loan is approved and before booking.', who: 'Records that the borrower signed the loan disclosure.' },
+  ocr: { when: 'Scanning an ID or payslip on a draft, and partner spreadsheet or email intake.', who: 'Reads the document and returns the fields it found, with a confidence for intake files.' },
+  appraisal: { when: 'When a loan officer requests the appraisal of a home loan collateral.', who: 'Returns the appraised value of the property, from which the loan-to-value is computed.' },
+  delinquency_feed: { when: 'When collections loads the daily delinquency feed.', who: 'Lists the serviced loans that are past due, with their balance and contact history.' },
+  core_servicing: { when: 'When an approver approves a restructure or a write-off.', who: 'Books the restructure or write-off in core banking, once per request even on retry.' },
 };
 const INFO: Record<string, { name: string; port: string; effect: Record<Mode, string> }> = {
   credit_bureau: { name: 'Credit bureau', port: 'CreditBureauPort', effect: { normal: 'Returns synthetic bureau reports.', outage: 'New decisions go to Pending manual review. Nothing is declined because of the outage.', timeout: 'No response in time: same as outage, manual review.' } },
@@ -23,6 +27,10 @@ const INFO: Record<string, { name: string; port: string; effect: Record<Mode, st
   disbursement: { name: 'Disbursement', port: 'DisbursementPort', effect: { normal: 'Releases funds to the borrower (simulated).', outage: 'Payout fails; the loan stays booked. Retry pays out once.', timeout: 'Pays, then the response is lost. Retry finds the same payout.' } },
   statement_analysis: { name: 'Bank statement analysis', port: 'StatementAnalysisPort', effect: { normal: 'Confirms salary and recurring obligations from uploaded statements.', outage: 'The upload cannot be analysed; the case keeps waiting. Retry is safe.', timeout: 'No response in time: same as outage.' } },
   e_signature: { name: 'E-signature', port: 'ESignaturePort', effect: { normal: 'Records the borrower signature.', outage: 'Borrower acceptance cannot be recorded until restored.', timeout: 'Acceptance fails with a timeout.' } },
+  ocr: { name: 'Document reader (OCR)', port: 'OcrPort', effect: { normal: 'Reads IDs, payslips and intake files.', outage: 'Scans and intake uploads fail; nothing is recorded and no draft is created. Retry is safe.', timeout: 'No response in time: same as outage.' } },
+  appraisal: { name: 'Property appraisal', port: 'AppraisalPort', effect: { normal: 'Returns the appraised value of a collateral.', outage: 'The appraisal fails and no value is stored. Retry is safe.', timeout: 'No response in time: same as outage.' } },
+  delinquency_feed: { name: 'Delinquency feed', port: 'DelinquencyFeedPort', effect: { normal: 'Returns the daily list of past-due loans.', outage: 'The feed cannot be loaded and no account is created. Retry is safe.', timeout: 'No response in time: same as outage.' } },
+  core_servicing: { name: 'Core banking servicing', port: 'CoreServicingPort', effect: { normal: 'Books restructures and write-offs.', outage: 'Booking fails before anything is booked; the request stays pending. Retry is safe.', timeout: 'Books, then the response is lost. Retry finds the same booking; no duplicate.' } },
 };
 
 export default function SimulatorsPage() {

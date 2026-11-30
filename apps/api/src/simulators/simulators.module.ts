@@ -6,7 +6,11 @@ import { FakeDisbursement } from './fake-disbursement';
 import { FakeESignature } from './fake-e-signature';
 import { FakeKycAml } from './fake-kyc-aml';
 import { FakeStatementAnalysis } from './fake-statement-analysis';
-import { CORE_BANKING, CREDIT_BUREAU, DISBURSEMENT, E_SIGNATURE, KYC_AML, STATEMENT_ANALYSIS } from '@whitebank/contracts';
+import { FakeAppraisal } from './fake-appraisal';
+import { FakeCoreServicing } from './fake-core-servicing';
+import { FakeDelinquencyFeed } from './fake-delinquency-feed';
+import { FakeOcr } from './fake-ocr';
+import { APPRAISAL, CORE_BANKING, CORE_SERVICING, CREDIT_BUREAU, DELINQUENCY_FEED, DISBURSEMENT, E_SIGNATURE, KYC_AML, OCR, STATEMENT_ANALYSIS } from '@whitebank/contracts';
 import { SIM_ENTITIES } from './sim-entities';
 import { SimulatorSettingsService } from './simulator-settings.service';
 import { SimulatorsController } from './simulators.controller';
@@ -27,7 +31,11 @@ import { SimulatorsController } from './simulators.controller';
     { provide: DISBURSEMENT, useClass: FakeDisbursement },
     { provide: E_SIGNATURE, useClass: FakeESignature },
     { provide: STATEMENT_ANALYSIS, useClass: FakeStatementAnalysis },
+    { provide: OCR, useClass: FakeOcr },
+    { provide: APPRAISAL, useClass: FakeAppraisal },
+    { provide: DELINQUENCY_FEED, useClass: FakeDelinquencyFeed },
+    { provide: CORE_SERVICING, useClass: FakeCoreServicing },
   ],
-  exports: [CREDIT_BUREAU, KYC_AML, CORE_BANKING, DISBURSEMENT, E_SIGNATURE, STATEMENT_ANALYSIS, SimulatorSettingsService],
+  exports: [CREDIT_BUREAU, KYC_AML, CORE_BANKING, DISBURSEMENT, E_SIGNATURE, STATEMENT_ANALYSIS, OCR, APPRAISAL, DELINQUENCY_FEED, CORE_SERVICING, SimulatorSettingsService],
 })
 export class SimulatorsModule {}

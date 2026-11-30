@@ -19,3 +19,14 @@ export class SimDisbursement {
   @Column({ type: 'jsonb' }) payload: unknown;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt: Date;
 }
+
+/** Restructures and write-offs the simulated core has booked, by idempotency key (collections, F7). */
+@Entity('sim_core_servicing')
+export class SimCoreServicing {
+  @PrimaryColumn({ name: 'idempotency_key' }) idempotencyKey: string;
+  @Column() kind: string; // RESTRUCTURE or WRITE_OFF
+  @Column({ name: 'loan_no' }) loanNo: string;
+  @Column({ name: 'core_reference', unique: true }) coreReference: string;
+  @Column({ type: 'jsonb' }) payload: unknown;
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt: Date;
+}

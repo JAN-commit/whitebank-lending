@@ -7,18 +7,18 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 
 ## 1. Contracts, roles and types
 
-- [ ] 1.1 Add `COMPLIANCE`, `CREDIT_RISK`, `COLLECTIONS`, `TENANT_ADMIN` and `REPORT_ROLES` to `packages/shared/src/roles.ts` and the role names in `packages/core/src/`. Verify: `pnpm --filter @whitebank/shared test` and typecheck pass.
-- [ ] 1.2 Add `SIMULATOR_CONTROL_ROLES` (`TENANT_ADMIN`, `LOAN_OPS_SUPERVISOR`) to `packages/shared/src/roles.ts`. Verify: typecheck.
-- [ ] 1.3 Ports and tokens in `packages/contracts/src/`: `OcrPort`, `AppraisalPort`, `DelinquencyFeedPort`, `CoreServicingPort`, and `exportEscalation` on `KycAmlPort` (design D4, D5). Verify: typecheck.
-- [ ] 1.4 Decision types in `packages/decision/src/`: income basis, verified income source, secured pricing, routing, harness types; `ENGINE_VERSION` `engine-1.2.0` (design D3). Verify: typecheck.
-- [ ] 1.5 UI types, role labels and reason labels in `packages/ui/src/` for the new roles, statuses, reason codes and actions (plain language, no raw codes). Verify: `pnpm --filter @whitebank/ui test`.
+- [x] 1.1 Add `COMPLIANCE`, `CREDIT_RISK`, `COLLECTIONS`, `TENANT_ADMIN` and `REPORT_ROLES` to `packages/shared/src/roles.ts` and the role names in `packages/core/src/`. Verify: `pnpm --filter @whitebank/shared test` and typecheck pass.
+- [x] 1.2 Add `SIMULATOR_CONTROL_ROLES` (`TENANT_ADMIN`, `LOAN_OPS_SUPERVISOR`) to `packages/shared/src/roles.ts`. Verify: typecheck.
+- [x] 1.3 Ports and tokens in `packages/contracts/src/`: `OcrPort`, `AppraisalPort`, `DelinquencyFeedPort`, `CoreServicingPort`, and `exportEscalation` on `KycAmlPort` (design D4, D5). Verify: typecheck.
+- [x] 1.4 Decision types in `packages/decision/src/`: income basis, verified income source, secured pricing, routing, harness types; `ENGINE_VERSION` `engine-1.2.0` (design D3). Verify: typecheck.
+- [x] 1.5 UI types, role labels and reason labels in `packages/ui/src/` for the new roles, statuses, reason codes and actions (plain language, no raw codes). Verify: `pnpm --filter @whitebank/ui test`.
 
 ## 2. Data and shared money
 
-- [ ] 2.1 Entities for the restored modules and new columns, and one migration `RestoreFullScope` in `packages/base/src/database/migrations/`, registered in `index.ts` (design D2). Verify: on a fresh DB migrate up, down and up again with no error.
-- [ ] 2.2 Seeds in `packages/fixtures/src/`: users and applicants of design D8, home loan product and `HL-RS-1`, sample intake files, feed loans, appraisal titles, KYC profiles. Verify: `pnpm --filter @whitebank/api seed` twice on a fresh DB, no duplicates.
-- [ ] 2.3 Fakes in `apps/api/src/simulators/` for each new port, each with `normal|outage|timeout`; register services in `SIMULATED_SERVICES`. Verify: fake unit specs.
-- [ ] 2.4 Amortizing schedule implementation in `packages/shared/src/money.ts` (restore ADR-001 R3a). Verify: `money.spec.ts` case "Amortizing schedule figures" (PHP 4,500,000, 180 rows, first interest PHP 30,000, installment PHP 43,004.35, reconciles).
+- [x] 2.1 Entities for the restored modules and new columns, and one migration `RestoreFullScope` in `packages/base/src/database/migrations/`, registered in `index.ts` (design D2). Verify: on a fresh DB migrate up, down and up again with no error.
+- [x] 2.2 Seeds in `packages/fixtures/src/`: users and applicants of design D8, home loan product and `HL-RS-1`, sample intake files, feed loans, appraisal titles, KYC profiles. Verify: `pnpm --filter @whitebank/api seed` twice on a fresh DB, no duplicates.
+- [x] 2.3 Fakes in `apps/api/src/simulators/` for each new port, each with `normal|outage|timeout`; register services in `SIMULATED_SERVICES`. Verify: fake unit specs.
+- [x] 2.4 Amortizing schedule implementation in `packages/shared/src/money.ts` (restore ADR-001 R3a). Verify: `money.spec.ts` case "Amortizing schedule figures" (PHP 4,500,000, 180 rows, first interest PHP 30,000, installment PHP 43,004.35, reconciles).
 
 ## 3. F6 compliance escalation
 
@@ -205,7 +205,7 @@ Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`, `packages/shared/src/money
 - [ ] 17.5 Test "Approver records a lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
 - [ ] 17.6 Test "Conditions note of spaces" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
 - [ ] 17.7 Test "Second lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
-- [ ] 17.8 Test "Amortizing schedule figures" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
+- [x] 17.8 Test "Amortizing schedule figures" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
 - [ ] 17.9 Test "Carlo's booking" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
 - [ ] 17.10 Test "Confirm sent twice" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
 
