@@ -32,13 +32,13 @@ function DemoAccounts({ accounts = [], password, onPick }: { accounts?: DemoAcco
     <>
       <Button variant="secondary" className="demo-open mt-3 w-full" aria-haspopup="dialog" onClick={() => setOpen(true)}>Demo accounts</Button>
       <ViewDialog open={open} title="Demo accounts" onClose={() => setOpen(false)}>
-        <p className="muted mt-0 mb-3 text-[13px]">Synthetic users with the test password {password}. Pick one to fill the form, then press Sign in.</p>
+        <p className="muted mt-0 mb-3 text-[13px]">Synthetic users, test password {password}. Pick one to fill the form, then press Sign in.</p>
         {roles.map((r) => (
           <section key={r} className="demo-role" aria-labelledby={`demo-role-${r}`}>
             <p id={`demo-role-${r}`} className="demo-role-t">{ROLE_LABEL[r]}</p>
-            <div className="demo-accts-grid">
+            <div className="demo-accts">
               {accounts.filter((a) => a.role === r).map((a) => (
-                <Button key={a.email} variant="secondary" size="sm" className="demo-acct h-auto flex-col items-start justify-center text-left whitespace-normal" aria-label={`Fill sign-in as ${a.name}, ${ROLE_LABEL[a.role]}`} onClick={() => pick(a)}>
+                <Button key={a.email} variant="secondary" size="sm" className="demo-acct" aria-label={`Fill sign-in as ${a.name}, ${ROLE_LABEL[a.role]}`} onClick={() => pick(a)}>
                   <b>{a.name}</b>
                 </Button>
               ))}
