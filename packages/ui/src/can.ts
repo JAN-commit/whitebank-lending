@@ -4,16 +4,19 @@
  * maker-checker and the authority limit again on every call, in the same order (review.service; booking.service, merge-loan-ops-roles D3).
  * Pure: no React, no fetch, so it is unit tested in can.spec.ts.
  */
+import { REPORT_ROLES } from '@whitebank/shared';
 import type { Role, Status } from './types';
 
 /** Every action button a case screen can show. */
 export type CaseAction =
   | 'editDraft' | 'retryDecision' | 'requestInfo' | 'recommend' | 'simulateUpload' | 'recordAcceptance'
   | 'approve' | 'decline' | 'return'
-  | 'prepareBooking' | 'confirmBooking' | 'retryBooking';
+  | 'prepareBooking' | 'confirmBooking' | 'retryBooking'
+  // F5 secured home loan (restore-full-scope): collateral, committee vote, and the closing steps before booking.
+  | 'registerCollateral' | 'orderAppraisal' | 'committeeVote' | 'recordLien' | 'recordInsurance' | 'conditionsMet';
 
 /** Why an action is hidden. Only `maker` and `limit` carry a note for the user. */
-export type HideReason = 'role' | 'status' | 'maker' | 'limit' | 'recommendation';
+export type HideReason = 'role' | 'status' | 'maker' | 'limit' | 'recommendation' | 'secured' | 'done';
 
 export interface Permission { show: boolean; reason?: HideReason; note?: string }
 
@@ -22,13 +25,20 @@ export interface PermissionUser { id: string; role: Role; authorityLimitCentavos
 
 /** The case fields the decision needs (all in the case detail the API returns). */
 export interface PermissionCase {
-  application: { status: Status };
+  application: { status: Status; product?: { secured?: boolean }; committeeResolution?: { outcome: string; conditionsMetAt: string | null } | null };
   recommendations: { officerId: string; action: string; amountCentavos: number | null; active: boolean }[];
   booking: { preparedById: string } | null;
+  /** F5: present on a secured case once collateral is registered. */
+  collateral?: { appraisedValueCentavos: number | null; lienStatus: string; fireInsurance: string; mriInsurance: string } | null;
+  committee?: { votes: { approverId: string }[] } | null;
 }
 
 /** Back office screens, by the path the sidebar links to. */
-export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/applications/new' | '/approvals' | '/booking' | '/disbursements' | '/exceptions' | '/simulators';
+export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/applications/new' | '/approvals' | '/booking' | '/disbursements' | '/exceptions' | '/simulators'
+  // Restored flows (restore-full-scope): F4 intake, F5 committee, F6 compliance, F8 decisioning, F7 collections, reports.
+  | '/intake' | '/committee' | '/aml' | '/audit' | '/decisioning'
+  | '/collections' | '/collections/queue' | '/collections/restructuring' | '/collections/write-off'
+  | '/reports/funnel' | '/reports/turnaround' | '/reports/decisions' | '/reports/portfolio' | '/reports/collections';
 
 export const NOTE = {
   makerApproval: 'You prepared this case. Another approver must decide.',
@@ -37,7 +47,10 @@ export const NOTE = {
 } as const;
 
 const OFFICERS: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER'];
+/** The roles that work cases (queues, SLA, case actions). The restored roles do not. */
 const ALL: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'];
+const EVERY: Role[] = [...ALL, 'COMPLIANCE', 'CREDIT_RISK', 'TENANT_ADMIN', 'COLLECTIONS'];
+const REPORTS: Role[] = [...REPORT_ROLES];
 const LOAN_OPS: Role[] = ['LOAN_OPS'];
 
 /** Who may ever use each action, and in which statuses the API accepts it. */
@@ -54,7 +67,14 @@ const RULES: Record<CaseAction, { roles: Role[]; statuses: Status[] }> = {
   prepareBooking: { roles: LOAN_OPS, statuses: ['READY_FOR_BOOKING'] },
   confirmBooking: { roles: LOAN_OPS, statuses: ['BOOKING_PENDING_CHECK'] },
   retryBooking: { roles: LOAN_OPS, statuses: ['BOOKING_FAILED', 'BOOKED'] },
+  registerCollateral: { roles: ['LOAN_OFFICER'], statuses: ['REFERRED', 'INFO_REQUESTED'] },
+  orderAppraisal: { roles: ['LOAN_OFFICER'], statuses: ['REFERRED', 'INFO_REQUESTED'] },
+  committeeVote: { roles: ['APPROVER'], statuses: ['RECOMMENDED'] },
+  recordLien: { roles: LOAN_OPS, statuses: ['APPROVED', 'READY_FOR_BOOKING'] },
+  recordInsurance: { roles: LOAN_OPS, statuses: ['APPROVED', 'READY_FOR_BOOKING'] },
+  conditionsMet: { roles: LOAN_OPS, statuses: ['APPROVED', 'READY_FOR_BOOKING'] },
 };
+const SECURED_ONLY: CaseAction[] = ['registerCollateral', 'orderAppraisal', 'committeeVote', 'recordLien', 'recordInsurance', 'conditionsMet'];
 
 const APPROVAL: CaseAction[] = ['approve', 'decline', 'return'];
 const CHECKER: CaseAction[] = ['confirmBooking', 'retryBooking'];
@@ -70,6 +90,23 @@ export function can(user: PermissionUser, action: CaseAction, detail: Permission
   const rule = RULES[action];
   if (!rule.roles.includes(user.role)) return hide('role');
   if (!rule.statuses.includes(detail.application.status)) return hide('status');
+
+  // F5: a secured case is decided by the committee (no single approval) and has its own collateral steps.
+  const secured = !!detail.application.product?.secured;
+  if (SECURED_ONLY.includes(action) && !secured) return hide('secured');
+  if (APPROVAL.includes(action) && secured) return hide('secured');
+  const c = detail.collateral;
+  if (action === 'registerCollateral' && c) return hide('done');
+  if (action === 'orderAppraisal' && (!c || c.appraisedValueCentavos != null)) return hide(c ? 'done' : 'status');
+  if (action === 'committeeVote' && (detail.committee?.votes ?? []).some((v) => v.approverId === user.id)) return hide('done');
+  if (['recordLien', 'recordInsurance'].includes(action) && !c) return hide('status');
+  if (action === 'recordLien' && c?.lienStatus === 'REGISTERED') return hide('done');
+  if (action === 'recordInsurance' && c?.fireInsurance === 'ASSIGNED' && c?.mriInsurance === 'ASSIGNED') return hide('done');
+  if (action === 'conditionsMet') {
+    const r = detail.application.committeeResolution;
+    if (r?.outcome !== 'APPROVED') return hide('status');
+    if (r.conditionsMetAt) return hide('done');
+  }
 
   if (APPROVAL.includes(action)) {
     const rec = detail.recommendations.find((r) => r.active);
@@ -96,16 +133,34 @@ export function noteFor(user: PermissionUser, actions: CaseAction[], detail: Per
 
 /** Back office screens per role. The sidebar and the landing page read this; the API checks access again. */
 const SCREENS: Record<ScreenKey, Role[]> = {
-  '/home': ALL,
+  '/home': EVERY,
   '/queues': ALL,
   '/sla': ALL,
-  '/applications': ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER'],
+  // Compliance reads the case list and case detail but never changes a case (spec compliance-escalation).
+  '/applications': ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'COMPLIANCE'],
   '/applications/new': OFFICERS,
   '/approvals': ['APPROVER'],
   '/booking': LOAN_OPS,
   '/disbursements': LOAN_OPS,
   '/exceptions': LOAN_OPS,
-  '/simulators': ALL, // every role may open the simulator toggles (demo control; the API already lets any staff user change them)
+  // Every staff role may open the simulator toggles (demo control; the API lets any staff user change them, John 29 Nov).
+  '/simulators': EVERY,
+  '/intake': OFFICERS, // spec partner-intake: branch and loan officers
+  '/committee': ['APPROVER'], // spec home-loan-committee: any approver votes
+  '/aml': ['COMPLIANCE'],
+  '/audit': ['COMPLIANCE'],
+  '/decisioning': ['CREDIT_RISK', 'TENANT_ADMIN', 'COMPLIANCE'], // spec rule-governance: compliance reads only
+  '/collections': ['COLLECTIONS'],
+  '/collections/queue': ['COLLECTIONS'],
+  // Approvers decide restructures and write-offs from these lists (spec collections).
+  '/collections/restructuring': ['COLLECTIONS', 'APPROVER'],
+  '/collections/write-off': ['COLLECTIONS', 'APPROVER'],
+  // PRD 4.1 report roles, the same list the API checks (spec reporting).
+  '/reports/funnel': REPORTS,
+  '/reports/turnaround': REPORTS,
+  '/reports/decisions': REPORTS,
+  '/reports/portfolio': REPORTS,
+  '/reports/collections': REPORTS,
 };
 
 export function canOpen(role: Role, screen: ScreenKey): boolean {

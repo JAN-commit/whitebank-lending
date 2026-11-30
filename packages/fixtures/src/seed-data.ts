@@ -23,6 +23,12 @@ export const SEED_USERS: { email: string; name: string; role: Role; authorityLim
   { email: 'lorna.pineda@whitebank.test', name: 'Lorna Pineda', role: 'LOAN_OPS', authorityLimitCentavos: null },
   { email: 'grace.branch@whitebank.test', name: 'Grace Lim', role: 'BRANCH_OFFICER', authorityLimitCentavos: null }, // prototype: Quezon Avenue branch
   { email: 'andrea.officer@whitebank.test', name: 'Andrea Lim', role: 'LOAN_OFFICER', authorityLimitCentavos: null }, // second officer
+  // Restored flows (restore-full-scope, design D8).
+  { email: 'ben.castro@whitebank.test', name: 'Ben Castro', role: 'APPROVER', authorityLimitCentavos: pesos(1_000_000) }, // F5: third credit committee member
+  { email: 'diane.yu@whitebank.test', name: 'Diane Yu', role: 'COMPLIANCE', authorityLimitCentavos: null }, // F6: reviews and exports AML escalations
+  { email: 'celia.ortiz@whitebank.test', name: 'Celia Ortiz', role: 'CREDIT_RISK', authorityLimitCentavos: null }, // F8: drafts rule set changes
+  { email: 'leo.santiago@whitebank.test', name: 'Leo Santiago', role: 'TENANT_ADMIN', authorityLimitCentavos: null }, // F8: second reviewer, simulators
+  { email: 'jun.ramos@whitebank.test', name: 'Jun Ramos', role: 'COLLECTIONS', authorityLimitCentavos: null }, // F7: collector
 ];
 
 export const SEED_PRODUCT = {
@@ -34,6 +40,25 @@ export const SEED_PRODUCT = {
   maxTenorMonths: 36,
   autoApproveLimitCentavos: pesos(300_000),
   version: 'v6', // prototype product config version
+};
+
+/**
+ * F5 home loan (design D13): secured, never auto-approved, 8.00% a year fixed, amortizing (ADR-001 R3a), LTV limit 80%,
+ * PHP 1,000,000 to 15,000,000 over 60 to 240 months. Its rule set is HL-RS-1.
+ */
+export const SEED_HOME_LOAN = {
+  code: 'HL',
+  name: 'Home loan',
+  minAmountCentavos: pesos(1_000_000),
+  maxAmountCentavos: pesos(15_000_000),
+  minTenorMonths: 60,
+  maxTenorMonths: 240,
+  autoApproveLimitCentavos: 0,
+  version: 'v2', // prototype product config version
+  secured: true,
+  pricingMethod: 'AMORTIZING' as const,
+  annualRateBp: 800,
+  ltvLimitPct: 80,
 };
 
 /** Planned demo result shown in the back office customer picker. */
@@ -141,7 +166,15 @@ export const SEED_APPLICANTS: SeedApplicant[] = [
     declaredMonthlyIncomeCentavos: P(50_000), verifiedMonthlyIncomeCentavos: P(50_000), monthlyObligationsCentavos: 508_334,
     existingDefault: false, salaryCreditingCustomer: true, bureauProfileKey: 'IVY',
     demo: { purpose: 'Vehicle', amountCentavos: P(250_000), tenorMonths: 24, outcome: 'Auto-approve', reason: 'debt-to-income exactly at 40%', expected: 'Auto-approve at the 40% debt-to-income line, 721 (B)' } },
+  // PRD F5 home loan (design D8): PHP 4,500,000 over 180 months, condo appraised at PHP 5,600,000 (LTV 80.4%).
+  { ref: 'CUST-017', fullName: 'Carlo Mendoza', firstName: 'Carlo', middleName: 'Salvador', lastName: 'Mendoza', cif: 'CIF-0027781', birthDate: '1985-04-08', employer: 'Self-employed (architecture studio)', employmentYears: 9,
+    declaredMonthlyIncomeCentavos: P(310_000), verifiedMonthlyIncomeCentavos: P(296_000), monthlyObligationsCentavos: P(42_000),
+    existingDefault: false, salaryCreditingCustomer: false, bureauProfileKey: 'CARLO',
+    demo: { purpose: 'Home purchase', amountCentavos: P(4_500_000), tenorMonths: 180, outcome: 'Refer', reason: 'home loan goes to the credit committee', expected: 'Refer: secured home loan to the credit committee, 701 (B)' } },
 ];
+
+/** Applicant refs that apply for the home loan (the picker and the demo runner use the home loan product for them). */
+export const HOME_LOAN_APPLICANTS: readonly string[] = ['CUST-017'];
 
 /**
  * Simulated KYC and AML screening results by applicant ref (used only by the fake KYC/AML adapter). An applicant not
@@ -174,4 +207,5 @@ export const BUREAU_PROFILES: Record<string, Omit<BureauReport, 'bureauRef' | 'p
   BEN: { fileDepth: 'FULL', tradeLines: 5, delinquencies24m: 0, utilizationPct: 40 }, // bureau score 720
   JESSA: { fileDepth: 'FULL', tradeLines: 4, delinquencies24m: 2, utilizationPct: 25 }, // bureau score 640
   IVY: { fileDepth: 'FULL', tradeLines: 5, delinquencies24m: 0, utilizationPct: 40 }, // bureau score 720
+  CARLO: { fileDepth: 'FULL', tradeLines: 8, delinquencies24m: 0, utilizationPct: 31 }, // a late payment in 2023 is outside the 24-month window
 };

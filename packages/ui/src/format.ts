@@ -57,8 +57,49 @@ export function caretAfterGrouping(before: string, caret: number, after: string)
 }
 
 export const rate = (bp: number | null | undefined) => (bp == null ? '-' : `${(bp / 100).toFixed(2)}% / month`);
-/** Monthly add-on rate of a loan account, application or quote. */
-export const rateOf = (x: { rateBpMonthly?: number | null; approvedRateBpMonthly?: number | null }) => rate(x.approvedRateBpMonthly ?? x.rateBpMonthly);
+/** Fixed annual rate of an amortizing (home) loan, ADR-001 R3a: 800 -> "8.00% a year". */
+export const annualRate = (bp: number | null | undefined) => (bp == null ? '-' : `${(bp / 100).toFixed(2)}% a year`);
+/** Rate of a loan account, application or quote: the annual rate of an amortizing loan (F5), else the monthly add-on rate. */
+export const rateOf = (x: { rateBpMonthly?: number | null; approvedRateBpMonthly?: number | null; approvedAnnualRateBp?: number | null; rateBpAnnual?: number | null; annualRateBp?: number | null }) => {
+  const annual = x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp;
+  return annual != null ? annualRate(annual) : rate(x.approvedRateBpMonthly ?? x.rateBpMonthly);
+};
+/** How the repayment estimate is priced: a home loan has one fixed annual rate; only the personal loan is graded (F5). */
+export const pricingPhrase = (product: { secured?: boolean; annualRateBp?: number | null } | null | undefined) =>
+  (product?.secured ? `at ${rateOf(product)} fixed` : 'at grade C pricing');
+/**
+ * PRD F4: staff complete an intake draft, so a draft shows what the document reader flagged. Null when nothing was
+ * flagged or the case is no longer a draft: the flags are stored at intake and never cleared, so after submit they
+ * would be stale warnings.
+ */
+export const intakeFlagNotice = (app: { status?: string; intakeSource?: { fileName: string; flags: string[] } | null }) =>
+  (app.status === 'DRAFT' && app.intakeSource?.flags.length ? { title: `Flagged by the document reader: ${app.intakeSource.fileName}`, text: app.intakeSource.flags.join(' · ') } : null);
+/** Booking tab wording by pricing method (ADR-001 R3 add-on, R3a/R4 amortizing): the interest label and how the schedule is built. */
+export const scheduleWordsOf = (x: Parameters<typeof rateOf>[0]) => ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null
+  ? { interest: 'Total interest (amortizing)', method: 'Each month\'s interest is the remaining balance x annual rate / 12, rounded half up to the centavo. The installment is fixed; the last month takes what is left, so the schedule reconciles to principal plus interest.' }
+  : { interest: 'Total interest (add-on)', method: 'Interest = principal x monthly rate x months, rounded once (half up) to the centavo. Each month gets an equal share rounded down; the last month takes the remainder.' });
+/** A message as one sentence ending in exactly one period, so "... (simulated timeout)." + " Safe to retry" never reads "..". */
+export const asSentence = (s: string | null | undefined) => { const t = (s ?? '').trim(); return t === '' ? '' : /[.!?]$/.test(t) ? t : `${t}.`; };
+/**
+ * F5: the engine's suggestion is made before the appraisal, so on the recommend form say when the appraisal put the LTV
+ * above the limit (the API refuses an amount above it with the largest amount within). Null when within the limit.
+ */
+export const ltvWarning = (c: { ltvPermille: number | null; ltvLimitPct: number | null } | null | undefined) =>
+  (c?.ltvPermille != null && c.ltvLimitPct != null && c.ltvPermille > c.ltvLimitPct * 10
+    ? `The appraisal puts the loan-to-value at ${(c.ltvPermille / 10).toFixed(1)}%, above the ${c.ltvLimitPct}% limit, so approving the requested amount will be refused. A counter-offer must keep the loan-to-value within the limit.`
+    : null);
+/** Case page stage tracker (prototype). Acceptance and e-signature count as Documentation. */
+export const STAGES = ['Submitted', 'Checks', 'Review', 'Approval', 'Offer', 'Documentation', 'Booking', 'Disbursed'] as const;
+/** Index of the current stage; a draft has not reached any stage, so nothing is current (it read as "Submitted"). */
+export const STAGE_INDEX: Record<Exclude<Status, 'DECLINED'>, number> = {
+  DRAFT: -1, SUBMITTED: 1, PENDING_MANUAL_REVIEW: 2, REFERRED: 2, INFO_REQUESTED: 2, RECOMMENDED: 3, APPROVED: 4,
+  READY_FOR_BOOKING: 6, BOOKING_PENDING_CHECK: 6, BOOKING_FAILED: 6, BOOKED: 6, DISBURSED: 7,
+};
+/** The status next to the stage pill, or null when it would repeat the stage (a draft read "Draft - Draft"). */
+export const statusBesideStage = (status: Status) => (STATUS_META[status].label === STAGE[status].label ? null : STATUS_META[status].label);
+/** Disclosure label for `rateOf`: an amortizing (home) loan is not add-on priced (LND-CMP-002 disclosure, ADR-001 R3a). */
+export const rateLabelOf = (x: Parameters<typeof rateOf>[0]) =>
+  ((x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp) != null ? 'Interest rate (amortizing)' : 'Add-on rate');
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -73,7 +114,10 @@ export function dateTime(iso: string) {
   return new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
 }
 
-export const ROLE_LABEL: Record<Role, string> = { BRANCH_OFFICER: 'Branch officer', LOAN_OFFICER: 'Loan officer', APPROVER: 'Approver', LOAN_OPS: 'Loan operations' };
+export const ROLE_LABEL: Record<Role, string> = {
+  BRANCH_OFFICER: 'Branch officer', LOAN_OFFICER: 'Loan officer', APPROVER: 'Approver', LOAN_OPS: 'Loan operations',
+  COMPLIANCE: 'Compliance', CREDIT_RISK: 'Credit risk', TENANT_ADMIN: 'Tenant administrator', COLLECTIONS: 'Collections',
+};
 
 /**
  * Label for any stored role, including history rows written before the loan operations supervisor role was removed
@@ -103,7 +147,7 @@ export const STAGE: Record<Status, { label: string; tone: 'gray' | 'blue' | 'amb
 };
 export const CLOSED: Status[] = ['DISBURSED', 'DECLINED'];
 
-export const CHANNEL_LABEL: Record<Channel, string> = { BRANCH: 'Branch' };
+export const CHANNEL_LABEL: Record<Channel, string> = { BRANCH: 'Branch', EMAIL_INTAKE: 'Email intake' };
 
 // Labels for codes the API returns, so screens never show a raw code (review rule: no raw codes in user-facing text).
 /** Bureau file depth in staff words. Engine strings keep the code (so decision replay matches); screens translate. */
@@ -132,14 +176,51 @@ export const DECISION_REASON_LABEL: Record<string, string> = {
   RF_ABOVE_AUTO_LIMIT: 'Above the automatic approval limit',
   RF_DTI: 'Debt-to-income above the referral level',
   RF_INCOME_MISMATCH: 'Declared and verified income differ',
+  RF_DECLARED_INCOME_KEPT: 'Officer kept the higher declared income',
+  RF_SECURED_COMMITTEE: 'Secured loan needs the credit committee',
 };
+/** Reports group overrides without a reason code as `NONE` (spec reporting "Override without a reason code"). */
+export const overrideReasonLabel = (code: string) => (code === 'NONE' ? 'No reason code' : labelOf(OVERRIDE_REASON_LABEL, code));
 export const RECOMMEND_ACTION_LABEL: Record<string, string> = { APPROVE: 'Approve', COUNTER_OFFER: 'Counter-offer', DECLINE: 'Decline' };
 export const CONSENT_LABEL: Record<string, string> = { CREDIT_CHECK: 'credit check', DATA_PROCESSING: 'data processing', TERMS: 'terms' };
 /** Booking row status in plain words (packages/base/src/booking/booking.entity.ts). */
 export const BOOKING_STATUS_LABEL: Record<'PENDING_CHECK' | 'FAILED' | 'BOOKED' | 'DISBURSED', string> = {
   PENDING_CHECK: 'Awaiting checker', FAILED: 'Failed, can be retried', BOOKED: 'Booked', DISBURSED: 'Disbursed',
 };
-export const CONSENT_CHANNEL_LABEL: Record<string, string> = { BRANCH_ASSISTED: 'branch-assisted' };
+export const CONSENT_CHANNEL_LABEL: Record<string, string> = { BRANCH_ASSISTED: 'branch-assisted', EMAIL_INTAKE: 'email intake' };
+
+// Restored flows F3 to F8 and Reports (change restore-full-scope). Plain words for every code the screens show.
+export const SCAN_DOCUMENT_LABEL: Record<string, string> = { GOVERNMENT_ID: 'Government ID', PAYSLIP: 'Payslip' };
+export const INCOME_CHOICE_LABEL: Record<string, string> = { VERIFIED: 'Use payslip income', DECLARED: 'Keep declared income' };
+export const INCOME_SOURCE_LABEL: Record<string, string> = { PAYSLIP_SCAN: 'Payslip scan', APPLICANT_RECORD: 'Customer record' };
+export const AML_STATUS_LABEL: Record<string, string> = { OPEN: 'Open', EXPORTED: 'Reviewed and exported' };
+export const RULE_SET_STATUS_LABEL: Record<string, string> = { DRAFT: 'Draft', IN_REVIEW: 'In review', PUBLISHED: 'Published', REJECTED: 'Rejected', SUPERSEDED: 'Superseded' };
+export const AUTOMATION_MODE_LABEL: Record<string, string> = { LIVE: 'Live', SHADOW: 'Shadow mode', OFF: 'Off' };
+export const COMMITTEE_VOTE_LABEL: Record<string, string> = { APPROVE: 'Approve', APPROVE_WITH_CONDITIONS: 'Approve with conditions', DECLINE: 'Decline' };
+export const PRICING_METHOD_LABEL: Record<string, string> = { ADD_ON: 'Add-on (monthly rate)', AMORTIZING: 'Amortizing (annual rate)' };
+export const COLLECTION_STATUS_LABEL: Record<string, string> = { DELINQUENT: 'Delinquent', RESTRUCTURED: 'Restructured', WRITTEN_OFF: 'Written off' };
+export const RESTRUCTURE_STATUS_LABEL: Record<string, string> = { REQUESTED: 'Requested by the borrower', PROPOSED: 'Proposed', BOOKED: 'Approved and booked', REJECTED: 'Rejected' };
+export const WRITE_OFF_STATUS_LABEL: Record<string, string> = { RECOMMENDED: 'Recommended', WRITTEN_OFF: 'Written off', REJECTED: 'Rejected' };
+export const CONTACT_CHANNEL_LABEL: Record<string, string> = { SMS: 'SMS', EMAIL: 'Email', CALL: 'Call', FIELD_VISIT: 'Field visit' };
+export const DPD_BUCKET_LABEL: Record<string, string> = { Current: 'Current', '1-30': '1 to 30 days', '31-60': '31 to 60 days', '61-90': '61 to 90 days', '90+': 'Over 90 days' };
+/** Case and collections activity codes of the restored flows, for history lists. */
+export const RESTORED_ACTIVITY_LABEL: Record<string, string> = {
+  DOCUMENT_SCANNED: 'Scanned a document (simulated OCR)', INCOME_CONFIRMED: 'Confirmed which income to use',
+  INTAKE_EXTRACTED: 'Created a draft from partner intake (simulated OCR)',
+  AML_ESCALATED: 'Opened an AML escalation', AML_REVIEWED_EXPORTED: 'Reviewed and exported the AML escalation', BORROWER_NOTIFIED: 'Sent the decline notice to the borrower (simulated)',
+  COLLATERAL_REGISTERED: 'Registered collateral', APPRAISAL_RECEIVED: 'Received the property appraisal', COMMITTEE_VOTE: 'Voted in the credit committee',
+  COMMITTEE_APPROVED: 'Approved by the credit committee', COMMITTEE_DECLINED: 'Declined by the credit committee',
+  LIEN_REGISTERED: 'Recorded the lien registration', INSURANCE_ASSIGNED: 'Recorded the fire and MRI insurance', COMMITTEE_CONDITIONS_MET: 'Marked the committee conditions met',
+  FEED_PLACED: 'Placed from the delinquency feed', FEED_UPDATED: 'Updated from the delinquency feed', CALL_LOGGED: 'Logged a call', CALL_BLOCKED: 'Call blocked by the fair collection rules',
+  PROMISE_RECORDED: 'Recorded a promise to pay', RESTRUCTURE_REQUESTED: 'Borrower asked to restructure', RESTRUCTURE_PROPOSED: 'Proposed a restructure',
+  RESTRUCTURE_APPROVED: 'Approved the restructure', RESTRUCTURE_BOOKED: 'Booked the restructure in core banking', RESTRUCTURE_REJECTED: 'Rejected the restructure',
+  RESTRUCTURE_APPROVAL_BLOCKED_AUTHORITY: 'Restructure approval blocked: above authority limit', RESTRUCTURE_BOOKING_FAILED: 'Restructure booking failed',
+  WRITE_OFF_RECOMMENDED: 'Recommended a write-off', WRITE_OFF_APPROVED: 'Approved the write-off', WRITE_OFF_BOOKED: 'Booked the write-off in core banking',
+  WRITE_OFF_REJECTED: 'Rejected the write-off', WRITE_OFF_APPROVAL_BLOCKED_AUTHORITY: 'Write-off approval blocked: above authority limit',
+  WRITE_OFF_BOOKING_FAILED: 'Write-off booking failed', RECOVERY_RECORDED: 'Recorded a recovery', DEMO_CLOCK_SET: 'Set the demo clock', DEMO_CLOCK_CLEARED: 'Cleared the demo clock',
+  RULE_SET_DRAFTED: 'Drafted a rule set', RULE_SET_EDITED: 'Edited a rule set draft', RULE_SET_SUBMITTED: 'Submitted a rule set for review', RULE_SET_PUBLISHED: 'Published a rule set',
+  RULE_SET_REJECTED: 'Rejected a rule set', AUTOMATION_MODE_CHANGED: 'Changed the automation mode', KILL_SWITCH_ON: 'Turned the kill switch on', KILL_SWITCH_OFF: 'Turned the kill switch off',
+};
 /** Falls back to the code only if a new one is added without a label, so nothing disappears. */
 export const labelOf = (map: Record<string, string>, code: string | null | undefined) => (code == null ? '' : map[code] ?? code);
 

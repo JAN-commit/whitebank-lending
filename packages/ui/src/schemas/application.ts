@@ -8,7 +8,7 @@ export const CONSENT_FIELDS = ['consentCreditCheck', 'consentDataProcessing', 'c
 export const CONSENTS_MESSAGE = 'All three consents are needed to submit';
 
 /** Loan purposes offered in the form (synthetic list). "Other" lets the officer type one; the API stores the text. */
-export const PURPOSE_OPTIONS = ['Home improvement', 'Home repair', 'Education', 'Medical', 'Debt consolidation', 'Small business', 'Vehicle', 'Wedding or family event', 'Travel'] as const;
+export const PURPOSE_OPTIONS = ['Home improvement', 'Home repair', 'Education', 'Medical', 'Debt consolidation', 'Small business', 'Vehicle', 'Wedding or family event', 'Travel', 'Home purchase'] as const;
 export const PURPOSE_OTHER = 'Other';
 export const PURPOSE_REQUIRED = 'Choose the loan purpose';
 

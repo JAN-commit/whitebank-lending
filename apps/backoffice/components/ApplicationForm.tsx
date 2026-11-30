@@ -2,9 +2,10 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@whitebank/ui/api';
-import { byLastName, centavosToPesosInput, CLOSED, demoRequest, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php, pickerLabel } from '@whitebank/ui/format';
+import { byLastName, centavosToPesosInput, CLOSED, demoRequest, listName, longDate, matchesCustomer, nameParts, pesos0, pesosToCentavos, php, pickerLabel, pricingPhrase, rateOf } from '@whitebank/ui/format';
 import { useApps } from '@/lib/use-apps';
 import type { Applicant, Application, Product, Quote } from '@whitebank/ui/types';
+import { payslipGap, scanFailureText, type ScanDocument } from '@/lib/scan';
 import { regularInstallment } from '@whitebank/ui/decision-math';
 import { applyServerErrors, contextZodResolver, Controller, focusFirstInvalid, useForm, useWatch } from '@whitebank/ui/form';
 import { applicationSchema, canOpenStep, CONSENTS_MESSAGE, consentsComplete, PURPOSE_OPTIONS, PURPOSE_OTHER, STEPS, stepErrors, stepFields, type ApplicationOutput, type ApplicationValues, type ProductLimits, type Step } from '@whitebank/ui/schemas/application';
@@ -57,10 +58,14 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   /** The saved draft. On the new page it is created by "Save draft". */
   const [draft, setDraft] = useState<Application | undefined>(existing);
   const [fetchedQuote, setQuote] = useState<Quote | null>(null);
+  /** F3: the scan running now, and the plain message when the document reader failed (the draft is unchanged). */
+  const [scanning, setScanning] = useState<ScanDocument | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [quoteErr, setQuoteErr] = useState(false);
 
-  // One product in this release (personal loan); an existing draft keeps the product it was created with.
-  const product = products.find((p) => p.id === existing?.productId) ?? products[0];
+  // F5: personal loan or home loan; an existing draft keeps the product it was created with.
+  const [productId, setProductId] = useState(existing?.productId ?? '');
+  const product = products.find((p) => p.id === (draft?.productId ?? productId)) ?? products.find((p) => p.code === 'PL') ?? products[0];
   // The product's limits reach the resolver through react-hook-form's `context`, refreshed on every render.
   const limits: ProductLimits = product ?? { minAmountCentavos: 0, maxAmountCentavos: Number.MAX_SAFE_INTEGER, minTenorMonths: 1, maxTenorMonths: 1200 };
   const form = useForm<ApplicationValues, ProductLimits, ApplicationOutput>({
@@ -89,7 +94,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   const amountCentavos = amount ? pesosToCentavos(amount) : null;
   const tenorN = /^\d+$/.test(tenor ?? '') ? Number(tenor) : null;
 
-  // Loan calculator: core's figures at grade C pricing, refreshed as the terms change.
+  // Loan calculator: core's figures (grade C for a personal loan, the fixed annual rate for a home loan), refreshed as the terms change.
   // A quote is shown only while the terms are within the product, so invalid terms hide it without resetting state.
   const termsValid = !!product && amountCentavos !== null && tenorN !== null
     && amountCentavos >= product.minAmountCentavos && amountCentavos <= product.maxAmountCentavos
@@ -98,11 +103,11 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   useEffect(() => {
     if (!termsValid) return;
     const t = setTimeout(() => {
-      api<Quote>(`/catalog/quote?amountCentavos=${amountCentavos}&tenorMonths=${tenorN}`).then((q) => { setQuote(q); setQuoteErr(false); }).catch(() => { setQuote(null); setQuoteErr(true); });
+      api<Quote>(`/catalog/quote?amountCentavos=${amountCentavos}&tenorMonths=${tenorN}&productCode=${product?.code ?? 'PL'}`).then((q) => { setQuote(q); setQuoteErr(false); }).catch(() => { setQuote(null); setQuoteErr(true); });
     }, 300);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the terms change
-  }, [amountCentavos, tenorN]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the terms or the product change
+  }, [amountCentavos, tenorN, product?.code]);
 
   /**
    * The request body. A draft save leaves the consents out, so consents already recorded stay as they are (the API only
@@ -138,10 +143,18 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     const who = applicants.find((a) => a.id === id);
     const req = who ? demoRequest(who) : null;
     if (req && !draft) {
+      // F5: a seeded request at or above the home loan minimum (Carlo Mendoza) is a home loan; others a personal loan.
+      const hl = products.find((p) => p.code === 'HL');
+      const pl = products.find((p) => p.code === 'PL');
+      const pick = hl && who?.demoHint && who.demoHint.amountCentavos >= hl.minAmountCentavos ? hl : pl;
+      if (pick) setProductId(pick.id);
       setOtherPurpose(!!req.purpose && !(PURPOSE_OPTIONS as readonly string[]).includes(req.purpose));
-      form.setValue('amount', req.amount, { shouldValidate: true });
-      form.setValue('tenor', req.tenor, { shouldValidate: true });
+      form.setValue('amount', req.amount);
+      form.setValue('tenor', req.tenor);
       form.setValue('purpose', req.purpose, { shouldValidate: true });
+      // Validate amount and tenor after the render that applies the picked product's limits (as the Product select does),
+      // or a home loan request is checked against the personal loan limits.
+      setTimeout(() => void form.trigger(['amount', 'tenor']), 0);
     }
     // Open the dialog after the list has closed, so the Enter that picked the customer cannot also press a dialog button.
     if (open && who) setTimeout(() => setConflict({ id: open.id, ref: open.ref, name: who.fullName, message: `${who.fullName} already has an open ${open.product?.name ?? 'personal loan'} application (${open.ref}).` }), 150);
@@ -160,6 +173,47 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     } catch (e) {
       fail(e);
       return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * F3 (spec branch-assisted-capture): scan the ID or payslip with the simulated document reader. The API scans only a
+   * saved draft, so a new application is saved first (no redirect). An outage or timeout changes nothing on the draft.
+   */
+  const scan = async (document: ScanDocument) => {
+    setScanError(null);
+    let d = draft;
+    if (!d) {
+      const parsed = applicationSchema(limits, 'draft').safeParse(form.getValues());
+      if (!parsed.success) { setStep('customer'); return; }
+      d = (await save(parsed.data, false)) ?? undefined;
+      if (!d) return;
+    }
+    setScanning(document);
+    try {
+      const res = await api<{ application: Application }>(`/applications/${d.id}/scan`, { method: 'POST', body: { document } });
+      setDraft(res.application);
+      toast.success(document === 'PAYSLIP' ? 'Payslip scanned' : 'ID scanned', 'Read by the document reader (simulated).');
+    } catch (e) {
+      const text = scanFailureText(e);
+      if (text) setScanError(text);
+      else fail(e);
+    } finally {
+      setScanning(null);
+    }
+  };
+
+  /** F3: the officer's income choice after a payslip mismatch. The API checks the mismatch again and logs the choice. */
+  const chooseIncome = async (incomeChoice: 'VERIFIED' | 'DECLARED') => {
+    if (!draft) return;
+    setBusy(true);
+    setBanner(null);
+    try {
+      setDraft(await api<Application>(`/applications/${draft.id}`, { method: 'PATCH', body: { incomeChoice } }));
+    } catch (e) {
+      fail(e);
     } finally {
       setBusy(false);
     }
@@ -208,8 +262,14 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
   };
 
   // No estimate while the terms are outside the product: a figure for PHP 300 billion would only mislead.
+  // A home loan has one fixed annual rate; only the personal loan is priced by grade.
+  const pricing = pricingPhrase(product);
   const install = !termsValid ? null : quote ? quote.regularInstallmentCentavos : product?.indicativeRateBpMonthly != null ? regularInstallment(amountCentavos!, product.indicativeRateBpMonthly, tenorN!) : null;
   const declared = applicant?.declaredMonthlyIncomeCentavos ?? 0;
+  const scans = draft?.documentScans ?? null;
+  const gap = payslipGap(scans?.PAYSLIP?.incomeCentavos, declared);
+  /** Submit waits for a choice while the payslip shows a mismatch (the API refuses it too). */
+  const needsChoice = !!gap?.mismatch && !draft?.incomeChoice;
   const name = applicant ? nameParts(applicant) : null;
   /** Read-only facts from core, shown as text: they are not inputs, so nothing looks editable or takes focus. */
   const ro = (label: string, value: React.ReactNode, mono = false) => (
@@ -270,9 +330,12 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     <Card className="wizard-step" title="Loan request">
       <div className="form-split">
         <div>
-          {/* Fixed for this release (one product): shown as a field so it lines up with Purpose, but it cannot be changed or focused. */}
-          <Field label="Product">
-            <Input value={product?.name ?? ''} disabled readOnly tabIndex={-1} aria-label="Product" className="pointer-events-none" />
+          {/* F5: personal loan or secured home loan. A saved draft keeps its product, so the field is fixed there. */}
+          <Field label="Product" hint={product?.secured ? `Secured: collateral and credit committee, ${rateOf(product)} fixed` : undefined}>
+            {draft || products.length < 2
+              ? <Input value={product?.name ?? ''} disabled readOnly tabIndex={-1} aria-label="Product" className="pointer-events-none" />
+              : <Select value={product?.id ?? ''} onValueChange={(id) => { setProductId(id); setTimeout(() => void form.trigger(['amount', 'tenor']), 0); }} aria-label="Product"
+                  options={products.map((p): [string, string] => [p.id, p.name])} />}
           </Field>
           <Field label="Purpose" required error={purposeIsOther ? undefined : errors.purpose?.message}>
             <Select value={purposeIsOther ? PURPOSE_OTHER : purpose ?? ''} invalid={!purposeIsOther && !!errors.purpose} placeholder="Choose purpose..." aria-label="Purpose"
@@ -302,7 +365,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
           <p className="est-note">
             {!termsValid
               ? (product ? `Enter an amount from ${pesos0(product.minAmountCentavos)} to ${pesos0(product.maxAmountCentavos)} and a tenor of ${product.minTenorMonths} to ${product.maxTenorMonths} months to see it.` : 'Loading the product limits...')
-              : quote ? 'Calculated by core banking at grade C pricing.' : quoteErr ? 'Estimate: core banking is not responding. Final figures come from core with the offer.' : 'Estimate at grade C pricing.'}
+              : quote ? `Calculated by core banking ${pricing}.` : quoteErr ? 'Estimate: core banking is not responding. Final figures come from core with the offer.' : `Estimate ${pricing}.`}
           </p>
           <Kv tight items={[
             ['Loan amount', amountCentavos !== null ? php(amountCentavos) : '-'],
@@ -317,6 +380,43 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
     </Card>
   );
 
+  const scanBtn = (document: ScanDocument, label: string, done: boolean) => (
+    <Button size="sm" variant="secondary" disabled={busy || scanning !== null || !applicantId} aria-busy={scanning === document || undefined} onClick={() => void scan(document)}>
+      {scanning === document ? 'Reading...' : done ? `Scan ${label} again` : `Scan ${label}`}
+    </Button>
+  );
+  const documents = (
+    <Card title="Documents" tag={<><SimTag /> document reader</>}>
+      <div className="pv-grid">
+        <div>
+          <p className="lbl">Government ID</p>
+          {scans?.GOVERNMENT_ID ? <Kv tight items={scans.GOVERNMENT_ID.fields.map((f): [string, string] => [f.name, f.value])} /> : <p className="muted mt-0">Not scanned.</p>}
+          {scanBtn('GOVERNMENT_ID', 'ID', !!scans?.GOVERNMENT_ID)}
+        </div>
+        <div>
+          <p className="lbl">Payslip</p>
+          {scans?.PAYSLIP ? <Kv tight items={scans.PAYSLIP.fields.map((f): [string, string] => [f.name, f.value])} /> : <p className="muted mt-0">Not scanned. Without a payslip scan the decision uses the income on the customer record.</p>}
+          {scanBtn('PAYSLIP', 'payslip', !!scans?.PAYSLIP)}
+        </div>
+      </div>
+      {scanError && <Banner tone="bad" title="Document reader unavailable">{scanError}</Banner>}
+      {gap?.mismatch && (
+        <div className="trig mt-3" role="group" aria-label="Income mismatch">
+          <div>
+            <b>Income mismatch.</b> The payslip shows {php(gap.payslipCentavos)} but {php(declared)} was declared ({(gap.gapPermille / 10).toFixed(1)}% apart). Choose which income the decision uses before submitting.
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant={draft?.incomeChoice === 'VERIFIED' ? 'primary' : 'secondary'} aria-pressed={draft?.incomeChoice === 'VERIFIED'} disabled={busy} onClick={() => void chooseIncome('VERIFIED')}>Use payslip income</Button>
+              <Button size="sm" variant={draft?.incomeChoice === 'DECLARED' ? 'primary' : 'secondary'} aria-pressed={draft?.incomeChoice === 'DECLARED'} disabled={busy} onClick={() => void chooseIncome('DECLARED')}>Keep declared income</Button>
+            </div>
+            {draft?.incomeChoice === 'DECLARED' && <p className="muted mt-2 mb-0">The declared income is kept, so the case goes to an officer for review.</p>}
+          </div>
+        </div>
+      )}
+      {scans?.PAYSLIP && gap && !gap.mismatch && <p className="muted mt-3 mb-0">The payslip matches the declared income.</p>}
+      {scans?.PAYSLIP && !gap && <p className="muted mt-3 mb-0">The income on the payslip could not be read. Nothing to confirm: the decision uses the income on the customer record.</p>}
+    </Card>
+  );
+
   const preview = (
     <div className="pv">
       <section className="card pv-hero" aria-label="Loan requested">
@@ -328,7 +428,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
         <div className="pv-inst">
           <p className="lbl">Indicative monthly repayment</p>
           <p className="pv-amt sm">{install !== null ? php(install) : '-'}</p>
-          <p className="muted m-0 text-xs">{quote ? 'From core, at grade C pricing' : 'Estimate at grade C pricing'}. Final figures come with the offer.</p>
+          <p className="muted m-0 text-xs">{quote ? `From core, ${pricing}` : `Estimate ${pricing}`}. Final figures come with the offer.</p>
         </div>
       </section>
       <div className="pv-grid">
@@ -351,6 +451,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
           ]} />
         </Card>
       </div>
+      {documents}
       <div className="note">
         <span>Next: <b>Submit application</b> asks you to record the borrower&apos;s three consents, then runs the automated credit decision (simulated screening and bureau). The application cannot be edited after that.</span>
       </div>
@@ -393,7 +494,7 @@ export function ApplicationForm({ existing, onSaved, onSubmitted }: {
           <span className="grow" />
           <Button variant="ghost" disabled={busy || !product} onClick={saveDraft}>Save draft</Button>
           {step === 'preview'
-            ? <Button variant="accent" disabled={busy || !product} onClick={openConsent}>Submit application</Button>
+            ? <Button variant="accent" disabled={busy || !product || needsChoice} title={needsChoice ? 'Choose which income to use first' : undefined} onClick={openConsent}>Submit application</Button>
             : <Button disabled={!product} onClick={goNext}>Next</Button>}
         </div>
       </div>

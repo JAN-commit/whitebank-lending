@@ -14,7 +14,13 @@ export interface Outcome { title: string; description?: string; rows: Row[] }
 export interface ActionResult { next?: CaseDetail; booking?: BookingResult }
 
 /** Terms a dialog may need beyond the case itself (a recommendation or note the user is about to send). */
-export interface Pending { recommend?: { action: 'APPROVE' | 'COUNTER_OFFER' | 'DECLINE'; amountCentavos: number | null; tenorMonths: number | null }; note?: string; documents?: string[] }
+export interface Pending {
+  recommend?: { action: 'APPROVE' | 'COUNTER_OFFER' | 'DECLINE'; amountCentavos: number | null; tenorMonths: number | null }; note?: string; documents?: string[];
+  /** F5: the property to register, the committee vote with its conditions, the lien reference, the insurance kind. */
+  property?: string; vote?: 'APPROVE' | 'APPROVE_WITH_CONDITIONS' | 'DECLINE'; conditions?: string; lienRef?: string; insurance?: 'FIRE' | 'MRI';
+}
+const VOTE_WORD = { APPROVE: 'Approve', APPROVE_WITH_CONDITIONS: 'Approve with conditions', DECLINE: 'Decline' } as const;
+const INSURANCE_WORD = { FIRE: 'Fire insurance', MRI: 'Mortgage redemption insurance' } as const;
 
 const months = (n: number | null | undefined) => (n == null ? '-' : `${n} month${n === 1 ? '' : 's'}`);
 
@@ -42,6 +48,9 @@ export function confirmSummary(action: CaseAction, d: CaseDetail, p: Pending = {
       const word = r?.action === 'COUNTER_OFFER' ? 'Counter-offer' : r?.action === 'DECLINE' ? 'Decline' : 'Approve';
       const amount = r?.action === 'DECLINE' ? '-' : php(r?.action === 'COUNTER_OFFER' ? r.amountCentavos : app.requestedAmountCentavos);
       const tenor = r?.action === 'DECLINE' ? '-' : months(r?.action === 'COUNTER_OFFER' ? r.tenorMonths : app.requestedTenorMonths);
+      // A secured (F5) case goes to the credit committee, not to one approver (spec home-loan-committee).
+      if (isSecuredCase(d)) return { title: 'Send recommendation to the credit committee?', confirmLabel: 'Send', rows: [...who(d), ['Recommend', word], ['Amount', amount], ['Tenor', tenor]],
+        consequence: COMMITTEE_NEXT };
       return { title: 'Send recommendation to an approver?', confirmLabel: 'Send', rows: [...who(d), ['Recommend', word], ['Amount', amount], ['Tenor', tenor]],
         consequence: 'An approver with enough authority decides next.' };
     }
@@ -65,6 +74,27 @@ export function confirmSummary(action: CaseAction, d: CaseDetail, p: Pending = {
     case 'simulateUpload':
       return { title: 'Simulate the borrower upload?', confirmLabel: 'Simulate upload', rows: who(d),
         consequence: 'Stands in for the borrower uploading the requested documents; the statements are analysed and the case returns to review.' };
+    case 'registerCollateral':
+      return { title: 'Register this collateral?', confirmLabel: 'Register collateral', rows: [...who(d), ['Property', p.property ?? '-']],
+        consequence: 'The property is recorded on the case. Order its appraisal next.' };
+    case 'orderAppraisal':
+      return { title: 'Order the appraisal?', confirmLabel: 'Order appraisal', rows: [...who(d), ['Property', d.collateral?.description ?? '-'], ['Requested', php(app.requestedAmountCentavos)]],
+        consequence: 'Asks the simulated appraiser for the property value and records the loan-to-value.' };
+    case 'committeeVote': {
+      const rows: Row[] = [...who(d), ['Recommended', `${php(rec?.amountCentavos)} over ${months(rec?.tenorMonths)}`], ['Your vote', p.vote ? VOTE_WORD[p.vote] : '-']];
+      if (p.vote === 'APPROVE_WITH_CONDITIONS') rows.push(['Conditions', p.conditions?.trim() ?? '']);
+      return { title: 'Cast your committee vote?', confirmLabel: 'Cast vote', danger: p.vote === 'DECLINE', rows,
+        consequence: 'One vote per member and it cannot be changed. At three votes the majority decides.' };
+    }
+    case 'recordLien':
+      return { title: 'Record the lien registration?', confirmLabel: 'Record lien', rows: [...who(d), ['Lien reference', p.lienRef?.trim() ?? '-']],
+        consequence: 'The mortgage lien is recorded as registered. It is needed before booking.' };
+    case 'recordInsurance':
+      return { title: 'Record the insurance?', confirmLabel: 'Record insurance', rows: [...who(d), ['Insurance', p.insurance ? INSURANCE_WORD[p.insurance] : '-']],
+        consequence: 'The policy is recorded as assigned to the bank. Fire and mortgage redemption insurance are needed before booking.' };
+    case 'conditionsMet':
+      return { title: 'Mark the committee conditions met?', confirmLabel: 'Mark conditions met', rows: [...who(d), ['Conditions', d.application.committeeResolution?.conditions.join('; ') || 'None set'], ['Note', p.note?.trim() ?? '']],
+        consequence: 'Recorded for the pre-booking checklist. It cannot be undone.' };
     default:
       return { title: 'Continue?', confirmLabel: 'Confirm', rows: who(d), consequence: '' };
   }
@@ -82,6 +112,12 @@ const OUTCOME: Partial<Record<CaseAction, Omit<Outcome, 'rows'>>> = {
   retryBooking: { title: 'Loan booked and disbursed', description: 'The loan account, repayment schedule and disbursement were created.' },
   retryDecision: { title: 'Decision run again', description: 'The decision used the latest screening and bureau results.' },
   simulateUpload: { title: 'Borrower documents received', description: 'The case is back in review.' },
+  registerCollateral: { title: 'Collateral registered', description: 'Order the appraisal next.' },
+  orderAppraisal: { title: 'Appraisal received', description: 'The value and the loan-to-value are on the case.' },
+  committeeVote: { title: 'Vote recorded', description: 'At three votes the majority decides.' },
+  recordLien: { title: 'Lien recorded', description: 'Shown on the pre-booking checklist.' },
+  recordInsurance: { title: 'Insurance recorded', description: 'Shown on the pre-booking checklist.' },
+  conditionsMet: { title: 'Committee conditions met', description: 'Shown on the pre-booking checklist.' },
 };
 
 /** Booking rows: what core banking and the disbursement service created. */
@@ -107,5 +143,13 @@ export function outcomeSummary(action: CaseAction, d: CaseDetail, result: Action
   if (action === 'approve' && app) rows.push(['Amount', php(app.approvedAmountCentavos)], ['Tenor', months(app.approvedTenorMonths)]);
   if (result.booking) rows.push(...bookingRows(result.booking));
   if (result.booking?.replayed) return { title: 'Already booked', description: 'The server returned the loan it already created. Nothing new was created.', rows };
+  if (action === 'recommend' && isSecuredCase(d)) return { title: 'Recommendation sent', description: COMMITTEE_NEXT, rows };
   return { ...(OUTCOME[action] ?? { title: 'Done' }), rows };
+}
+
+const COMMITTEE_NEXT = 'The credit committee decides next: three approvers vote and the majority decides.';
+
+/** A secured (F5) case: the same signal as `StatusBanner` on the case page. */
+function isSecuredCase(d: CaseDetail): boolean {
+  return !!d.application.product?.secured;
 }

@@ -23,6 +23,18 @@ describe('Scenario "Sign-in screen after too many attempts" (errors.ts level; th
   });
 });
 
+describe('restored-flow codes have plain titles (found in the 1 Dec manual walk: "Ltv above limit")', () => {
+  const codes = ['ALREADY_VOTED', 'APPRAISAL_UNAVAILABLE', 'BOOKING_ALREADY_SENT', 'COLLATERAL_EXISTS', 'COLLATERAL_REQUIRED', 'COMMITTEE_REQUIRED',
+    'DEMO_CONTROL_DISABLED', 'LTV_ABOVE_LIMIT', 'NOT_SECURED', 'OCR_UNREADABLE', 'PRICING_MISMATCH', 'STALE_RULE_SET_BASE'];
+  it.each(codes)('%s has an explicit title, not the code turned into words', (code) => {
+    const fallback = code.toLowerCase().replace(/_/g, ' ');
+    expect(errorTitle(code).toLowerCase()).not.toBe(fallback);
+  });
+  it('LTV_ABOVE_LIMIT reads "Loan-to-value above the limit"', () => {
+    expect(errorTitle('LTV_ABOVE_LIMIT')).toBe('Loan-to-value above the limit');
+  });
+});
+
 describe('describeError (no raw codes in user-facing text)', () => {
   it('uses the plain title, never the server title, which carries the code', () => {
     const d = describeError(new ApiError(403, 'FORBIDDEN_ROLE', 'Your role cannot do this', { title: 'FORBIDDEN_ROLE', code: 'FORBIDDEN_ROLE' }));

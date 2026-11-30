@@ -51,7 +51,9 @@ When the active recommendation's amount is above the approver's authority limit,
 - **THEN** the API returns `403 AUTHORITY_LIMIT_EXCEEDED` and the case stays `RECOMMENDED`
 
 ### Requirement: Hide actions a role can never use
-An action or navigation link the user's role can never use SHALL NOT be rendered, not even disabled.
+An action or navigation link the user's role can never use SHALL NOT be rendered, not even disabled. The restored roles
+(compliance, credit risk, tenant admin, collections) see only the screens their role can open. The Simulated services
+link stays open to every staff role (demo control, design D7).
 
 #### Scenario: Loan officer on a recommended case
 - **GIVEN** the loan officer Paolo Tan opens a case in `RECOMMENDED`
@@ -69,9 +71,14 @@ An action or navigation link the user's role can never use SHALL NOT be rendered
 - **THEN** it has no new application, booking or disbursement link
 
 #### Scenario: Simulated services link for every role
-- **GIVEN** any staff user is signed in to the back office
+- **GIVEN** any staff user is signed in to the back office, the restored roles included
 - **WHEN** the sidebar renders
 - **THEN** it ends with an Integrations group whose "Simulated services" link opens the back office simulators screen
+
+#### Scenario: Navigation for the restored roles
+- **GIVEN** Diane Yu (compliance), Celia Ortiz (credit risk) or Jun Ramos (collections) is signed in
+- **WHEN** the sidebar renders
+- **THEN** it shows only the screens their role can open, with no new application, approval or booking link
 
 ### Requirement: Maker-checker hides the second step from whoever prepared it
 The user who recommended a case SHALL NOT be shown approve, decline or return on it, and SHALL see "You prepared this case. Another approver must decide." The loan operations user who prepared a booking SHALL NOT be shown confirm or retry, and SHALL see "You prepared this booking. Another loan operations user must confirm."

@@ -72,8 +72,10 @@ describe('where a refused call sends the user', () => {
 
 describe('parseStoredUser (code review on PR #18): a stored session with a removed role goes back to sign-in', () => {
   const u = (role: string) => JSON.stringify({ id: 'u', email: 'ella.reyes@whitebank.test', name: 'Ella Reyes', role, authorityLimitCentavos: null });
-  it('keeps a stored user whose role the back office knows', () => {
-    expect(parseStoredUser(u('LOAN_OPS'))?.role).toBe('LOAN_OPS');
+  it('keeps a stored user whose role the back office knows, including the restored roles (restore-full-scope)', () => {
+    for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'COMPLIANCE', 'CREDIT_RISK', 'TENANT_ADMIN', 'COLLECTIONS']) {
+      expect(parseStoredUser(u(role))?.role).toBe(role);
+    }
   });
   it('drops a user saved under the removed loan operations supervisor role, an unknown role, or unreadable data', () => {
     expect(parseStoredUser(u('LOAN_OPS_SUPERVISOR'))).toBeNull();

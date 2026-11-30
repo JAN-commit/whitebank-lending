@@ -3,20 +3,42 @@
 export type { BureauReport, FileDepth, KycAmlResult } from '@whitebank/contracts';
 import type { BureauReport, FileDepth, KycAmlResult } from '@whitebank/contracts';
 
+/** F3: which income the officer chose after a payslip mismatch. */
+export type IncomeBasis = 'VERIFIED' | 'DECLARED';
+/** F3: where the verified income came from (the payslip scan when it read an income above zero, else the record). */
+export type VerifiedIncomeSource = 'PAYSLIP_SCAN' | 'APPLICANT_RECORD';
+/** F5: amortizing pricing at a fixed annual rate in basis points a year (ADR-001 R3a). */
+export interface SecuredPricing {
+  method: 'AMORTIZING';
+  annualRateBp: number;
+}
+
+/**
+ * engine-1.2.0 added the optional fields below (design D3). They are optional so an engine-1.1.0 record, stored without
+ * them, still replays with the same result.
+ */
 export interface DecisionInputs {
   asOfDate: string; // YYYY-MM-DD, the submission date (Asia/Manila)
   application: {
     requestedAmountCentavos: number;
     requestedTenorMonths: number;
+    /** F3: officer kept the declared income after a payslip mismatch. Absent = use verified if known. */
+    incomeBasis?: IncomeBasis;
   };
   product: {
     code: string; minAmountCentavos: number; autoApproveLimitCentavos: number;
+    /** F5: secured loans always go to the credit committee. Absent = unsecured. */
+    secured?: boolean;
+    /** F5: amortizing pricing (home loans). Absent = add-on rate by grade. */
+    pricing?: SecuredPricing;
   };
   applicant: {
     birthDate: string;
     employmentYears: number;
     declaredMonthlyIncomeCentavos: number;
     verifiedMonthlyIncomeCentavos: number | null;
+    /** F3: source of the verified income (audit; stored in the inputs). Absent in older records. */
+    verifiedIncomeSource?: VerifiedIncomeSource;
     monthlyObligationsCentavos: number;
     existingDefault: boolean;
     salaryCreditingCustomer: boolean;
@@ -86,4 +108,46 @@ export interface DecisionResult {
   scoreBreakdown: { factor: string; points: number }[];
   reasons: Reason[];
   suggestion: Suggestion | null;
+}
+
+/** F8, PRD 7.5: LIVE decides automatically; SHADOW and OFF send every case that is not a knockout to a person. */
+export type AutomationMode = 'LIVE' | 'SHADOW' | 'OFF';
+export const AUTOMATION_MODES: readonly AutomationMode[] = ['LIVE', 'SHADOW', 'OFF'];
+export interface Automation {
+  mode: AutomationMode;
+  killSwitch: boolean;
+}
+export type RoutedStatus = 'APPROVED' | 'REFERRED' | 'DECLINED' | 'PENDING_MANUAL_REVIEW';
+/** Where the decision sent the case, stored with the decision record. `reason` is null when routing changed nothing. */
+export interface Routing extends Automation {
+  status: RoutedStatus;
+  reason: string | null;
+}
+
+/** F8 harness: one past case re-decided from its stored inputs under a candidate rule set. */
+export interface HarnessCase {
+  applicationId: string;
+  ref: string;
+  applicantName: string;
+  inputs: DecisionInputs;
+  before: Pick<DecisionResult, 'outcome' | 'score' | 'ruleSetVersion'>;
+}
+export interface HarnessRow {
+  applicationId: string;
+  ref: string;
+  applicantName: string;
+  beforeVersion: string;
+  beforeOutcome: Outcome;
+  afterOutcome: Outcome;
+  beforeScore: number | null;
+  afterScore: number | null;
+}
+export interface HarnessReport {
+  candidateVersion: string;
+  total: number;
+  changed: number;
+  before: Record<Outcome, number>;
+  after: Record<Outcome, number>;
+  /** Changed rows first. */
+  rows: HarnessRow[];
 }

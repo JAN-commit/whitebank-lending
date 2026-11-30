@@ -10,7 +10,8 @@ officer records borrower acceptance. Source: `docs/build-plan.md` sections 1, 2 
 ### Requirement: Officer recommendation
 The system SHALL let only a `LOAN_OFFICER` recommend `APPROVE`, `DECLINE` or `COUNTER_OFFER` on a `REFERRED` case,
 moving it to `RECOMMENDED`. `APPROVE` MUST use the requested terms; different terms MUST be sent as `COUNTER_OFFER`. A
-counter-offer MUST include amount and tenor within product limits. A new recommendation SHALL deactivate the previous one.
+counter-offer MUST include amount and tenor within product limits. A new recommendation SHALL deactivate the previous
+one. On a secured case it MUST also pass the collateral and LTV checks (`home-loan-committee`).
 
 #### Scenario: Counter-offer outside product limits
 - **GIVEN** a referred case
@@ -26,6 +27,11 @@ counter-offer MUST include amount and tenor within product limits. A new recomme
 - **GIVEN** a referred case
 - **WHEN** a loan ops user or an approver posts a recommendation
 - **THEN** the API returns `403`
+
+#### Scenario: Secured case without appraisal
+- **GIVEN** Carlo Mendoza's referred home loan with no appraisal
+- **WHEN** Paolo Tan recommends approval
+- **THEN** the API returns `409 COLLATERAL_REQUIRED`
 
 ### Requirement: Overrides need a reason
 The system SHALL treat a recommendation that differs from the engine suggestion (action, amount or tenor) as an
@@ -43,10 +49,10 @@ least 10 characters. The override flag and reason SHALL be stored on the recomme
 - **THEN** status is `RECOMMENDED` and the recommendation has `isOverride = true`
 
 ### Requirement: Approval within authority limit
-The system SHALL let only an `APPROVER` approve, decline or return a `RECOMMENDED` case. Approval MUST be refused with
-`403 AUTHORITY_LIMIT_EXCEEDED` when the recommended amount is above the approver's authority limit; the case stays
-`RECOMMENDED` and the blocked attempt is logged as `APPROVAL_BLOCKED_AUTHORITY`. The limit used SHALL be stored on the
-approval. On approval the recommended amount, tenor and the decision's rate SHALL be frozen on the application.
+Only an `APPROVER` SHALL approve, decline or return a `RECOMMENDED` unsecured case. Approval above the approver's
+authority limit MUST get `403 AUTHORITY_LIMIT_EXCEEDED`; the case stays `RECOMMENDED` and `APPROVAL_BLOCKED_AUTHORITY`
+is logged. The limit used SHALL be stored on the approval. On approval the recommended amount, tenor and rate SHALL be
+frozen on the application. A single approve, decline or return on a secured case MUST get `409 COMMITTEE_REQUIRED`.
 
 #### Scenario: Approver above limit, then escalation
 - **GIVEN** a PHP 400,000 case recommended for approval
@@ -64,6 +70,16 @@ approval. On approval the recommended amount, tenor and the decision's rate SHAL
 - **GIVEN** a recommended case
 - **WHEN** a loan officer posts an approval
 - **THEN** the API returns `403`
+
+#### Scenario: Single approval of a home loan
+- **GIVEN** a recommended home loan case
+- **WHEN** Rina Aquino (limit PHP 1,000,000) posts a single approval
+- **THEN** the API returns `409 COMMITTEE_REQUIRED` and the case stays `RECOMMENDED`
+
+#### Scenario: Single decline of a home loan
+- **GIVEN** a recommended home loan case
+- **WHEN** Rina Aquino posts a single decline
+- **THEN** the API returns `409 COMMITTEE_REQUIRED`
 
 ### Requirement: Recommender cannot approve
 The system MUST refuse approval with `403 MAKER_CHECKER` when the approver is the officer who made the active recommendation.

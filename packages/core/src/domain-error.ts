@@ -14,7 +14,7 @@ export class DomainError extends Error {
 
 /** "BOOKING_PENDING_CHECK" -> "booking pending check", for messages users read. */
 export const humanize = (code: string) => code.toLowerCase().replace(/_/g, ' ');
-const ROLE_NAME: Record<string, string> = { BRANCH_OFFICER: 'a branch officer', LOAN_OFFICER: 'a loan officer', APPROVER: 'an approver', LOAN_OPS: 'loan operations' };
+const ROLE_NAME: Record<string, string> = { BRANCH_OFFICER: 'a branch officer', LOAN_OFFICER: 'a loan officer', APPROVER: 'an approver', LOAN_OPS: 'loan operations', COMPLIANCE: 'compliance', CREDIT_RISK: 'a credit risk manager', TENANT_ADMIN: 'a tenant administrator', COLLECTIONS: 'collections' };
 export const roleName = (r: string) => ROLE_NAME[r] ?? humanize(r);
 
 export const Errors = {

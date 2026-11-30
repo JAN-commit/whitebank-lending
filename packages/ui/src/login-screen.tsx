@@ -17,7 +17,7 @@ import { Button, Field, Input, ThemeToggle, ViewDialog } from './ui';
 export interface DemoAccount { name: string; role: Role; email: string }
 
 /** Demo accounts are grouped under their role, in the order a loan moves through the roles. */
-const DEMO_ROLE_ORDER: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'];
+const DEMO_ROLE_ORDER: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'COMPLIANCE', 'CREDIT_RISK', 'TENANT_ADMIN', 'COLLECTIONS'];
 
 /**
  * "Demo accounts" button and its dialog (spec staff-sign-in "Demo accounts fill the form"): accounts grouped under

@@ -1,8 +1,12 @@
-import { dtiPermille as dtiPermilleOf, incomeGapPermille, maxInstallment, roundDownToStep } from '@whitebank/shared';
+import { amortizingPayment, dtiPermille as dtiPermilleOf, incomeGapPermille, maxInstallment, roundDownToStep } from '@whitebank/shared';
 import { DecisionInputs, DecisionResult, Reason, RuleResult, RuleSetConfig, Suggestion } from './types';
 
-/** 1.1.0: sanctions come from the KYC and AML screening, which can be unavailable; identity not verified refers. */
-export const ENGINE_VERSION = 'engine-1.1.0';
+/**
+ * 1.1.0: sanctions come from the KYC and AML screening, which can be unavailable; identity not verified refers.
+ * 1.2.0: optional income basis, verified income source, secured trigger and amortizing pricing (design D3); routing is
+ * stored with the record. engine-1.1.0 records replay unchanged because the new inputs are optional.
+ */
+export const ENGINE_VERSION = 'engine-1.2.0';
 
 export function ageOn(birthDate: string, asOf: string): number {
   const [by, bm, bd] = birthDate.split('-').map(Number);
@@ -10,16 +14,22 @@ export function ageOn(birthDate: string, asOf: string): number {
   return ay - by - (am < bm || (am === bm && ad < bd) ? 1 : 0);
 }
 
-/** Income used for affordability: verified if we have it, else declared. */
+/** Income used for affordability: verified if we have it, else declared; declared when the officer chose to keep it (F3). */
 function incomeFor(i: DecisionInputs) {
+  if (i.application.incomeBasis === 'DECLARED') return i.applicant.declaredMonthlyIncomeCentavos;
   return i.applicant.verifiedMonthlyIncomeCentavos ?? i.applicant.declaredMonthlyIncomeCentavos;
 }
 
-/** DTI in tenths of a percent (integer) to keep comparisons exact. 263 = 26.3%. */
+/**
+ * DTI in tenths of a percent (integer) to keep comparisons exact. 263 = 26.3%. A secured (amortizing) product uses the
+ * amortizing installment at its fixed annual rate (F5, ADR-001 R3a); otherwise the add-on installment at `rateBp`.
+ */
 function dtiPermille(i: DecisionInputs, amount: number, tenor: number, rateBp: number): number {
   const income = incomeFor(i);
   if (income <= 0) return Number.MAX_SAFE_INTEGER;
-  return dtiPermilleOf(i.applicant.monthlyObligationsCentavos, maxInstallment(amount, rateBp, tenor), income);
+  const pricing = i.product.pricing;
+  const installment = pricing ? amortizingPayment(amount, pricing.annualRateBp, tenor) : maxInstallment(amount, rateBp, tenor);
+  return dtiPermilleOf(i.applicant.monthlyObligationsCentavos, installment, income);
 }
 
 const pct = (permille: number) => (permille / 10).toFixed(1);
@@ -101,7 +111,8 @@ export function decide(inputs: DecisionInputs, rs: RuleSetConfig): DecisionResul
   breakdown.push({ factor: a.salaryCreditingCustomer ? 'Salary-crediting customer' : 'Not a salary-crediting customer', points: a.salaryCreditingCustomer ? sc.salaryCreditingCustomer : 0 });
   const score = breakdown.reduce((s, f) => s + f.points, 0);
   const grade = score >= rs.grades.A ? 'A' : score >= rs.grades.B ? 'B' : 'C';
-  const rateBpMonthly = rs.rateBpByGrade[grade];
+  // F5: an amortizing product is priced at its fixed annual rate (in the inputs), not by grade.
+  const rateBpMonthly = inputs.product.pricing ? null : rs.rateBpByGrade[grade];
   const scored = { score, grade, rateBpMonthly, scoreBreakdown: breakdown } as const;
 
   // 4. Low score declines
@@ -130,6 +141,12 @@ export function decide(inputs: DecisionInputs, rs: RuleSetConfig): DecisionResul
   rules.push({ id: 'RF_KYC_IDENTITY', name: 'Identity verified (KYC)', status: kyc.identityVerified ? 'PASS' : 'REFER', value: kyc.identityVerified ? 'Verified' : 'Not verified' });
   if (!kyc.identityVerified) triggers.push({ code: 'RF_KYC_IDENTITY', message: 'Identity could not be verified by the KYC screening' });
 
+  // F5: every secured loan that is not declined goes to the credit committee.
+  if (inputs.product.secured) {
+    rules.push({ id: 'RF_SECURED_COMMITTEE', name: 'Secured loans are decided by the credit committee', status: 'REFER', value: 'secured' });
+    triggers.push({ code: 'RF_SECURED_COMMITTEE', message: 'Secured loan: the credit committee decides' });
+  }
+
   const dtiRefer = dti > rs.referral.dtiReferPct * 10;
   rules.push({ id: 'RF_DTI', name: `Debt-to-income at most ${rs.referral.dtiReferPct}% for automatic approval`, status: dtiRefer ? 'REFER' : 'PASS', value: `${pct(dti)}%` });
   if (dtiRefer) triggers.push({ code: 'RF_DTI', message: `Debt-to-income ${pct(dti)}% is above ${rs.referral.dtiReferPct}%` });
@@ -140,10 +157,16 @@ export function decide(inputs: DecisionInputs, rs: RuleSetConfig): DecisionResul
   rules.push({ id: 'RF_INCOME_MISMATCH', name: `Declared vs verified income within ${rs.referral.incomeMismatchPct}%`, status: mismatch ? 'REFER' : 'PASS', value: verified === null ? 'not verified' : `${pct(gapPermille)}% gap` });
   if (mismatch) triggers.push({ code: 'RF_INCOME_MISMATCH', message: `Declared and verified income differ by ${pct(gapPermille)}%` });
 
+  // F3: the officer kept a declared income above the verified figure; a person reviews it whatever the tolerance.
+  if (app.incomeBasis === 'DECLARED' && verified !== null && a.declaredMonthlyIncomeCentavos > verified) {
+    rules.push({ id: 'RF_DECLARED_INCOME_KEPT', name: 'Verified income used for affordability', status: 'REFER', value: 'declared kept' });
+    triggers.push({ code: 'RF_DECLARED_INCOME_KEPT', message: 'Officer kept the declared income, which is higher than the verified income' });
+  }
+
   if (triggers.length === 0) {
     return { ...base, ...scored, outcome: 'APPROVE', ruleResults: rules, reasons: [], suggestion: { action: 'APPROVE', amountCentavos: app.requestedAmountCentavos, tenorMonths: app.requestedTenorMonths } };
   }
-  return { ...base, ...scored, outcome: 'REFER', ruleResults: rules, reasons: triggers, suggestion: suggest(inputs, rs, thin, rateBpMonthly) };
+  return { ...base, ...scored, outcome: 'REFER', ruleResults: rules, reasons: triggers, suggestion: suggest(inputs, rs, thin, rateBpMonthly ?? rs.affordabilityRateBp) };
 }
 
 /** What the engine would offer for a referred case. An officer recommendation that differs is an override. */

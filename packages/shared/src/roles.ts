@@ -1,5 +1,13 @@
-/** Staff roles, the PRD 4.1 rows in scope. Enforced in the API (AuthGuard, @Roles); the web apps only use them for display. */
-export type Role = 'BRANCH_OFFICER' | 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS';
+/** Staff roles. Enforced in the API (AuthGuard, @Roles); the web apps only use them for display. */
+export type Role =
+  | 'BRANCH_OFFICER'
+  | 'LOAN_OFFICER'
+  | 'APPROVER'
+  | 'LOAN_OPS'
+  | 'COMPLIANCE'
+  | 'CREDIT_RISK'
+  | 'TENANT_ADMIN'
+  | 'COLLECTIONS';
 
 /**
  * PRD 4.1 "Loan operations": one role closes, books and disburses. Any loan ops user may prepare (maker) or confirm
@@ -8,3 +16,9 @@ export type Role = 'BRANCH_OFFICER' | 'LOAN_OFFICER' | 'APPROVER' | 'LOAN_OPS';
  */
 export const LOAN_OPS_ROLES: readonly Role[] = ['LOAN_OPS'];
 export const isLoanOps = (role: Role | string): boolean => (LOAN_OPS_ROLES as readonly string[]).includes(role);
+
+/**
+ * PRD 4.1: roles with view-only access to Reports (LND-RPT). One list for the API (@Roles on ReportsController) and the
+ * back office sidebar, so they cannot drift apart. Branch officers and loan operations have no Reports access.
+ */
+export const REPORT_ROLES: readonly Role[] = ['LOAN_OFFICER', 'APPROVER', 'COLLECTIONS', 'CREDIT_RISK', 'COMPLIANCE', 'TENANT_ADMIN'];

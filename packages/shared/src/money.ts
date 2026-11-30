@@ -1,5 +1,6 @@
 /**
- * Money helpers. All amounts are integer centavos. Add-on rates are basis points per month (120 = 1.20%).
+ * Money helpers. All amounts are integer centavos. Add-on rates are basis points per month (120 = 1.20%);
+ * amortizing (secured, home loan) rates are basis points per year (800 = 8.00%), ADR-001 R3a.
  *
  * Interest method: add-on (flat). total interest = principal x monthly rate x tenor, rounded once,
  * half-up, to the centavo. Schedule: every installment gets floor(P/n) principal and floor(I/n) interest;
@@ -95,6 +96,64 @@ export function incomeGapPermille(declaredCentavos: number, verifiedCentavos: nu
 export function roundDownToStep(centavos: number, stepCentavos: number): number {
   if (!Number.isInteger(stepCentavos) || stepCentavos <= 0) throw new Error('stepCentavos must be a positive integer');
   return Math.floor(centavos / stepCentavos) * stepCentavos;
+}
+
+/**
+ * Amortizing (declining balance) schedule for secured loans, ADR-001 R3a and the amended R4. Integer centavos only.
+ * Each month's interest is balance x annual rate / 12, rounded half up (the one rounding rule, divRoundHalfUp). The
+ * installment is the smallest whole-centavo payment whose last installment is not larger than it; the last row takes
+ * the remaining balance, so principal sums to exactly P and the totals reconcile to principal plus interest.
+ */
+function monthlyInterest(balance: bigint, annualBp: bigint): bigint {
+  return balance <= 0n ? 0n : divRoundHalfUp(balance * annualBp, 120_000n);
+}
+
+/** Balance left after n-1 regular payments of `pay` (negative means the payment over-pays the loan). */
+function balanceBeforeLast(p: bigint, annualBp: bigint, n: number, pay: bigint): bigint {
+  let b = p;
+  for (let i = 1; i < n && b > 0n; i++) b = b + monthlyInterest(b, annualBp) - pay;
+  return b;
+}
+
+export function amortizingPayment(principalCentavos: number, annualRateBp: number, tenorMonths: number): number {
+  assertCentavos('principal', principalCentavos);
+  if (!Number.isInteger(annualRateBp) || annualRateBp < 0) throw new Error('annual rate must be integer basis points');
+  if (!Number.isInteger(tenorMonths) || tenorMonths <= 0) throw new Error('tenor must be a positive integer');
+  const p = BigInt(principalCentavos);
+  const r = BigInt(annualRateBp);
+  const n = BigInt(tenorMonths);
+  let lo = (p + n - 1n) / n; // never below straight-line principal
+  let hi = p + monthlyInterest(p, r) * n + 1n;
+  // Binary search for the smallest payment whose last installment (remaining balance plus its interest) is not larger.
+  while (lo < hi) {
+    const mid = (lo + hi) / 2n;
+    const b = balanceBeforeLast(p, r, tenorMonths, mid);
+    const last = b + monthlyInterest(b, r);
+    if (last <= mid) hi = mid;
+    else lo = mid + 1n;
+  }
+  return Number(lo);
+}
+
+export function buildAmortizingSchedule(
+  principalCentavos: number,
+  annualRateBp: number,
+  tenorMonths: number,
+  startDate: string,
+): { totalInterestCentavos: number; rows: ScheduleRow[] } {
+  const pay = BigInt(amortizingPayment(principalCentavos, annualRateBp, tenorMonths));
+  const r = BigInt(annualRateBp);
+  let b = BigInt(principalCentavos);
+  let totalInterest = 0n;
+  const rows: ScheduleRow[] = [];
+  for (let i = 1; i <= tenorMonths; i++) {
+    const interest = monthlyInterest(b, r);
+    const principal = i === tenorMonths ? b : pay - interest;
+    b -= principal;
+    totalInterest += interest;
+    rows.push({ installmentNo: i, dueDate: addMonthsClamped(startDate, i), principalCentavos: Number(principal), interestCentavos: Number(interest), totalCentavos: Number(principal + interest) });
+  }
+  return { totalInterestCentavos: Number(totalInterest), rows };
 }
 
 export const pesos = (p: number) => p * 100;

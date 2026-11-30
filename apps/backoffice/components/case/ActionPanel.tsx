@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@whitebank/ui/api';
-import { centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
+import { asSentence, centavosToPesosInput, ltvWarning, dateTime, labelOf, newIdempotencyKey, OVERRIDE_REASON_LABEL, pesosToCentavos, php, rateLabelOf, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import type { BookingResult, CaseDetail, Quote, User } from '@whitebank/ui/types';
 import { ApplicationForm } from '../ApplicationForm';
+import { SecuredActions } from './SecuredPanels';
 import { can, noteFor, type CaseAction } from '@whitebank/ui/can';
 import { confirmSummary, outcomeSummary } from '@whitebank/ui/action-text';
 import { Controller, useServerErrors, useWatch, useZodForm } from '@whitebank/ui/form';
@@ -83,6 +84,8 @@ export function CaseActions({ detail, reload }: Props) {
       {show('prepareBooking') && <SimpleAction compact detail={detail} reload={reload} action="prepareBooking" title="" path="booking/prepare" button="Prepare booking"
         text={`Pre-booking check: approved terms ${php(app.approvedAmountCentavos)}, ${app.approvedTenorMonths} months, ${rateOf(app)}; borrower has signed. Another loan operations user who did not prepare it must confirm before the loan is booked.`} />}
       {checkerAction && <ConfirmBooking compact detail={detail} reload={reload} action={checkerAction} />}
+      {/* F5 secured home loan: collateral, committee vote, lien, insurance and conditions (each opens a dialog). */}
+      <SecuredActions detail={detail} reload={reload} />
     </>
   );
 }
@@ -252,7 +255,8 @@ function RecommendForm({ detail, reload }: Props) {
 
   return (
     <Card className="next-card" title="Next action" tag="Recommend a decision">
-      <p className="mt-0">Review the evidence, then send a recommendation to an approver.</p>
+      <p className="mt-0">Review the evidence, then send a recommendation to {app.product?.secured ? 'the credit committee' : 'an approver'}.</p>
+      {ltvWarning(detail.collateral) && <div className="mb-3"><Banner tone="warn" title="Loan-to-value above the limit.">{ltvWarning(detail.collateral)}</Banner></div>}
       <div className="frow">
         <Field label="Recommend" required error={errors.action?.message}>
           <Controller control={form.control} name="action" render={({ field }) => (
@@ -425,7 +429,7 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
       <>
         <Button onClick={() => { setError(null); setOpen(true); }}>{failed ? 'Retry booking' : 'Confirm booking'}</Button>
         <ConfirmDialog open={open} title={c.title} confirmLabel={c.confirmLabel} summary={c.rows} busy={busy} onConfirm={send} onCancel={() => setOpen(false)}>
-          {failed && detail.booking?.lastError && <div className="mb-2.5"><Banner tone="warn" title="Last attempt failed.">{detail.booking.lastError}. Retrying is safe: core returns the loan it already created instead of making a second one.</Banner></div>}
+          {failed && detail.booking?.lastError && <div className="mb-2.5"><Banner tone="warn" title="Last attempt failed.">{asSentence(detail.booking.lastError)} Retrying is safe: core returns the loan it already created instead of making a second one.</Banner></div>}
           <p className="mt-0">Books the loan in the simulated core banking system and releases {php(detail.application.approvedAmountCentavos)} through the simulated disbursement service.</p>
           <p className="muted m-0">{c.consequence}</p>
           <p className="muted mt-2 mb-0 text-xs">Idempotency-Key: <span className="mono">{idempotencyKey}</span></p>
@@ -439,7 +443,7 @@ function ConfirmBooking({ detail, reload, action, compact }: Props & { action: C
     <Card className="next-card" title="Next action" tag={failed ? 'Retry booking (checker)' : 'Confirm booking (checker)'}>
       <div className="stack gap-2">
         <p className="m-0">Prepared by <b>{detail.booking?.preparedByName}</b>. Confirming books the loan in the simulated core banking system and releases {php(detail.application.approvedAmountCentavos)} through the simulated disbursement service.</p>
-        {failed && detail.booking?.lastError && <Banner tone="warn" title="Last attempt failed.">{detail.booking.lastError}. Retrying is safe: the same booking key goes to core banking, which returns the loan it already created instead of making a second one.</Banner>}
+        {failed && detail.booking?.lastError && <Banner tone="warn" title="Last attempt failed.">{asSentence(detail.booking.lastError)} Retrying is safe: the same booking key goes to core banking, which returns the loan it already created instead of making a second one.</Banner>}
         <p className="muted m-0 text-xs">Idempotency-Key: <span className="mono">{idempotencyKey}</span></p>
         <ErrorBanner error={error} />
         {result && <Banner tone="ok" title={result.replayed ? 'Replayed.' : 'Booked.'}>{result.replayed ? 'The server returned the stored result for this key. Nothing new was created.' : `${result.loanAccount.coreReference} booked and disbursed.`}</Banner>}
@@ -474,7 +478,7 @@ function AcceptanceAction({ detail, reload, compact }: Props & { compact?: boole
   };
   const rows: [string, string][] = quote ? [
     ['Amount financed', php(quote.principalCentavos)],
-    ['Add-on rate', `${rateOf(quote)} for ${quote.tenorMonths} months`],
+    [rateLabelOf(quote), `${rateOf(quote)} for ${quote.tenorMonths} months`],
     ['Total interest (finance charge)', php(quote.totalInterestCentavos)],
     ['Total amount payable', php(quote.totalRepayableCentavos)],
     ['Monthly installment', quote.lastInstallmentCentavos === quote.regularInstallmentCentavos ? php(quote.regularInstallmentCentavos) : `${php(quote.regularInstallmentCentavos)} (last ${php(quote.lastInstallmentCentavos)})`],

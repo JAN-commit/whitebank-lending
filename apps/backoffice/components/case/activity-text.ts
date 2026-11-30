@@ -1,10 +1,11 @@
-import { labelOf, CONSENT_CHANNEL_LABEL, CONSENT_LABEL, OVERRIDE_REASON_LABEL, php, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
+import { labelOf, CONSENT_CHANNEL_LABEL, CONSENT_LABEL, OVERRIDE_REASON_LABEL, php, RECOMMEND_ACTION_LABEL, RESTORED_ACTIVITY_LABEL } from '@whitebank/ui/format';
 import type { Activity } from '@whitebank/ui/types';
 
 /**
  * Plain-language text for case activity rows in the case history, so the screen never shows a raw action code.
  */
 const LABEL: Record<string, string> = {
+  ...RESTORED_ACTIVITY_LABEL,
   APPLICATION_CREATED: 'Created application', INFO_REQUESTED: 'Requested documents from the borrower', DOCUMENTS_RECEIVED: 'Received the borrower documents (simulated upload)', STATEMENTS_ANALYSED: 'Analysed the bank statements (simulated)', RETURNED_TO_REVIEW: 'Returned the case to review', CONSENT_RECORDED: 'Recorded borrower consent', CONSENT_WITHDRAWN: 'Withdrew borrower consent', DRAFT_UPDATED: 'Edited draft', APPLICATION_SUBMITTED: 'Submitted application',
   DECISION_APPROVE: 'auto-approved the application', DECISION_REFER: 'referred to human review', DECISION_DECLINE: 'auto-declined the application',
   DECISION_PENDING_MANUAL_REVIEW: 'Routed to manual review: a service was unavailable', RECOMMENDED: 'Recommended', APPROVED: 'Approved',
@@ -20,6 +21,8 @@ export function activitySummary(a: Activity): string | null {
   if (a.action === 'INFO_REQUESTED' || a.action === 'DOCUMENTS_RECEIVED') return Array.isArray(d.documents) ? (d.documents as string[]).join(', ') : null;
   if (a.action === 'STATEMENTS_ANALYSED') return `average salary ${php(d.averageMonthlySalaryCentavos as number)}, obligations ${php(d.recurringObligationsCentavos as number)}`;
   if (a.action === 'BORROWER_NOTIFIED') return String(d.channel);
+  // F8: the kill switch or automation mode changed where the case went; the reason names the engine's recommendation.
+  if (typeof d.routing === 'string') return d.routing;
   if (Array.isArray(d.reasons) && d.reasons.length) return (d.reasons as { code: string; message?: string }[]).map((r) => r.message ?? r.code).join('; ') + (d.score != null ? ` - score ${d.score}` : '');
   if (d.score != null) return `score ${d.score}, grade ${d.grade}`;
   if (a.action === 'RECOMMENDED') return `${labelOf(RECOMMEND_ACTION_LABEL, d.action as string).toLowerCase()} ${d.amountCentavos ? php(d.amountCentavos as number) : ''}${d.isOverride ? ` - override (${labelOf(OVERRIDE_REASON_LABEL, d.overrideReasonCode as string)}): ${d.note}` : ''}`;
@@ -46,7 +49,8 @@ const words = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().rep
 export function activityLabel(action: string, details: Record<string, unknown> | null | undefined): string {
   const d = details ?? {};
   if (action === 'BORROWER_NOTIFIED') {
-    return d.kind === 'INFO_REQUEST' ? 'Sent the document request to the borrower (simulated)' : 'Sent a message to the borrower (simulated)';
+    if (d.kind === 'INFO_REQUEST') return 'Sent the document request to the borrower (simulated)';
+    return d.kind === 'DECLINE_NOTICE' ? 'Sent the decline notice to the borrower (simulated)' : 'Sent a message to the borrower (simulated)';
   }
   return LABEL[action] ?? words(action);
 }

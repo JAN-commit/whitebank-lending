@@ -5,24 +5,19 @@ import { ActionPanel, CaseActionNote, CaseActions, ChecklistPanel, DOCS } from '
 import { BookingPanel } from '@/components/case/BookingPanel';
 import { DecisionPanel } from '@/components/case/DecisionPanel';
 import { HistoryPanel } from '@/components/case/HistoryPanel';
+import { CollateralCard, CommitteeCard } from '@/components/case/SecuredPanels';
 import { Icon } from '@whitebank/ui/icons';
 import { Shell } from '@/components/Shell';
 import { Badge, Banner, Button, Card, EmptyState, ViewDialog, cx, ErrorBanner, ErrorState, Kv, SimTag, Skeleton, SlaCell, StagePill, Tabs } from '@whitebank/ui/ui';
 import { tabFor, type CaseTab } from '@/lib/case-tabs';
 import { can } from '@whitebank/ui/can';
 import { api } from '@whitebank/ui/api';
-import { CHANNEL_LABEL, dateTime, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL, STATUS_META } from '@whitebank/ui/format';
+import { asSentence, STAGE_INDEX, STAGES, statusBesideStage, CHANNEL_LABEL, dateTime, intakeFlagNotice, labelOf, longDate, OVERRIDE_REASON_LABEL, pesos0, php, rateOf, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
 import { isLoanOps } from '@whitebank/ui/roles';
 import { refreshApps } from '@/lib/use-apps';
 import type { CaseDetail, Status } from '@whitebank/ui/types';
 
-/** Prototype stage tracker. Acceptance and e-signature count as Documentation. */
-const STAGES = ['Submitted', 'Checks', 'Review', 'Approval', 'Offer', 'Documentation', 'Booking', 'Disbursed'] as const;
-const STAGE_INDEX: Record<Exclude<Status, 'DECLINED'>, number> = {
-  DRAFT: 0, SUBMITTED: 1, PENDING_MANUAL_REVIEW: 2, REFERRED: 2, INFO_REQUESTED: 2, RECOMMENDED: 3, APPROVED: 4,
-  READY_FOR_BOOKING: 6, BOOKING_PENDING_CHECK: 6, BOOKING_FAILED: 6, BOOKED: 6, DISBURSED: 7,
-};
 
 function StageTracker({ status }: { status: Status }) {
   if (status === 'DECLINED') {
@@ -83,6 +78,7 @@ function CaseView() {
   if (!detail) return <Shell crumbs={crumbs}><div className="card"><Skeleton rows={8} label="Loading the case" /></div></Shell>;
 
   const app = detail.application;
+  const intakeFlags = intakeFlagNotice(app); // shown only while the draft is completed (the flags are frozen at intake)
   const a = app.applicant;
   const verifiedIncome = a.verifiedMonthlyIncomeCentavos ? `${php(a.verifiedMonthlyIncomeCentavos)} / mo` : 'Not verified';
   const isDraftEdit = !!user && can(user, 'editDraft', detail).show;
@@ -147,6 +143,7 @@ function CaseView() {
         {detail.latestDecision ? <DecisionPanel detail={detail} part="summary" selected={decisionId} onSelect={setDecisionId} /> : !isDraftEdit && noDecision}
         {(app.infoRequest || app.statementAnalysis) && <InfoCard app={app} />}
         <BorrowerNotice detail={detail} />
+        {app.product.secured && <div className="case-two"><CollateralCard detail={detail} /><CommitteeCard detail={detail} /></div>}
         <div className="case-two">{applicationCard}{applicantCard}</div>
       </>
     ),
@@ -167,7 +164,7 @@ function CaseView() {
             <h1 tabIndex={-1}>{a.fullName}</h1>
             <div className="case-status">
               <StagePill status={app.status} /><SlaCell sla={app.sla} />
-              <span className="muted">{STATUS_META[app.status].label}</span>
+              {statusBesideStage(app.status) && <span className="muted">{statusBesideStage(app.status)}</span>}
             </div>
             <div className="facts">
               <span className="mono strong">{app.ref}</span>
@@ -187,6 +184,8 @@ function CaseView() {
       <StageTracker status={app.status} />
 
       <div className="case-banner"><StatusBanner detail={detail} /></div>
+      {/* PRD F4: staff complete an intake draft, so show what the document reader flagged on it (e.g. a missing ID number). */}
+      {intakeFlags && <div className="case-banner"><Banner tone="warn" title={intakeFlags.title}>{intakeFlags.text}</Banner></div>}
       {!isDraftEdit && <CaseActionNote detail={detail} />}
 
       {isDraftEdit ? (
@@ -241,7 +240,7 @@ function InfoCard({ app }: { app: CaseDetail['application'] }) {
   );
 }
 
-const SOURCE_LABEL = { GENERATED: 'Generated and signed', BORROWER_UPLOAD: 'Borrower upload' } as const;
+const SOURCE_LABEL = { GENERATED: 'Generated and signed', BORROWER_UPLOAD: 'Borrower upload', OCR_SCAN: 'Scanned at the branch (simulated OCR)', EMAIL_INTAKE: 'Partner intake file' } as const;
 
 /** PRD F1: the case document repository. Each document is stored once with its SHA-256; viewing re-checks it. */
 function DocumentsCard({ detail }: { detail: CaseDetail }) {
@@ -307,13 +306,15 @@ function StatusBanner({ detail }: { detail: CaseDetail }) {
     case 'PENDING_MANUAL_REVIEW': return <Banner tone="warn" title="Pending manual review.">{reasons}. The case was not declined; retry the decision once the service is back.</Banner>;
     case 'INFO_REQUESTED': return <Banner tone="warn" title="Information requested.">Waiting for the borrower to upload {detail.application.infoRequest?.documents.length ?? 0} document(s) in the app. The SLA timer is paused.</Banner>;
     case 'REFERRED': return <Banner tone="warn" title="Referred to human review.">{reasons}</Banner>;
-    case 'RECOMMENDED': return <Banner tone="mc" title="Awaiting approver.">The loan officer sent a recommendation. An approver with enough authority must decide.</Banner>;
+    case 'RECOMMENDED': return detail.application.product.secured
+      ? <Banner tone="mc" title="Awaiting the credit committee.">The loan officer sent a recommendation. Three approvers vote; the majority decides.</Banner>
+      : <Banner tone="mc" title="Awaiting approver.">The loan officer sent a recommendation. An approver with enough authority must decide.</Banner>;
     case 'DECLINED': return <Banner tone="bad" title="Declined.">{detail.approvals.find((a) => a.action === 'DECLINE')?.note ?? reasons}</Banner>;
     case 'APPROVED': return <Banner tone="ok" title={d?.outcome === 'APPROVE' && detail.recommendations.length === 0 ? 'Auto-approved.' : 'Approved.'}>{d?.outcome === 'APPROVE' && detail.recommendations.length === 0 ? `Score ${d.score} (${d.grade}) in the auto-approve band, all policy rules passed. ` : ''}Waiting for the borrower to accept and sign {php(detail.application.approvedAmountCentavos)} over {detail.application.approvedTenorMonths} months.</Banner>;
     case 'READY_FOR_BOOKING': return <Banner tone="info" title="Ready for booking.">Borrower signed. Loan operations can prepare the booking.</Banner>;
     case 'BOOKING_PENDING_CHECK': return <Banner tone="mc" title="Booking awaiting checker.">Prepared by {detail.booking?.preparedByName}. Another loan operations user who did not prepare it must confirm.</Banner>;
-    case 'BOOKING_FAILED': return <Banner tone="bad" title="Booking failed.">{detail.booking?.lastError}. Safe to retry; no duplicate will be created.</Banner>;
-    case 'BOOKED': return <Banner tone="warn" title="Booked, payout pending.">{detail.booking?.lastError ?? 'Disbursement not yet completed.'} Retry releases the funds once.</Banner>;
+    case 'BOOKING_FAILED': return <Banner tone="bad" title="Booking failed.">{asSentence(detail.booking?.lastError)} Safe to retry; no duplicate will be created.</Banner>;
+    case 'BOOKED': return <Banner tone="warn" title="Booked, payout pending.">{asSentence(detail.booking?.lastError ?? 'Disbursement not yet completed.')} Retry releases the funds once.</Banner>;
     case 'DISBURSED': return <Banner tone="ok" title="Booked and disbursed.">{detail.loanAccount?.coreReference}: {php(detail.disbursement?.amountCentavos)} released. Decision record, loan account, schedule and disbursement all agree.</Banner>;
     default: return null;
   }

@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const docsDir = dirname(fileURLToPath(import.meta.url));
 const repoUrl = 'https://github.com/JAN-commit/whitebank-lending';
 const read = (name) => readFileSync(join(docsDir, name), 'utf8');
+const version = JSON.parse(readFileSync(join(docsDir, '..', 'package.json'), 'utf8')).version;
 const chrome =
   process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
@@ -34,6 +35,8 @@ const titlePage = `<div class="title-page">
 John Andrei Nicolas · AI'm Ready Product Engineer Challenge
 
 Repository: ${repoUrl}
+
+Version ${version}
 
 **Contents**
 
@@ -59,7 +62,9 @@ const html = (source) => `<!doctype html>
   .markdown-body img { max-height: 330px; display: block; margin: 0 auto; }
   .mermaid svg { max-height: 360px; display: block; margin: 0 auto; }
   .markdown-body p, .markdown-body li { margin-bottom: 6px; }
-  .page-break { break-after: page; }
+  /* The marker takes no space, so a full page before it cannot push it onto an otherwise blank page. */
+  .page-break { display: none; }
+  .page-break + * { break-before: page; }
   .title-page { padding-top: 70mm; font-size: 13px; }
   .title-page h1 { font-size: 30px; border: none; }
   .title-page h2 { font-size: 20px; border: none; margin-top: 0; }

@@ -1,6 +1,6 @@
 {
   "name": "@whitebank/contracts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Ports to external systems: interfaces, injection tokens, data types, ExternalServiceError.",
   "main": "dist/index.js",

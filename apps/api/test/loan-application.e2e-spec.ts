@@ -58,6 +58,20 @@ describe('loan-application: terms and fields', () => {
     expect(r.body.errors).toEqual([{ field: 'requestedAmountCentavos', message: 'Amount must be between ₱20,000.00 and ₱500,000.00' }]);
   });
 
+  it('spec loan-application "Home loan limits": PHP 500,000 or 30 months on a home loan is 400 and the message names the home loan range', async () => {
+    const hl = await h.productIdFor('HL');
+    const before = await appCount();
+    const low = await h.as('paolo', 'post', '/applications', { applicantId: h.applicantId('CUST-017'), productId: hl, requestedAmountCentavos: pesos(500_000), requestedTenorMonths: 180 });
+    expect(low.status).toBe(400);
+    expect(low.body.code).toBe('VALIDATION_FAILED');
+    expect(low.body.errors).toEqual([{ field: 'requestedAmountCentavos', message: 'Amount must be between ₱1,000,000.00 and ₱15,000,000.00' }]);
+    const short = await h.as('paolo', 'post', '/applications', { applicantId: h.applicantId('CUST-017'), productId: hl, requestedAmountCentavos: pesos(4_500_000), requestedTenorMonths: 30 });
+    expect(short.status).toBe(400);
+    expect(short.body.code).toBe('VALIDATION_FAILED');
+    expect(fields(short)).toEqual(['requestedTenorMonths']);
+    expect(await appCount()).toBe(before);
+  });
+
   it('spec loan-application "Money that is not whole centavos": 400 VALIDATION_FAILED and nothing is created', async () => {
     const before = await appCount();
     const r = await h.as('paolo', 'post', '/applications', body({ requestedAmountCentavos: 15000000.5 }));
@@ -155,5 +169,20 @@ describe('loan-application: consents, submit and history', () => {
     await h.as('paolo', 'patch', `/applications/${id}`, { requestedAmountCentavos: pesos(200_000) }).expect(200);
     const row = (await detail(id)).activities.find((x: { action: string }) => x.action === 'DRAFT_UPDATED');
     expect(row).toMatchObject({ actorName: 'Paolo Tan', details: { requestedAmountCentavos: pesos(200_000) } });
+  });
+});
+
+describe('loan-application: intake drafts (F4)', () => {
+  it('spec loan-application "Intake draft channel": each draft from the Cordillera Foods spreadsheet has channel Email intake', async () => {
+    const r = await h.as('paolo', 'post', '/intake/spreadsheet', { fileName: 'cordillera-foods-hr-loan-requests-nov2026.xlsx', sizeBytes: 46_210 });
+    expect(r.status).toBe(201);
+    expect(r.body.created).toHaveLength(3);
+    for (const c of r.body.created) {
+      const d = await detail(c.id);
+      expect(d.application).toMatchObject({ status: 'DRAFT', channel: 'EMAIL_INTAKE' });
+      expect(d.activities.find((x: { action: string }) => x.action === 'APPLICATION_CREATED').details).toMatchObject({ channel: 'EMAIL_INTAKE' });
+    }
+    const list = (await h.as('paolo', 'get', '/applications')).body as { channel: string }[];
+    expect(list.filter((a) => a.channel === 'EMAIL_INTAKE')).toHaveLength(3);
   });
 });

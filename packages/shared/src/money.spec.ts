@@ -1,4 +1,4 @@
-import { addMonthsClamped, addOnInterest, buildSchedule, dtiPermille, formatPhp, incomeGapPermille, maxInstallment, pesos, regularInstallment, roundDownToStep } from './money';
+import { addMonthsClamped, addOnInterest, amortizingPayment, buildAmortizingSchedule, buildSchedule, dtiPermille, formatPhp, incomeGapPermille, maxInstallment, pesos, regularInstallment, roundDownToStep } from './money';
 
 describe('money', () => {
   it('computes the pinned F1 example exactly: PHP 150,000 x 24 months at 1.20%/month', () => {
@@ -95,5 +95,48 @@ describe('regularInstallment', () => {
     for (const [principal, rate, tenor] of [[pesos(150_000), 120, 24], [10_000_033, 160, 7], [pesos(400_000), 160, 36]] as const) {
       expect(regularInstallment(principal, rate, tenor)).toBe(buildSchedule(principal, rate, tenor, '2026-11-29').rows[0].totalCentavos);
     }
+  });
+});
+
+/** Spec loan-booking "Amortizing schedule for secured loans" (ADR-001 R3a, amended R4). */
+describe('amortizing schedule (secured loans)', () => {
+  it('Amortizing schedule figures', () => {
+    const pay = amortizingPayment(pesos(4_500_000), 800, 180);
+    expect(pay).toBe(4_300_435); // PHP 43,004.35: the exact annuity 43,004.34... raised to the smallest whole centavo that clears the loan
+    const s = buildAmortizingSchedule(pesos(4_500_000), 800, 180, '2026-12-01');
+    expect(s.rows).toHaveLength(180);
+    expect(s.rows[0]).toMatchObject({ interestCentavos: pesos(30_000), totalCentavos: pay });
+    const principal = s.rows.reduce((a, r) => a + r.principalCentavos, 0);
+    const interest = s.rows.reduce((a, r) => a + r.interestCentavos, 0);
+    const total = s.rows.reduce((a, r) => a + r.totalCentavos, 0);
+    expect(principal).toBe(pesos(4_500_000));
+    expect(interest).toBe(s.totalInterestCentavos);
+    expect(total).toBe(principal + interest);
+    expect(s.rows.slice(0, -1).every((r) => r.totalCentavos === pay)).toBe(true);
+    expect(s.rows[179].totalCentavos).toBeLessThanOrEqual(pay);
+    expect(s.rows.every((r) => r.principalCentavos > 0)).toBe(true);
+    // One centavo less would leave a last installment larger than the payment, so PHP 43,004.35 is the smallest.
+    let b = pesos(4_500_000);
+    for (let i = 1; i < 180; i++) b = b + Math.floor((b * 800 * 2 + 120_000) / 240_000) - (pay - 1);
+    expect(b + Math.floor((b * 800 * 2 + 120_000) / 240_000)).toBeGreaterThan(pay - 1);
+  });
+
+  it('reconciles for many principal, rate and tenor combinations', () => {
+    for (let k = 0; k < 200; k++) {
+      const p = 100_000_00 + ((k * 7_919_377) % 1_500_000_000);
+      const rate = [0, 450, 650, 800, 1_200][k % 5];
+      const n = [12, 60, 120, 180, 240][k % 5];
+      const s = buildAmortizingSchedule(p, rate, n, '2026-01-31');
+      const pay = amortizingPayment(p, rate, n);
+      expect(s.rows.reduce((a, r) => a + r.principalCentavos, 0)).toBe(p);
+      expect(s.rows.slice(0, -1).every((r) => r.totalCentavos === pay)).toBe(true);
+      expect(s.rows[n - 1].totalCentavos).toBeLessThanOrEqual(pay);
+      expect(s.rows[n - 1].principalCentavos).toBeGreaterThan(0);
+    }
+  });
+
+  it('refuses a rate or tenor that is not a whole number', () => {
+    expect(() => amortizingPayment(pesos(1_000_000), 8.5, 60)).toThrow();
+    expect(() => amortizingPayment(pesos(1_000_000), 800, 0)).toThrow();
   });
 });

@@ -15,7 +15,11 @@ export async function storeDocument(m: EntityManager, d: { applicationId: string
 
 /** The three documents the borrower signs (PRD F1): text rendered from the approved terms and core's disclosure. */
 export function loanDocuments(p: { ref: string; borrower: string; bank: string; q: QuoteResponse; firstDue: string }) {
-  const terms = `${formatPhp(p.q.principalCentavos)} over ${p.q.tenorMonths} months at ${(p.q.rateBpMonthly / 100).toFixed(2)}% a month (add-on)`;
+  // A secured loan is priced at an annual rate on an amortizing schedule (ADR-001 R3a); it sends a monthly rate of 0.
+  const rate = p.q.annualRateBp != null
+    ? `${(p.q.annualRateBp / 100).toFixed(2)}% a year (amortizing)`
+    : `${(p.q.rateBpMonthly / 100).toFixed(2)}% a month (add-on)`;
+  const terms = `${formatPhp(p.q.principalCentavos)} over ${p.q.tenorMonths} months at ${rate}`;
   return [
     { kind: 'LOAN_AGREEMENT', title: 'Loan agreement', content: `LOAN AGREEMENT ${p.ref}\nLender: ${p.bank}\nBorrower: ${p.borrower}\nLoan: ${terms}\nRegular installment: ${formatPhp(p.q.regularInstallmentCentavos)}, last installment ${formatPhp(p.q.lastInstallmentCentavos)}\nFirst due date: ${p.firstDue}\nSynthetic document for the WhiteBank Lending demo.` },
     { kind: 'DISCLOSURE_STATEMENT', title: 'Disclosure statement', content: `DISCLOSURE STATEMENT ${p.ref}\nAmount financed: ${formatPhp(p.q.principalCentavos)}\nTotal interest: ${formatPhp(p.q.totalInterestCentavos)}\nTotal payable: ${formatPhp(p.q.totalRepayableCentavos)}\nEffective rate (indicative): ${p.q.effectiveRatePctMonthly}% a month\nFigures calculated by core banking (simulated).` },
