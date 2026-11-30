@@ -19,6 +19,11 @@ export const U = {
   miguel: 'miguel.torres@whitebank.test',
   marco: 'marco.bautista@whitebank.test',
   ella: 'ella.reyes@whitebank.test',
+  ben: 'ben.castro@whitebank.test',
+  diane: 'diane.yu@whitebank.test',
+  celia: 'celia.ortiz@whitebank.test',
+  leo: 'leo.santiago@whitebank.test',
+  jun: 'jun.ramos@whitebank.test',
 } as const;
 export type Who = keyof typeof U;
 

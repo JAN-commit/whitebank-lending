@@ -37,5 +37,7 @@ export * from './documents/case-document.entity';
 export * from './documents/documents';
 export * from './governance/config-activity.entity';
 export * from './health/health.controller';
+export * from './reports/reports.controller';
+export * from './reports/reports.service';
 export * from './intake/intake.entity';
 export * from './database/migrations';
