@@ -8,10 +8,9 @@ import {
   restructureTerms, shortDate, WRITE_OFF_LABEL,
 } from '@/lib/collections';
 import { api } from '@whitebank/ui/api';
-import { centavosToPesosInput, DPD_BUCKET_LABEL, dateTime, labelOf, newIdempotencyKey, pesos0, php, RESTORED_ACTIVITY_LABEL, ROLE_LABEL } from '@whitebank/ui/format';
+import { centavosToPesosInput, DPD_BUCKET_LABEL, dateTime, labelOf, newIdempotencyKey, pesos0, php, RESTORED_ACTIVITY_LABEL, roleLabel } from '@whitebank/ui/format';
 import { Icon } from '@whitebank/ui/icons';
 import { useSession } from '@whitebank/ui/session';
-import type { Role } from '@whitebank/ui/types';
 import { Badge, Banner, Button, Card, ErrorState, Field, Kv, Note, PageHeader, Select, SimTag, Skeleton, toast } from '@whitebank/ui/ui';
 
 /** One line of detail per activity, in plain words (never the raw code). */
@@ -20,7 +19,15 @@ function activitySummary(a: CollectionActivity): string | null {
   const money = (k: string) => php(d[k] as number);
   switch (a.action) {
     case 'FEED_PLACED': return `${d.daysPastDue} days past due, ${labelOf(DPD_BUCKET_LABEL, String(d.bucket)).toLowerCase()}, strategy: ${d.strategy}`;
-    case 'FEED_UPDATED': return `${(d.from as { daysPastDue: number }).daysPastDue} to ${(d.to as { daysPastDue: number }).daysPastDue} days past due`;
+    case 'FEED_UPDATED': {
+      type Fig = { daysPastDue: number; outstandingCentavos?: number };
+      const from = d.from as Fig, to = d.to as Fig;
+      const dpd = `${from.daysPastDue} to ${to.daysPastDue} days past due`;
+      // Rows written before balances were logged have no outstanding figure.
+      return from.outstandingCentavos != null && to.outstandingCentavos != null && from.outstandingCentavos !== to.outstandingCentavos
+        ? `${dpd}, outstanding ${php(from.outstandingCentavos)} to ${php(to.outstandingCentavos)}`
+        : dpd;
+    }
     case 'CALL_LOGGED': return `${CALL_OUTCOME_LABEL[d.outcome as keyof typeof CALL_OUTCOME_LABEL] ?? 'Call'}${d.note ? `: ${d.note}` : ''}`;
     case 'CALL_BLOCKED': return String(d.reason);
     case 'PROMISE_RECORDED': return `${money('amountCentavos')} by ${shortDate(String(d.promisedDate))}`;
@@ -194,7 +201,7 @@ export default function LoanPage() {
               return (
                 <li key={x.id}>
                   <b>{x.actorName}</b> {labelOf(RESTORED_ACTIVITY_LABEL, x.action).toLowerCase()}{s && <span className="muted"> - {s}</span>}
-                  <small>{x.actorRole === 'SYSTEM' ? 'System' : ROLE_LABEL[x.actorRole as Role] ?? x.actorRole} - {dateTime(x.createdAt)}</small>
+                  <small>{x.actorRole === 'SYSTEM' ? 'System' : roleLabel(x.actorRole)} - {dateTime(x.createdAt)}</small>
                 </li>
               );
             })}</ul>

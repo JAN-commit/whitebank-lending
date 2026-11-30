@@ -276,6 +276,15 @@ describe('referral-approval: secured cases (F5)', () => {
 });
 
 describe('loan-booking: secured loans need lien, insurance and conditions (F5)', () => {
+  it('code review fix: the signed home loan agreement states 8.00% a year (amortizing), not a monthly add-on rate', async () => {
+    const id = await ready();
+    const d = await get(id, 'marco');
+    const agreement = d.documents.find((x: { kind: string }) => x.kind === 'LOAN_AGREEMENT');
+    const doc = await h.as('marco', 'get', `/applications/${id}/documents/${agreement.id}`).expect(200);
+    expect(doc.body.content).toContain('over 180 months at 8.00% a year (amortizing)');
+    expect(doc.body.content).not.toContain('add-on');
+  });
+
   it('spec loan-booking "Prepare before the lien": 409 PRE_BOOKING_CHECK_FAILED with LIEN, INSURANCE and CONDITIONS', async () => {
     const id = await ready();
     const r = await h.as('marco', 'post', `/applications/${id}/booking/prepare`);

@@ -336,6 +336,16 @@ Not done by the AI: John walks each restored flow in the back office (locally or
 - [ ] 25.4 Walk F5 and F7 (Carlo Mendoza committee and booking, collections restructure and write-off).
 - [ ] 25.5 Walk Reports and the Simulated services link (every role sees it; for example Jun Ramos sets an outage and back to normal).
 
+## 26. Code review fixes (1 Dec, house `/code-review`, Andrei: fix inside this change)
+
+- [x] 26.1 Loan agreement states a secured loan's annual amortizing rate, not "0.00% a month (add-on)" (`packages/base/src/documents/documents.ts`). Verify: `documents.spec.ts` and the F5 e2e "signed home loan agreement" test pass.
+- [x] 26.2 Restructure and write-off approval: a retry after a booking attempt keeps the amount already sent to core instead of re-reading the balance (`workout.service.ts`). Verify: the two "feed change between a core timeout and the retry" e2e tests in `collections.e2e-spec.ts` pass.
+- [x] 26.3 Write-off approve confirm shows the amount that will be booked (`writeOffBookingAmount` in `apps/backoffice/lib/collections.ts`). Verify: `collections.test.ts` passes.
+- [x] 26.4 Role text in the audit log, Turnaround report, Decisioning history and loan history goes through `roleLabel()`, so old supervisor rows read "Loan operations". Verify: `reports.test.ts` passes.
+- [x] 26.5 AML escalation match summary in plain words, no `KO_SANCTIONS` (`decision.service.ts`). Verify: F6 e2e "Sanctions match escalates" passes.
+- [x] 26.6 Feed run logs `FEED_UPDATED` when the outstanding or overdue balance changes at the same days past due, and the loan history shows the balance change. Verify: e2e "balance change with the same days past due" passes.
+- Not done, left to Andrei: committee vote confirm summary (`SecuredPanels.tsx:124`), intake upload confirm, and the review nits.
+
 ## Workflow follow-up
 
 - `/spec-review restore-full-scope`, `/code-review` in a separate agent, `/wb-done`, `/opsx:archive`, PR by John.

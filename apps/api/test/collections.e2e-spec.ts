@@ -59,6 +59,21 @@ describe('Daily delinquency feed', () => {
     expect(await h.count('collection_accounts')).toBe(first.body.accountsInFeed);
     const dupes = await h.ds.query(`SELECT loan_no FROM collection_accounts GROUP BY loan_no HAVING count(*) > 1`);
     expect(dupes).toEqual([]);
+    expect(await actions(TERESA)).not.toContain('FEED_UPDATED'); // nothing changed, nothing logged
+  });
+
+  it('code review fix: a balance change with the same days past due is logged as FEED_UPDATED', async () => {
+    await runFeed();
+    // Stands in for yesterday's figure: the next feed brings the balance back to PHP 74,210 at the same DPD.
+    await h.ds.query(`UPDATE collection_accounts SET outstanding_centavos = $1 WHERE loan_no = $2`, [pesos(75_000), TERESA]);
+    await runFeed();
+    const upd = ((await detail(TERESA)).activities as Activity[]).find((a) => a.action === 'FEED_UPDATED');
+    expect(upd).toMatchObject({
+      actorRole: 'SYSTEM',
+      details: { from: { outstandingCentavos: pesos(75_000) }, to: { outstandingCentavos: pesos(74_210) } },
+    });
+    const { from, to } = upd!.details as { from: { daysPastDue: number }; to: { daysPastDue: number } };
+    expect(to.daysPastDue).toBe(from.daysPastDue);
   });
 
   it('Feed outage', async () => {
@@ -190,6 +205,17 @@ describe('Restructure booked once in core servicing', () => {
     expect(await h.count('sim_core_servicing', 'loan_no = $1', [CELSO])).toBe(1);
     expect(await actions(CELSO)).toContain('RESTRUCTURE_BOOKING_FAILED');
   });
+
+  it('code review fix: a feed change between a core timeout and the retry keeps the restructured balance core booked', async () => {
+    await proposed(CELSO);
+    await h.simulate('core_servicing', 'timeout');
+    await h.as('rina', 'post', `${acct(CELSO)}/restructure/approve`, {}).expect(503);
+    await h.ds.query(`UPDATE collection_accounts SET outstanding_centavos = $1 WHERE loan_no = $2`, [pesos(320_000), CELSO]);
+    await h.simulate('core_servicing', 'normal');
+    const ok = await h.as('rina', 'post', `${acct(CELSO)}/restructure/approve`, {}).expect(200);
+    expect(ok.body.restructures[0]).toMatchObject({ status: 'BOOKED', outstandingCentavos: pesos(312_400) });
+    expect(await h.count('sim_core_servicing', 'loan_no = $1', [CELSO])).toBe(1);
+  });
 });
 
 describe('Write-off and recovery with maker-checker', () => {
@@ -281,6 +307,20 @@ describe('Write-off booked once in core servicing', () => {
     expect(d.writeOffs[0].status).toBe('RECOMMENDED');
     expect(d.account.status).toBe('DELINQUENT');
     expect(await h.count('sim_core_servicing')).toBe(0);
+  });
+
+  it('code review fix: a feed change between a core timeout and the retry keeps the amount core already booked', async () => {
+    await recommend(ARNEL).expect(200);
+    await h.simulate('core_servicing', 'timeout');
+    await h.as('rina', 'post', `${acct(ARNEL)}/write-off/approve`, {}).expect(503);
+    // The feed moves the balance while the booking response is lost (stands in for the next day's feed).
+    await h.ds.query(`UPDATE collection_accounts SET outstanding_centavos = $1 WHERE loan_no = $2`, [pesos(47_000), ARNEL]);
+    await h.simulate('core_servicing', 'normal');
+    const ok = await h.as('rina', 'post', `${acct(ARNEL)}/write-off/approve`, {}).expect(200);
+    const [core] = await h.ds.query(`SELECT (payload->>'amountCentavos')::bigint AS amount FROM sim_core_servicing WHERE loan_no = $1`, [ARNEL]);
+    expect(Number(core.amount)).toBe(pesos(46_300));
+    expect(ok.body.writeOffs[0]).toMatchObject({ status: 'WRITTEN_OFF', amountCentavos: pesos(46_300) });
+    expect(await h.count('sim_core_servicing', 'loan_no = $1', [ARNEL])).toBe(1);
   });
 });
 

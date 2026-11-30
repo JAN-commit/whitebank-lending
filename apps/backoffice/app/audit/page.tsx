@@ -5,8 +5,8 @@ import { Icon } from '@whitebank/ui/icons';
 import { Shell } from '@/components/Shell';
 import { Card, ListState, PageHeader, SearchInput } from '@whitebank/ui/ui';
 import { api } from '@whitebank/ui/api';
-import { dateTime, ROLE_LABEL, STATUS_META } from '@whitebank/ui/format';
-import type { Role, Status } from '@whitebank/ui/types';
+import { dateTime, roleLabel, STATUS_META } from '@whitebank/ui/format';
+import type { Status } from '@whitebank/ui/types';
 import { activityLabel } from '@/components/case/activity-text';
 
 type Row = {
@@ -15,7 +15,7 @@ type Row = {
 };
 
 const statusText = (s: string | null) => (s ? STATUS_META[s as Status]?.label ?? s : 'New');
-const roleText = (r: string) => (r === 'SYSTEM' ? 'System' : ROLE_LABEL[r as Role] ?? r);
+const roleText = (r: string) => (r === 'SYSTEM' ? 'System' : roleLabel(r));
 const what = (r: Row) => activityLabel(r.action, r.details).replace(/^./, (c) => c.toUpperCase());
 
 /** PRD F6, spec compliance-escalation: the latest case activity rows, newest first, for Compliance only. */

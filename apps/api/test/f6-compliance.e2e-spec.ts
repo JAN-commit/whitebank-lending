@@ -8,7 +8,7 @@ afterAll(() => h.stop());
 beforeEach(() => h.reset());
 
 type Act = { action: string; actorRole: string; fromStatus: string | null; toStatus: string | null; details: Record<string, unknown> };
-type Esc = { id: string; applicationId: string; status: string; exportReference: string | null; reviewedByName: string | null; reviewNote: string | null };
+type Esc = { id: string; applicationId: string; matchSummary: string; status: string; exportReference: string | null; reviewedByName: string | null; reviewNote: string | null };
 const acts = (d: { activities: Act[] }, action: string) => d.activities.filter((a) => a.action === action);
 const reasons = (d: { latestDecision: { result: { reasons: { code: string }[] } } }) => d.latestDecision.result.reasons.map((r) => r.code);
 const escalations = async () => (await h.as('diane', 'get', '/compliance/aml-escalations').expect(200)).body as Esc[];
@@ -22,6 +22,9 @@ describe('Sanctions decline opens one AML escalation', () => {
     const list = await escalations();
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ applicationId: id, status: 'OPEN', exportReference: null });
+    // Code review fix: Compliance reads plain words, never the raw reason code.
+    expect(list[0].matchSummary).toMatch(/^Sanctions match at KYC and AML screening/);
+    expect(list[0].matchSummary).not.toContain('KO_SANCTIONS');
     expect(await h.count('aml_escalations', 'application_id = $1', [id])).toBe(1);
     const escalated = acts(detail, 'AML_ESCALATED');
     expect(escalated).toHaveLength(1);

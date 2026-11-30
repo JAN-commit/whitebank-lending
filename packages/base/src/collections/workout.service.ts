@@ -83,17 +83,20 @@ export class WorkoutService {
       this.cases.requireStatus(acc, ['DELINQUENT'], 'approve a restructure');
       if (r.proposedById === approver.id) throw Errors.makerChecker('You proposed these terms, so another user must approve them');
       // Authority and booking use the balance as it is now; the feed may have moved it since the proposal.
+      // Once a booking was attempted (bookingKey set), core may already hold it (timeout after booking), so a retry
+      // keeps the amount sent then and core and lending can never disagree.
       const proposedOutstanding = r.outstandingCentavos!;
-      r.outstandingCentavos = acc.outstandingCentavos;
+      const amount = r.bookingKey ? proposedOutstanding : acc.outstandingCentavos;
+      r.outstandingCentavos = amount;
       const limit = approver.authorityLimitCentavos ?? 0;
-      if (r.outstandingCentavos > limit) return { kind: 'blocked', accountId: acc.id, amountCentavos: r.outstandingCentavos, limitCentavos: limit };
+      if (amount > limit) return { kind: 'blocked', accountId: acc.id, amountCentavos: amount, limitCentavos: limit };
 
       r.bookingKey ??= `RSB-${acc.loanNo}-${r.id.slice(0, 8)}`;
       await m.save(Restructure, r);
       let booked;
       try {
         booked = await this.core.bookRestructure({
-          idempotencyKey: r.bookingKey, loanNo: acc.loanNo, outstandingCentavos: r.outstandingCentavos!, newTenorMonths: r.newTenorMonths!, holidayMonths: r.holidayMonths!, startDate: await this.cases.today(),
+          idempotencyKey: r.bookingKey, loanNo: acc.loanNo, outstandingCentavos: amount, newTenorMonths: r.newTenorMonths!, holidayMonths: r.holidayMonths!, startDate: await this.cases.today(),
         });
       } catch (e) {
         if (e instanceof ExternalServiceError) return { kind: 'failed', accountId: acc.id, error: e, bookingKey: r.bookingKey };
@@ -163,9 +166,10 @@ export class WorkoutService {
       if (!wo) throw new DomainError(HttpStatus.CONFLICT, 'INVALID_STATE', 'There is no write-off recommendation waiting for approval on this loan.');
       this.cases.requireStatus(acc, ['DELINQUENT'], 'approve a write-off');
       if (wo.recommendedById === approver.id) throw Errors.makerChecker('You recommended this write-off, so another user must approve it');
-      // Write off the balance as it is now, and check authority against it.
+      // Write off the balance as it is now, and check authority against it. A retry after a booking attempt keeps
+      // the amount already sent to core (see approveRestructure).
       const recommendedAmount = wo.amountCentavos;
-      wo.amountCentavos = acc.outstandingCentavos;
+      if (!wo.bookingKey) wo.amountCentavos = acc.outstandingCentavos;
       const limit = approver.authorityLimitCentavos ?? 0;
       if (wo.amountCentavos > limit) return { kind: 'blocked', accountId: acc.id, amountCentavos: wo.amountCentavos, limitCentavos: limit };
 

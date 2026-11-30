@@ -124,7 +124,7 @@ export class DecisionService {
         // F6: a sanctions match opens one escalation for Compliance (unique per case); the borrower is never told why.
         if (codes.includes('KO_SANCTIONS') && !(await m.existsBy(AmlEscalation, { applicationId: app.id }))) {
           const esc = await m.save(AmlEscalation, m.create(AmlEscalation, {
-            applicationId: app.id, matchSummary: `KO_SANCTIONS at KYC and AML screening (ref ${inputs.kyc?.reference ?? 'unknown'})`, status: 'OPEN', openedAt: new Date(),
+            applicationId: app.id, matchSummary: `Sanctions match at KYC and AML screening (ref ${inputs.kyc?.reference ?? 'unknown'})`, status: 'OPEN', openedAt: new Date(),
           }));
           await this.cases.log(m, app.id, 'SYSTEM', 'AML_ESCALATED', { escalationId: esc.id, decisionRecordId: record.id });
         }

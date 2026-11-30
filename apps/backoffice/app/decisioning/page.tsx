@@ -6,9 +6,8 @@ import { Badge, Banner, Button, Card, ErrorBanner, Field, Input, Kpi, Kv, ListSt
 import { FormDialog, useServerErrors, useWatch, useZodForm } from '@whitebank/ui/form';
 import { automationSchema, type RuleChangeOutput, ruleChangeSchema, type RuleChangeValues, ruleReviewSchema } from '@whitebank/ui/schemas/governance';
 import { api } from '@whitebank/ui/api';
-import { AUTOMATION_MODE_LABEL, centavosToPesosInput, dateTime, labelOf, pesosToCentavos, RESTORED_ACTIVITY_LABEL, ROLE_LABEL, RULE_SET_STATUS_LABEL } from '@whitebank/ui/format';
+import { AUTOMATION_MODE_LABEL, centavosToPesosInput, dateTime, labelOf, pesosToCentavos, RESTORED_ACTIVITY_LABEL, roleLabel, RULE_SET_STATUS_LABEL } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
-import type { Role } from '@whitebank/ui/types';
 
 type Mode = 'LIVE' | 'SHADOW' | 'OFF';
 type Config = { version: string; knockouts: { minAge: number; maxAge: number; maxDtiPct: number }; referral: { dtiReferPct: number; incomeMismatchPct: number }; bands: { approveMin: number; declineBelow: number }; thinFileCapCentavos: number };
@@ -243,7 +242,7 @@ function Decisioning() {
                       {typeof a.details.reason === 'string' && <small>{a.details.reason}</small>}
                       {typeof a.details.note === 'string' && <small>{a.details.note}</small>}
                       {typeof a.details.changeNote === 'string' && <small>{a.details.changeNote}</small>}
-                      <small>{ROLE_LABEL[a.actorRole as Role] ?? a.actorRole}, {dateTime(a.createdAt)}</small></li>
+                      <small>{a.actorRole === 'SYSTEM' ? 'System' : roleLabel(a.actorRole)}, {dateTime(a.createdAt)}</small></li>
                   ))}</ul>
                 )}
               </Card>

@@ -15,5 +15,7 @@ describe('report formatting (spec reporting "Rates from integer counts")', () =>
   it('labels teams in plain words, never a raw role code', () => {
     expect(teamLabel('LOAN_OFFICER')).toBe('Loan officer');
     expect(teamLabel('SYSTEM')).toBe('System');
+    // Code review fix: history from the removed supervisor role never shows the raw code.
+    expect(teamLabel('LOAN_OPS_SUPERVISOR')).toBe('Loan operations');
   });
 });

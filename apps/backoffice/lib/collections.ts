@@ -24,6 +24,15 @@ export interface Restructure {
 export interface WriteOff {
   id: string; status: WriteOffStatus; amountCentavos: number; daysPastDue: number; justification: string; recommendedById: string; recommendedByName: string; recommendedAt: string;
   decidedByName: string | null; approverLimitCentavos: number | null; decidedAt: string | null; decisionNote: string | null; coreReference: string | null; writtenOffAt: string | null;
+  bookingKey: string | null;
+}
+
+/**
+ * The amount an approval books, so the confirm shows what core will write off. The API books the balance as it is at
+ * approval, except on a retry after a booking attempt, which keeps the amount already sent to core.
+ */
+export function writeOffBookingAmount(wo: Pick<WriteOff, 'amountCentavos' | 'bookingKey'>, account: { outstandingCentavos: number }): number {
+  return wo.bookingKey ? wo.amountCentavos : account.outstandingCentavos;
 }
 export interface RecoveryRow { id: string; amountCentavos: number; receivedOn: string; note: string | null; recordedByName: string; createdAt: string }
 export interface CollectionActivity { id: string; actorName: string; actorRole: string; action: string; details: Record<string, unknown>; createdAt: string }

@@ -92,11 +92,13 @@ export class CollectionsService {
           continue;
         }
         if (acc.status !== 'DELINQUENT') continue;
-        const before = { daysPastDue: acc.daysPastDue, bucket: acc.bucket };
+        // Balances drive authority checks and the write-off amount, so a balance change is logged as well as DPD.
+        const before = { daysPastDue: acc.daysPastDue, bucket: acc.bucket, outstandingCentavos: acc.outstandingCentavos, overdueCentavos: acc.overdueCentavos };
         Object.assign(acc, figures);
         await m.save(CollectionAccount, acc);
-        if (before.bucket !== bucket || before.daysPastDue !== l.daysPastDue) {
-          await this.log(m, acc.id, 'SYSTEM', 'FEED_UPDATED', { feedRef: feed.feedRef, from: before, to: { daysPastDue: l.daysPastDue, bucket } });
+        const after = { daysPastDue: acc.daysPastDue, bucket: acc.bucket, outstandingCentavos: acc.outstandingCentavos, overdueCentavos: acc.overdueCentavos };
+        if ((Object.keys(before) as (keyof typeof before)[]).some((k) => before[k] !== after[k])) {
+          await this.log(m, acc.id, 'SYSTEM', 'FEED_UPDATED', { feedRef: feed.feedRef, from: before, to: after });
         }
       }
       const run = await m.save(CollectionFeedRun, m.create(CollectionFeedRun, { feedRef: feed.feedRef, asOfDate: feed.asOfDate, accountsInFeed: feed.loans.length, newAccounts: created, runById: user.id, runByName: user.name }));
