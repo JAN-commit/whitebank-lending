@@ -1,4 +1,7 @@
-// Renders docs/design-notes.md to docs/design-notes.pdf (A4) with headless Chrome.
+// Renders the submission PDFs (A4) with headless Chrome:
+// - docs/design-notes.pdf: docs/design-notes.md alone.
+// - docs/technical-documentation.pdf: the form's single "Technical Documentation" upload.
+//   A title page, then Part 1 (design notes) and Part 2 (docs/ai-evidence-summary.md), each starting on a new page.
 // Usage: node docs/render-pdf.mjs
 // Needs Google Chrome and network access to cdn.jsdelivr.net (marked, mermaid, github-markdown-css, pinned versions).
 import { execFileSync } from 'node:child_process';
@@ -8,12 +11,40 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const docsDir = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(join(docsDir, 'design-notes.md'), 'utf8');
+const repoUrl = 'https://github.com/JAN-commit/whitebank-lending';
+const read = (name) => readFileSync(join(docsDir, name), 'utf8');
 const chrome =
   process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-const html = `<!doctype html>
-<html><head><meta charset="utf-8">
+// Relative links to other Markdown files do not work inside a PDF; point them at the repository.
+const linkToRepo = (md) =>
+  md.replace(/\]\((?!https?:|#)([^)\s]+\.md)\)/g, `](${repoUrl}/blob/main/docs/$1)`);
+
+// The design notes open with a title block (h1, byline, rule); the combined PDF moves it to the title page.
+const withoutTitleBlock = (md) => md.slice(md.indexOf('\n---\n') + 5);
+
+const pageBreak = '\n\n<div class="page-break"></div>\n\n';
+
+const titlePage = `<div class="title-page">
+
+# WhiteBank Lending MVP
+
+## Technical Documentation
+
+John Andrei Nicolas · AI'm Ready Product Engineer Challenge · 1 December 2026
+
+Repository: ${repoUrl}
+
+**Contents**
+
+- Part 1. Product and Technical Design Notes: problem and scope, referred-loan journey, system view, application lifecycle, security boundaries, three technical decisions, limitations and next steps.
+- Part 2. AI-Assisted Development and Verification Evidence: workflow diagram and summary (up to 500 words) of \`docs/ai-evidence-log.md\`.
+
+</div>`;
+
+const html = (source) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>WhiteBank Lending MVP - Technical Documentation</title>
 <base href="${pathToFileURL(docsDir).href}/">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.5.1/github-markdown-light.min.css">
 <style>
@@ -28,6 +59,10 @@ const html = `<!doctype html>
   .markdown-body img { max-height: 330px; display: block; margin: 0 auto; }
   .mermaid svg { max-height: 360px; display: block; margin: 0 auto; }
   .markdown-body p, .markdown-body li { margin-bottom: 6px; }
+  .page-break { break-after: page; }
+  .title-page { padding-top: 70mm; font-size: 13px; }
+  .title-page h1 { font-size: 30px; border: none; }
+  .title-page h2 { font-size: 20px; border: none; margin-top: 0; }
 </style></head>
 <body><article class="markdown-body" id="out"></article>
 <script id="md" type="text/plain">${source.replace(/<\/script/gi, '<\\/script')}</script>
@@ -48,16 +83,30 @@ const html = `<!doctype html>
   mermaid.run();
 </script></body></html>`;
 
-const work = mkdtempSync(join(tmpdir(), 'design-notes-'));
-const htmlPath = join(work, 'design-notes.html');
-writeFileSync(htmlPath, html);
-execFileSync(chrome, [
-  '--headless=new',
-  '--disable-gpu',
-  '--allow-file-access-from-files',
-  '--no-pdf-header-footer',
-  '--virtual-time-budget=20000',
-  `--print-to-pdf=${join(docsDir, 'design-notes.pdf')}`,
-  htmlPath,
-]);
-console.log(`Wrote docs/design-notes.pdf (HTML kept at ${htmlPath})`);
+const work = mkdtempSync(join(tmpdir(), 'submission-pdf-'));
+
+function render(source, pdfName) {
+  const htmlPath = join(work, pdfName.replace(/\.pdf$/, '.html'));
+  writeFileSync(htmlPath, html(source));
+  execFileSync(chrome, [
+    '--headless=new',
+    '--disable-gpu',
+    '--allow-file-access-from-files',
+    '--no-pdf-header-footer',
+    '--virtual-time-budget=20000',
+    `--print-to-pdf=${join(docsDir, pdfName)}`,
+    htmlPath,
+  ]);
+  console.log(`Wrote docs/${pdfName} (HTML kept at ${htmlPath})`);
+}
+
+const designNotes = read('design-notes.md');
+render(designNotes, 'design-notes.pdf');
+render(
+  [
+    titlePage,
+    `# Part 1. Product and Technical Design Notes\n\n${withoutTitleBlock(designNotes)}`,
+    `# Part 2. ${linkToRepo(read('ai-evidence-summary.md')).replace(/^# /, '')}`,
+  ].join(pageBreak),
+  'technical-documentation.pdf',
+);

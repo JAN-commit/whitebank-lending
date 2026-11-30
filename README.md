@@ -270,6 +270,7 @@ toggle modes on the back office Simulated services screen (sidebar: Integrations
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [docs/ai-evidence-log.md](docs/ai-evidence-log.md) | AI assistance and verification log |
 | [docs/ai-evidence-summary.md](docs/ai-evidence-summary.md) | AI-assisted development evidence: 500-word summary and workflow diagram |
+| [docs/technical-documentation.pdf](docs/technical-documentation.pdf) | Submission upload: title page, design notes (Part 1) and AI evidence summary (Part 2) in one PDF; rebuild with `node docs/render-pdf.mjs` |
 
 ## Contributing
 
