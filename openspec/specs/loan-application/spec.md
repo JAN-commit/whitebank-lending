@@ -25,7 +25,7 @@ Only a branch officer or a loan officer SHALL create, edit or submit an applicat
 - **THEN** both succeed, the application's channel is Branch, and the submission is recorded under her name and role
 
 ### Requirement: Create a draft
-Creating an application SHALL save it as a Draft with a new application number (`APP-` and a number), channel Branch and the creating user. The customer and product SHALL exist; an unknown one SHALL be refused with `400` and a field error on that field. Amount, tenor, purpose and consents MAY be left out.
+Creating an application SHALL save it as a Draft with a new application number (`APP-` and a number), the creating user and channel Branch, or channel Email intake when it comes from partner intake. The customer and product SHALL exist; an unknown one SHALL be refused with `400` and a field error on that field. Amount, tenor, purpose and consents MAY be left out.
 
 #### Scenario: Unknown customer or product
 - **GIVEN** Paolo Tan, loan officer
@@ -37,8 +37,13 @@ Creating an application SHALL save it as a Draft with a new application number (
 - **WHEN** he creates an application with only the customer, product and amount PHP 150,000
 - **THEN** it is saved as a Draft and reopening it shows the amount
 
+#### Scenario: Intake draft channel
+- **GIVEN** Paolo Tan uploads the Cordillera Foods spreadsheet
+- **WHEN** the drafts are created
+- **THEN** each has channel Email intake
+
 ### Requirement: Terms within product limits on every save
-On create and edit, amount (centavos) and tenor (months) SHALL be whole numbers within the product's limits (PHP 20,000 to 500,000; 6 to 36 months). A value outside SHALL get `400 VALIDATION_FAILED` with an error on that field, saving nothing. The message SHALL name the product's limits when the value passes the basic checks (whole, from 1 up to the cap of PHP 1,000,000,000 or 600 months); otherwise it is generic.
+On create and edit, amount (centavos) and tenor (months) SHALL be whole numbers within the chosen product's limits (personal loan PHP 20,000 to 500,000, 6 to 36 months; home loan PHP 1M to 15M, 60 to 240 months). A value outside SHALL get `400 VALIDATION_FAILED` on that field, saving nothing. The message SHALL name the product's limits when the value passes the basic checks (whole, from 1 up to PHP 1,000,000,000 or 600 months); otherwise it is generic.
 
 #### Scenario: Out of limits on create
 - **GIVEN** Paolo Tan, loan officer
@@ -59,6 +64,11 @@ On create and edit, amount (centavos) and tenor (months) SHALL be whole numbers 
 - **GIVEN** a draft for PHP 150,000 over 24 months
 - **WHEN** Paolo Tan edits the amount to PHP 600,000
 - **THEN** the API returns `400 VALIDATION_FAILED` with an error on the amount, and the draft keeps PHP 150,000
+
+#### Scenario: Home loan limits
+- **GIVEN** Paolo Tan creating a home loan draft for Carlo Mendoza
+- **WHEN** he sends PHP 500,000 or 30 months
+- **THEN** the API returns `400 VALIDATION_FAILED` and the amount message names ₱1,000,000.00 and ₱15,000,000.00
 
 ### Requirement: Purpose length and unknown fields
 A given purpose SHALL be at most 200 characters, and a request with a field the API does not know SHALL be refused. Both SHALL return `400` and save nothing.
@@ -82,7 +92,7 @@ Editing or submitting an application that is not a Draft SHALL be refused with `
 - **THEN** the API returns `409 INVALID_STATE` and no second decision is recorded
 
 ### Requirement: Submit needs a complete application
-Submitting SHALL be refused with `400 VALIDATION_FAILED` unless the draft has an amount, a tenor, a purpose and all three borrower consents (credit bureau check, data processing, terms). The response SHALL list every missing item as a field error, and the draft SHALL stay a Draft with what was saved.
+Submitting SHALL be refused with `400 VALIDATION_FAILED` unless the draft has an amount, a tenor, a purpose, all three borrower consents (credit bureau check, data processing, terms) and, when a payslip scan shows an income mismatch, the officer's income choice (`branch-assisted-capture`). The response SHALL list every missing item as a field error, and the draft SHALL stay a Draft with what was saved.
 
 #### Scenario: Incomplete draft is refused on submit
 - **GIVEN** a draft with only an amount
@@ -93,6 +103,11 @@ Submitting SHALL be refused with `400 VALIDATION_FAILED` unless the draft has an
 - **GIVEN** a complete draft with the credit check and data processing consents but not the terms consent
 - **WHEN** Paolo Tan submits it
 - **THEN** the API returns `400` with one error, "Borrower consent required: Terms and conditions"
+
+#### Scenario: Income choice missing
+- **GIVEN** Liza Navarro's complete draft with a payslip mismatch and no income choice
+- **WHEN** Grace Lim submits it
+- **THEN** the API returns `400` with an error on the income choice and the draft is still a Draft
 
 ### Requirement: Consents are recorded one by one
 Each of the three consents SHALL be stored with its own time, plus the consent version and channel. Ticking a consent on create or edit SHALL record it; unticking one on a draft SHALL withdraw it. The application SHALL count as fully consented only while all three are on record.
