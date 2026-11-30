@@ -1,7 +1,7 @@
 /**
  * Which case actions and screens a signed-in user is shown (spec permission-aware-actions, design D2 of revamp-ui).
  * One place for every screen, so the screens cannot drift apart. Cosmetic only: the API checks role, status,
- * maker-checker and the authority limit again on every call, in the same order (review.service, booking.service D4).
+ * maker-checker and the authority limit again on every call, in the same order (review.service; booking.service, merge-loan-ops-roles D3).
  * Pure: no React, no fetch, so it is unit tested in can.spec.ts.
  */
 import type { Role, Status } from './types';

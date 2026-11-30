@@ -371,4 +371,6 @@ Browser walks (Playwright driving the real back office on an isolated copy: back
 
 Reviews: `/spec-review` (separate agent) found two case-header Scenarios with no recorded walk, leftover "only Lorna may confirm" text and a stale E16; all fixed, and the wrong-role prepare test now starts from `READY_FOR_BOOKING`. `/code-review` (separate agent) found no blocking issue; its should-fix (the staff-home spec did not mention the new "Bookings to check" tile) and two wording nits were fixed.
 
+The `/code-review` re-run on PR #18 found one should-fix: a tab still holding a session saved under the removed role would crash the back office shell (`navFor` had no entry for it), and Sign out sits inside that shell. Fixed: `parseStoredUser()` in `packages/ui/src/api.ts` drops a stored user with an unknown role, which sends the tab to sign-in; two unit tests, and a browser check that a planted supervisor session lands on sign-in with no page error.
+
 **Not verified.** The case-header layout and the paging have no automated test; they rest on the browser walks above. The Render database picks up the new roles only after the next deploy (the seed upsert runs at boot). The video still shows the old supervisor wording.
