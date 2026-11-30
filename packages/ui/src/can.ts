@@ -10,10 +10,12 @@ import type { Role, Status } from './types';
 export type CaseAction =
   | 'editDraft' | 'retryDecision' | 'requestInfo' | 'recommend' | 'simulateUpload' | 'recordAcceptance'
   | 'approve' | 'decline' | 'return'
-  | 'prepareBooking' | 'confirmBooking' | 'retryBooking';
+  | 'prepareBooking' | 'confirmBooking' | 'retryBooking'
+  // F5 secured home loan (restore-full-scope): collateral, committee vote, and the closing steps before booking.
+  | 'registerCollateral' | 'orderAppraisal' | 'committeeVote' | 'recordLien' | 'recordInsurance' | 'conditionsMet';
 
 /** Why an action is hidden. Only `maker` and `limit` carry a note for the user. */
-export type HideReason = 'role' | 'status' | 'maker' | 'limit' | 'recommendation';
+export type HideReason = 'role' | 'status' | 'maker' | 'limit' | 'recommendation' | 'secured' | 'done';
 
 export interface Permission { show: boolean; reason?: HideReason; note?: string }
 
@@ -22,14 +24,17 @@ export interface PermissionUser { id: string; role: Role; authorityLimitCentavos
 
 /** The case fields the decision needs (all in the case detail the API returns). */
 export interface PermissionCase {
-  application: { status: Status };
+  application: { status: Status; product?: { secured?: boolean }; committeeResolution?: { outcome: string; conditionsMetAt: string | null } | null };
   recommendations: { officerId: string; action: string; amountCentavos: number | null; active: boolean }[];
   booking: { preparedById: string } | null;
+  /** F5: present on a secured case once collateral is registered. */
+  collateral?: { appraisedValueCentavos: number | null; lienStatus: string; fireInsurance: string; mriInsurance: string } | null;
+  committee?: { votes: { approverId: string }[] } | null;
 }
 
 /** Back office screens, by the path the sidebar links to. */
 export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/applications/new' | '/approvals' | '/booking' | '/disbursements' | '/exceptions' | '/simulators'
-  | '/aml' | '/audit' | '/decisioning' | '/intake';
+  | '/aml' | '/audit' | '/decisioning' | '/intake' | '/committee';
 
 export const NOTE = {
   makerApproval: 'You prepared this case. Another approver must decide.',
@@ -55,7 +60,14 @@ const RULES: Record<CaseAction, { roles: Role[]; statuses: Status[] }> = {
   prepareBooking: { roles: LOAN_OPS, statuses: ['READY_FOR_BOOKING'] },
   confirmBooking: { roles: LOAN_OPS, statuses: ['BOOKING_PENDING_CHECK'] },
   retryBooking: { roles: LOAN_OPS, statuses: ['BOOKING_FAILED', 'BOOKED'] },
+  registerCollateral: { roles: ['LOAN_OFFICER'], statuses: ['REFERRED', 'INFO_REQUESTED'] },
+  orderAppraisal: { roles: ['LOAN_OFFICER'], statuses: ['REFERRED', 'INFO_REQUESTED'] },
+  committeeVote: { roles: ['APPROVER'], statuses: ['RECOMMENDED'] },
+  recordLien: { roles: LOAN_OPS, statuses: ['APPROVED', 'READY_FOR_BOOKING'] },
+  recordInsurance: { roles: LOAN_OPS, statuses: ['APPROVED', 'READY_FOR_BOOKING'] },
+  conditionsMet: { roles: LOAN_OPS, statuses: ['APPROVED', 'READY_FOR_BOOKING'] },
 };
+const SECURED_ONLY: CaseAction[] = ['registerCollateral', 'orderAppraisal', 'committeeVote', 'recordLien', 'recordInsurance', 'conditionsMet'];
 
 const APPROVAL: CaseAction[] = ['approve', 'decline', 'return'];
 const CHECKER: CaseAction[] = ['confirmBooking', 'retryBooking'];
@@ -71,6 +83,23 @@ export function can(user: PermissionUser, action: CaseAction, detail: Permission
   const rule = RULES[action];
   if (!rule.roles.includes(user.role)) return hide('role');
   if (!rule.statuses.includes(detail.application.status)) return hide('status');
+
+  // F5: a secured case is decided by the committee (no single approval) and has its own collateral steps.
+  const secured = !!detail.application.product?.secured;
+  if (SECURED_ONLY.includes(action) && !secured) return hide('secured');
+  if (APPROVAL.includes(action) && secured) return hide('secured');
+  const c = detail.collateral;
+  if (action === 'registerCollateral' && c) return hide('done');
+  if (action === 'orderAppraisal' && (!c || c.appraisedValueCentavos != null)) return hide(c ? 'done' : 'status');
+  if (action === 'committeeVote' && (detail.committee?.votes ?? []).some((v) => v.approverId === user.id)) return hide('done');
+  if (['recordLien', 'recordInsurance'].includes(action) && !c) return hide('status');
+  if (action === 'recordLien' && c?.lienStatus === 'REGISTERED') return hide('done');
+  if (action === 'recordInsurance' && c?.fireInsurance === 'ASSIGNED' && c?.mriInsurance === 'ASSIGNED') return hide('done');
+  if (action === 'conditionsMet') {
+    const r = detail.application.committeeResolution;
+    if (r?.outcome !== 'APPROVED') return hide('status');
+    if (r.conditionsMetAt) return hide('done');
+  }
 
   if (APPROVAL.includes(action)) {
     const rec = detail.recommendations.find((r) => r.active);
@@ -103,6 +132,7 @@ const SCREENS: Record<ScreenKey, Role[]> = {
   '/applications': ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER'],
   '/applications/new': OFFICERS,
   '/approvals': ['APPROVER'],
+  '/committee': ['APPROVER'], // F5: the credit committee is the approvers
   '/booking': LOAN_OPS,
   '/disbursements': LOAN_OPS,
   '/exceptions': LOAN_OPS,

@@ -43,8 +43,8 @@ Source for every port: commit `a0c8c33` (design D1), adapted to the current pack
 
 ## 7. F5 home loan and committee
 
-- [ ] 7.1 `packages/base/src/collateral/` module (collateral, appraisal, LTV, committee votes, minutes), committee check in approvals, secured checklist and amortizing booking in `booking/`. Verify: groups 15, 16, 17 and 21.
-- [ ] 7.2 Back office `/committee`, collateral, appraisal and committee votes inside the existing case detail tabs, with each action as a header button opening a dialog (spec `case-detail-layout`), lien, insurance and conditions on booking. Verify: task 15.x for the screen requirement.
+- [x] 7.1 `packages/base/src/collateral/` module (collateral, appraisal, LTV, committee votes, minutes), committee check in approvals, secured checklist and amortizing booking in `booking/`. Verify: groups 15, 16, 17 and 21.
+- [x] 7.2 Back office `/committee`, collateral, appraisal and committee votes inside the existing case detail tabs, with each action as a header button opening a dialog (spec `case-detail-layout`), lien, insurance and conditions on booking. Verify: task 15.x for the screen requirement.
 
 ## 8. F7 collections
 
@@ -116,8 +116,8 @@ Test files: `packages/decision/src/engine.spec.ts`, `apps/api/test/f3-branch-ass
 - [x] 12.10 Existing test "Auto-approve (F1)" (requirement "Automatic approval") still passes after the change. Verify: the test passes.
 - [x] 12.11 Test "Clean case with the kill switch on" (requirement "Automatic approval"). Verify: the test passes.
 - [x] 12.12 Test "Declared income kept (F3)" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
-- [ ] 12.13 Test "Secured product always refers (F5)" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
-- [ ] 12.14 Test "Low score still declines a secured product" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
+- [x] 12.13 Test "Secured product always refers (F5)" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
+- [x] 12.14 Test "Low score still declines a secured product" (requirement "Referral for a kept declared income and for secured products"). Verify: the test passes.
 - [x] 12.15 Test "Scan differs from the record" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
 - [x] 12.16 Test "No scan" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
 - [x] 12.17 Test "Payslip read as zero" (requirement "Verified income comes from the payslip scan"). Verify: the test passes.
@@ -160,23 +160,23 @@ Test files: `apps/api/test/f4-intake.e2e-spec.ts`. Each new test is named after 
 
 Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 15.1 Test "Carlo's home loan refers (F5)" (requirement "Home loan product and referral"). Verify: the test passes.
-- [ ] 15.2 Test "Home loan amount outside limits" (requirement "Home loan product and referral"). Verify: the test passes.
-- [ ] 15.3 Test "Appraisal stores the LTV" (requirement "Collateral, appraisal and LTV"). Verify: the test passes.
-- [ ] 15.4 Test "Appraisal outage" (requirement "Collateral, appraisal and LTV"). Verify: the test passes.
-- [ ] 15.5 Test "Wrong role registers collateral" (requirement "Collateral, appraisal and LTV"). Verify: the test passes.
-- [ ] 15.6 Test "Collateral on a personal loan" (requirement "Collateral, appraisal and LTV"). Verify: the test passes.
-- [ ] 15.7 Test "Recommend before appraisal" (requirement "Recommendation within the LTV limit"). Verify: the test passes.
-- [ ] 15.8 Test "LTV above the limit" (requirement "Recommendation within the LTV limit"). Verify: the test passes.
-- [ ] 15.9 Test "Counter-offer within the limit" (requirement "Recommendation within the LTV limit"). Verify: the test passes.
-- [ ] 15.10 Test "Committee approves with conditions" (requirement "Credit committee decides secured loans"). Verify: the test passes.
-- [ ] 15.11 Test "Committee declines" (requirement "Credit committee decides secured loans"). Verify: the test passes.
-- [ ] 15.12 Test "Approver below the amount votes" (requirement "Any approver may vote"). Verify: the test passes.
-- [ ] 15.13 Test "Single approval refused" (requirement "Committee vote errors"). Verify: the test passes.
-- [ ] 15.14 Test "Vote twice" (requirement "Committee vote errors"). Verify: the test passes.
-- [ ] 15.15 Test "Conditions too short" (requirement "Committee vote errors"). Verify: the test passes.
-- [ ] 15.16 Test "Loan officer votes" (requirement "Committee vote errors"). Verify: the test passes.
-- [ ] 15.17 Test "Vote after the decision" (requirement "Committee vote errors"). Verify: the test passes.
+- [x] 15.1 Test "Carlo's home loan refers (F5)" (requirement "Home loan product and referral"). Verify: the test passes.
+- [x] 15.2 Test "Home loan amount outside limits" (requirement "Home loan product and referral"). Verify: the test passes.
+- [x] 15.3 Test "Appraisal stores the LTV" (requirement "Collateral, appraisal and LTV"). Verify: the test passes.
+- [x] 15.4 Test "Appraisal outage" (requirement "Collateral, appraisal and LTV"). Verify: the test passes.
+- [x] 15.5 Test "Wrong role registers collateral" (requirement "Collateral, appraisal and LTV"). Verify: the test passes.
+- [x] 15.6 Test "Collateral on a personal loan" (requirement "Collateral, appraisal and LTV"). Verify: the test passes.
+- [x] 15.7 Test "Recommend before appraisal" (requirement "Recommendation within the LTV limit"). Verify: the test passes.
+- [x] 15.8 Test "LTV above the limit" (requirement "Recommendation within the LTV limit"). Verify: the test passes.
+- [x] 15.9 Test "Counter-offer within the limit" (requirement "Recommendation within the LTV limit"). Verify: the test passes.
+- [x] 15.10 Test "Committee approves with conditions" (requirement "Credit committee decides secured loans"). Verify: the test passes.
+- [x] 15.11 Test "Committee declines" (requirement "Credit committee decides secured loans"). Verify: the test passes.
+- [x] 15.12 Test "Approver below the amount votes" (requirement "Any approver may vote"). Verify: the test passes.
+- [x] 15.13 Test "Single approval refused" (requirement "Committee vote errors"). Verify: the test passes.
+- [x] 15.14 Test "Vote twice" (requirement "Committee vote errors"). Verify: the test passes.
+- [x] 15.15 Test "Conditions too short" (requirement "Committee vote errors"). Verify: the test passes.
+- [x] 15.16 Test "Loan officer votes" (requirement "Committee vote errors"). Verify: the test passes.
+- [x] 15.17 Test "Vote after the decision" (requirement "Committee vote errors"). Verify: the test passes.
 - [ ] 15.18 Manual walk "Committee list" (requirement "Committee screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 - [ ] 15.19 Manual walk "Loan officer has no Committee link" (requirement "Committee screen") in the back office per `revamp-ui` D8, result recorded in `docs/ai-evidence-log.md`; any API status in it is also asserted in the e2e file. Verify: evidence entry and test.
 
@@ -184,30 +184,30 @@ Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`. Each new test is named aft
 
 Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`. Each new test is named after its Scenario and fails without the change.
 
-- [ ] 16.1 Existing test "Counter-offer outside product limits" (requirement "Officer recommendation") still passes after the change. Verify: the test passes.
-- [ ] 16.2 Existing test "APPROVE with changed terms" (requirement "Officer recommendation") still passes after the change. Verify: the test passes.
-- [ ] 16.3 Existing test "Wrong role recommends" (requirement "Officer recommendation") still passes after the change. Verify: the test passes.
-- [ ] 16.4 Test "Secured case without appraisal" (requirement "Officer recommendation"). Verify: the test passes.
-- [ ] 16.5 Existing test "Approver above limit, then escalation" (requirement "Approval within authority limit") still passes after the change. Verify: the test passes.
-- [ ] 16.6 Existing test "Approving a recommended decline" (requirement "Approval within authority limit") still passes after the change. Verify: the test passes.
-- [ ] 16.7 Existing test "Wrong role approves" (requirement "Approval within authority limit") still passes after the change. Verify: the test passes.
-- [ ] 16.8 Test "Single approval of a home loan" (requirement "Approval within authority limit"). Verify: the test passes.
-- [ ] 16.9 Test "Single decline of a home loan" (requirement "Approval within authority limit"). Verify: the test passes.
+- [x] 16.1 Existing test "Counter-offer outside product limits" (requirement "Officer recommendation") still passes after the change. Verify: the test passes.
+- [x] 16.2 Existing test "APPROVE with changed terms" (requirement "Officer recommendation") still passes after the change. Verify: the test passes.
+- [x] 16.3 Existing test "Wrong role recommends" (requirement "Officer recommendation") still passes after the change. Verify: the test passes.
+- [x] 16.4 Test "Secured case without appraisal" (requirement "Officer recommendation"). Verify: the test passes.
+- [x] 16.5 Existing test "Approver above limit, then escalation" (requirement "Approval within authority limit") still passes after the change. Verify: the test passes.
+- [x] 16.6 Existing test "Approving a recommended decline" (requirement "Approval within authority limit") still passes after the change. Verify: the test passes.
+- [x] 16.7 Existing test "Wrong role approves" (requirement "Approval within authority limit") still passes after the change. Verify: the test passes.
+- [x] 16.8 Test "Single approval of a home loan" (requirement "Approval within authority limit"). Verify: the test passes.
+- [x] 16.9 Test "Single decline of a home loan" (requirement "Approval within authority limit"). Verify: the test passes.
 
 ## 17. Tests: `loan-booking` (F5)
 
 Test files: `apps/api/test/f5-home-loan.e2e-spec.ts`, `packages/shared/src/money.spec.ts` (scenario "Amortizing schedule figures"). Each new test is named after its Scenario and fails without the change.
 
-- [ ] 17.1 Existing test "Prepare a ready case" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
-- [ ] 17.2 Existing test "Supervisor prepares" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
-- [ ] 17.3 Existing test "Wrong role prepares" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
-- [ ] 17.4 Test "Prepare before the lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
-- [ ] 17.5 Test "Approver records a lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
-- [ ] 17.6 Test "Conditions note of spaces" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
-- [ ] 17.7 Test "Second lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
+- [x] 17.1 Existing test "Prepare a ready case" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
+- [x] 17.2 Existing test "Supervisor prepares" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
+- [x] 17.3 Existing test "Wrong role prepares" (requirement "Maker prepares after the pre-booking checklist") still passes after the change. Verify: the test passes.
+- [x] 17.4 Test "Prepare before the lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
+- [x] 17.5 Test "Approver records a lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
+- [x] 17.6 Test "Conditions note of spaces" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
+- [x] 17.7 Test "Second lien" (requirement "Secured loans need lien, insurance and conditions before booking"). Verify: the test passes.
 - [x] 17.8 Test "Amortizing schedule figures" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
-- [ ] 17.9 Test "Carlo's booking" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
-- [ ] 17.10 Test "Confirm sent twice" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
+- [x] 17.9 Test "Carlo's booking" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
+- [x] 17.10 Test "Confirm sent twice" (requirement "Amortizing schedule for secured loans"). Verify: the test passes.
 
 ## 18. Tests: `collections` (F7)
 
@@ -293,7 +293,7 @@ Test files: `apps/api/test/loan-application.e2e-spec.ts`. Each new test is named
 - [x] 21.5 Existing test "Message names the product limits" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
 - [x] 21.6 Existing test "Money that is not whole centavos" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
 - [x] 21.7 Existing test "Out of limits on edit" (requirement "Terms within product limits on every save") still passes after the change. Verify: the test passes.
-- [ ] 21.8 Test "Home loan limits" (requirement "Terms within product limits on every save"). Verify: the test passes.
+- [x] 21.8 Test "Home loan limits" (requirement "Terms within product limits on every save"). Verify: the test passes.
 - [x] 21.9 Existing test "Incomplete draft is refused on submit" (requirement "Submit needs a complete application") still passes after the change. Verify: the test passes.
 - [x] 21.10 Existing test "One consent missing" (requirement "Submit needs a complete application") still passes after the change. Verify: the test passes.
 - [x] 21.11 Test "Income choice missing" (requirement "Submit needs a complete application"). Verify: the test passes.

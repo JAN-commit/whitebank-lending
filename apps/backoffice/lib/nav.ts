@@ -37,7 +37,7 @@ const LOAN_OPS_NAV: NavGroupDef[] = [
 const BASE: Record<Role, NavGroupDef[]> = {
   BRANCH_OFFICER: [{ group: 'My work', items: [HOME, QUEUES, SLA] }, CAPTURE],
   LOAN_OFFICER: [{ group: 'My work', items: [HOME, QUEUES, SLA] }, CAPTURE],
-  APPROVER: [{ group: 'My work', items: [HOME, QUEUES, SLA, { href: '/approvals', label: 'Approvals', icon: 'check', count: 'approvals' }] }, { group: 'Applications', items: [ALL_APPS] }],
+  APPROVER: [{ group: 'My work', items: [HOME, QUEUES, SLA, { href: '/approvals', label: 'Approvals', icon: 'check', count: 'approvals' }, { href: '/committee', label: 'Committee', icon: 'users' }] }, { group: 'Applications', items: [ALL_APPS] }],
   LOAN_OPS: LOAN_OPS_NAV,
   // Restored roles (restore-full-scope): Home only until their screens land (task 9.3 builds their sidebar).
   COMPLIANCE: [{ group: 'My work', items: [HOME] }, COMPLIANCE_GROUP, ADMINISTRATION],

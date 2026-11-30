@@ -5,6 +5,7 @@ import { ActionPanel, CaseActionNote, CaseActions, ChecklistPanel, DOCS } from '
 import { BookingPanel } from '@/components/case/BookingPanel';
 import { DecisionPanel } from '@/components/case/DecisionPanel';
 import { HistoryPanel } from '@/components/case/HistoryPanel';
+import { CollateralCard, CommitteeCard } from '@/components/case/SecuredPanels';
 import { Icon } from '@whitebank/ui/icons';
 import { Shell } from '@/components/Shell';
 import { Badge, Banner, Button, Card, EmptyState, ViewDialog, cx, ErrorBanner, ErrorState, Kv, SimTag, Skeleton, SlaCell, StagePill, Tabs } from '@whitebank/ui/ui';
@@ -147,6 +148,7 @@ function CaseView() {
         {detail.latestDecision ? <DecisionPanel detail={detail} part="summary" selected={decisionId} onSelect={setDecisionId} /> : !isDraftEdit && noDecision}
         {(app.infoRequest || app.statementAnalysis) && <InfoCard app={app} />}
         <BorrowerNotice detail={detail} />
+        {app.product.secured && <div className="case-two"><CollateralCard detail={detail} /><CommitteeCard detail={detail} /></div>}
         <div className="case-two">{applicationCard}{applicantCard}</div>
       </>
     ),
@@ -307,7 +309,9 @@ function StatusBanner({ detail }: { detail: CaseDetail }) {
     case 'PENDING_MANUAL_REVIEW': return <Banner tone="warn" title="Pending manual review.">{reasons}. The case was not declined; retry the decision once the service is back.</Banner>;
     case 'INFO_REQUESTED': return <Banner tone="warn" title="Information requested.">Waiting for the borrower to upload {detail.application.infoRequest?.documents.length ?? 0} document(s) in the app. The SLA timer is paused.</Banner>;
     case 'REFERRED': return <Banner tone="warn" title="Referred to human review.">{reasons}</Banner>;
-    case 'RECOMMENDED': return <Banner tone="mc" title="Awaiting approver.">The loan officer sent a recommendation. An approver with enough authority must decide.</Banner>;
+    case 'RECOMMENDED': return detail.application.product.secured
+      ? <Banner tone="mc" title="Awaiting the credit committee.">The loan officer sent a recommendation. Three approvers vote; the majority decides.</Banner>
+      : <Banner tone="mc" title="Awaiting approver.">The loan officer sent a recommendation. An approver with enough authority must decide.</Banner>;
     case 'DECLINED': return <Banner tone="bad" title="Declined.">{detail.approvals.find((a) => a.action === 'DECLINE')?.note ?? reasons}</Banner>;
     case 'APPROVED': return <Banner tone="ok" title={d?.outcome === 'APPROVE' && detail.recommendations.length === 0 ? 'Auto-approved.' : 'Approved.'}>{d?.outcome === 'APPROVE' && detail.recommendations.length === 0 ? `Score ${d.score} (${d.grade}) in the auto-approve band, all policy rules passed. ` : ''}Waiting for the borrower to accept and sign {php(detail.application.approvedAmountCentavos)} over {detail.application.approvedTenorMonths} months.</Banner>;
     case 'READY_FOR_BOOKING': return <Banner tone="info" title="Ready for booking.">Borrower signed. Loan operations can prepare the booking.</Banner>;

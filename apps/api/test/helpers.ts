@@ -19,7 +19,7 @@ export const U = {
   miguel: 'miguel.torres@whitebank.test',
   marco: 'marco.bautista@whitebank.test',
   ella: 'ella.reyes@whitebank.test',
-  ben: 'ben.castro@whitebank.test',
+  ben: 'ben.castro@whitebank.test', // F5: third credit committee member
   diane: 'diane.yu@whitebank.test',
   celia: 'celia.ortiz@whitebank.test',
   leo: 'leo.santiago@whitebank.test',

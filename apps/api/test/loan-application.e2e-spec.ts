@@ -58,6 +58,20 @@ describe('loan-application: terms and fields', () => {
     expect(r.body.errors).toEqual([{ field: 'requestedAmountCentavos', message: 'Amount must be between ₱20,000.00 and ₱500,000.00' }]);
   });
 
+  it('spec loan-application "Home loan limits": PHP 500,000 or 30 months on a home loan is 400 and the message names the home loan range', async () => {
+    const hl = await h.productIdFor('HL');
+    const before = await appCount();
+    const low = await h.as('paolo', 'post', '/applications', { applicantId: h.applicantId('CUST-017'), productId: hl, requestedAmountCentavos: pesos(500_000), requestedTenorMonths: 180 });
+    expect(low.status).toBe(400);
+    expect(low.body.code).toBe('VALIDATION_FAILED');
+    expect(low.body.errors).toEqual([{ field: 'requestedAmountCentavos', message: 'Amount must be between ₱1,000,000.00 and ₱15,000,000.00' }]);
+    const short = await h.as('paolo', 'post', '/applications', { applicantId: h.applicantId('CUST-017'), productId: hl, requestedAmountCentavos: pesos(4_500_000), requestedTenorMonths: 30 });
+    expect(short.status).toBe(400);
+    expect(short.body.code).toBe('VALIDATION_FAILED');
+    expect(fields(short)).toEqual(['requestedTenorMonths']);
+    expect(await appCount()).toBe(before);
+  });
+
   it('spec loan-application "Money that is not whole centavos": 400 VALIDATION_FAILED and nothing is created', async () => {
     const before = await appCount();
     const r = await h.as('paolo', 'post', '/applications', body({ requestedAmountCentavos: 15000000.5 }));

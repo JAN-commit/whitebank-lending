@@ -5,6 +5,7 @@ import { centavosToPesosInput, dateTime, labelOf, newIdempotencyKey, OVERRIDE_RE
 import { useSession } from '@whitebank/ui/session';
 import type { BookingResult, CaseDetail, Quote, User } from '@whitebank/ui/types';
 import { ApplicationForm } from '../ApplicationForm';
+import { SecuredActions } from './SecuredPanels';
 import { can, noteFor, type CaseAction } from '@whitebank/ui/can';
 import { confirmSummary, outcomeSummary } from '@whitebank/ui/action-text';
 import { Controller, useServerErrors, useWatch, useZodForm } from '@whitebank/ui/form';
@@ -83,6 +84,8 @@ export function CaseActions({ detail, reload }: Props) {
       {show('prepareBooking') && <SimpleAction compact detail={detail} reload={reload} action="prepareBooking" title="" path="booking/prepare" button="Prepare booking"
         text={`Pre-booking check: approved terms ${php(app.approvedAmountCentavos)}, ${app.approvedTenorMonths} months, ${rateOf(app)}; borrower has signed. Another loan operations user who did not prepare it must confirm before the loan is booked.`} />}
       {checkerAction && <ConfirmBooking compact detail={detail} reload={reload} action={checkerAction} />}
+      {/* F5 secured home loan: collateral, committee vote, lien, insurance and conditions (each opens a dialog). */}
+      <SecuredActions detail={detail} reload={reload} />
     </>
   );
 }

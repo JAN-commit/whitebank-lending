@@ -26,6 +26,9 @@ import { sha256, storeDocument } from '../documents/documents';
 import { OCR, OcrPort } from '@whitebank/contracts';
 import { payslipMismatch } from '@whitebank/decision';
 import { checklistForCaseScreen, preBookingChecklist } from '../booking/pre-booking-checklist';
+import { Collateral } from '../collateral/collateral.entity';
+import { CommitteeVote } from '../collateral/committee-vote.entity';
+import { COMMITTEE_QUORUM } from '../collateral/ltv';
 
 @Injectable()
 export class ApplicationsService {
@@ -233,6 +236,10 @@ export class ApplicationsService {
     const closingOf = new Map(closing.map((c) => [c.application_id, c]));
     const recs = await this.ds.manager.find(Recommendation, { where: { applicationId: In(apps.map((a) => a.id)), active: true } });
     const recOf = new Map(recs.map((r) => [r.applicationId, { action: r.action, amountCentavos: r.amountCentavos, tenorMonths: r.tenorMonths, isOverride: r.isOverride }]));
+    // F5: committee votes cast on each secured case (the Committee screen shows "n of 3").
+    const voteRows: { application_id: string; n: number }[] = await this.ds.query(
+      `SELECT application_id, count(*)::int AS n FROM committee_votes WHERE application_id = ANY($1) GROUP BY application_id`, [apps.map((a) => a.id)]);
+    const votesOf = new Map(voteRows.map((v) => [v.application_id, v.n]));
     const creators = await this.ds.manager.find(User, { where: { id: In([...new Set(apps.map((a) => a.createdById))]) } });
     const nameOf = new Map(creators.map((u) => [u.id, u.name]));
     const now = new Date();
@@ -243,6 +250,7 @@ export class ApplicationsService {
         createdByName: nameOf.get(a.createdById) ?? null,
         sla: slaFor(a.status, a.statusChangedAt, now),
         recommendation: recOf.get(a.id) ?? null,
+        committeeVotes: a.product?.secured ? votesOf.get(a.id) ?? 0 : null,
         booking: closingOf.has(a.id) ? (({ booking_key, booking_status, attempts, last_error, prepared_by, core_reference, disbursed_centavos, destination, disbursed_at }) => ({
           bookingKey: booking_key, status: booking_status, attempts, lastError: last_error, preparedByName: prepared_by, coreReference: core_reference,
           disbursedCentavos: disbursed_centavos === null ? null : Number(disbursed_centavos), destination, disbursedAt: disbursed_at,
@@ -279,7 +287,10 @@ export class ApplicationsService {
     const documents = await m.find(CaseDocument, { where: { applicationId: id }, order: { createdAt: 'ASC', seq: 'ASC' }, select: { id: true, kind: true, title: true, source: true, sha256: true, signatureRef: true, createdAt: true } });
     const schedule = loanAccount ? await m.find(ScheduleRowEntity, { where: { loanAccountId: loanAccount.id }, order: { installmentNo: 'ASC' } }) : [];
     const disbursement = loanAccount ? await m.findOneBy(Disbursement, { loanAccountId: loanAccount.id }) : null;
-    const userIds = [...new Set([...recommendations.map((r) => r.officerId), ...approvals.map((a) => a.approverId), booking?.preparedById, booking?.checkedById].filter(Boolean))] as string[];
+    // F5: collateral and committee votes of a secured case.
+    const collateral = app.product?.secured ? await m.findOneBy(Collateral, { applicationId: id }) : null;
+    const votes = app.product?.secured ? await m.find(CommitteeVote, { where: { applicationId: id }, order: { createdAt: 'ASC' } }) : [];
+    const userIds = [...new Set([...recommendations.map((r) => r.officerId), ...approvals.map((a) => a.approverId), ...votes.map((v) => v.approverId), booking?.preparedById, booking?.checkedById].filter(Boolean))] as string[];
     const people = userIds.length ? await m.find(User, { where: { id: In(userIds) } }) : [];
     const nameOf = Object.fromEntries(people.map((p) => [p.id, p.name]));
     // Rule set parameters each decision used, so the case screen can show how the DTI and price were computed.
@@ -313,6 +324,8 @@ export class ApplicationsService {
       disbursement,
       activities,
       documents,
+      collateral: collateral ? { ...collateral, ltvLimitPct: app.product?.ltvLimitPct ?? null } : null,
+      committee: app.product?.secured ? { quorum: COMMITTEE_QUORUM, votes: votes.map((v) => ({ ...v, approverName: nameOf[v.approverId] })) } : null,
     };
   }
 }

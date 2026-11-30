@@ -10,7 +10,8 @@ import { useApps } from '@/lib/use-apps';
 import { useListView } from '@/lib/use-list-view';
 
 const ACTION_LABEL = { COUNTER_OFFER: 'Counter-offer', APPROVE: 'Approve', DECLINE: 'Decline' } as const;
-const waitingOf = (apps: QueueItem[]) => apps.filter((a) => a.status === 'RECOMMENDED');
+// A secured case (committee votes not null) is decided on the Committee screen, not here.
+const waitingOf = (apps: QueueItem[]) => apps.filter((a) => a.status === 'RECOMMENDED' && a.committeeVotes == null);
 const amountOf = (a: QueueItem) => a.recommendation?.amountCentavos ?? 0;
 
 export default function ApprovalsPage() {

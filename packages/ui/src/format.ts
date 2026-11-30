@@ -57,8 +57,13 @@ export function caretAfterGrouping(before: string, caret: number, after: string)
 }
 
 export const rate = (bp: number | null | undefined) => (bp == null ? '-' : `${(bp / 100).toFixed(2)}% / month`);
-/** Monthly add-on rate of a loan account, application or quote. */
-export const rateOf = (x: { rateBpMonthly?: number | null; approvedRateBpMonthly?: number | null }) => rate(x.approvedRateBpMonthly ?? x.rateBpMonthly);
+/** Fixed annual rate of an amortizing (home) loan, ADR-001 R3a: 800 -> "8.00% a year". */
+export const annualRate = (bp: number | null | undefined) => (bp == null ? '-' : `${(bp / 100).toFixed(2)}% a year`);
+/** Rate of a loan account, application or quote: the annual rate of an amortizing loan (F5), else the monthly add-on rate. */
+export const rateOf = (x: { rateBpMonthly?: number | null; approvedRateBpMonthly?: number | null; approvedAnnualRateBp?: number | null; rateBpAnnual?: number | null; annualRateBp?: number | null }) => {
+  const annual = x.approvedAnnualRateBp ?? x.rateBpAnnual ?? x.annualRateBp;
+  return annual != null ? annualRate(annual) : rate(x.approvedRateBpMonthly ?? x.rateBpMonthly);
+};
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

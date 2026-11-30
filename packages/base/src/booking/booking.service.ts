@@ -6,6 +6,7 @@ import { Application } from '../applications/application.entity';
 import { canView, CaseService, manilaToday } from '../applications/case.service';
 import { User } from '../auth/user.entity';
 import { Applicant } from '../catalog/applicant.entity';
+import { Collateral } from '../collateral/collateral.entity';
 import { DomainError, Errors } from '@whitebank/core';
 import { CORE_BANKING, CoreBankingPort, DISBURSEMENT, DisbursementPort, ExternalServiceError } from '@whitebank/contracts';
 import { Booking } from './booking.entity';
@@ -16,8 +17,12 @@ import { ScheduleRowEntity } from './schedule-row.entity';
 import { preBookingChecklist } from './pre-booking-checklist';
 
 const SCOPE = 'booking.confirm';
-/** Where the loan is paid out. There is one destination in this slice (simulated). */
+/** Where a personal loan is paid out (simulated). A home loan goes to the developer account on its collateral (F5). */
 const PAYOUT_DESTINATION = 'Borrower settlement account (simulated)';
+
+async function payoutDestination(m: EntityManager, applicationId: string): Promise<string> {
+  return (await m.findOneBy(Collateral, { applicationId }))?.developerAccount ?? PAYOUT_DESTINATION;
+}
 
 /**
  * Booking with maker-checker (any other loan ops user is the checker, PRD 4.1) and duplicate protection. Layers:
@@ -50,8 +55,9 @@ export class BookingService {
       const booking = await m.save(Booking, m.create(Booking, { applicationId: id, bookingKey: `BK-${app.ref}`, preparedById: maker.id, status: 'PENDING_CHECK' }));
       await this.cases.transition(m, app, 'BOOKING_PENDING_CHECK', maker, 'BOOKING_PREPARED', {
         checklist: checklist.map((c) => c.id),
-        payoutDestination: PAYOUT_DESTINATION,
+        payoutDestination: await payoutDestination(m, id),
         bookingKey: booking.bookingKey, principalCentavos: app.approvedAmountCentavos, tenorMonths: app.approvedTenorMonths, rateBpMonthly: app.approvedRateBpMonthly,
+        ...(app.approvedAnnualRateBp != null ? { annualRateBp: app.approvedAnnualRateBp } : {}),
       });
       return booking;
     });
@@ -132,6 +138,8 @@ export class BookingService {
       const res = await this.core.createLoan({
         idempotencyKey: booking.bookingKey, applicationRef: app.ref, borrowerName: applicant.fullName,
         principalCentavos: app.approvedAmountCentavos!, rateBpMonthly: app.approvedRateBpMonthly ?? 0, tenorMonths: app.approvedTenorMonths!, bookingDate,
+        // F5: a secured loan books on an amortizing schedule at its annual rate (ADR-001 R3a).
+        ...(app.approvedAnnualRateBp != null ? { pricingMethod: 'AMORTIZING' as const, annualRateBp: app.approvedAnnualRateBp } : {}),
       });
       // Agreement check: the schedule from core must reconcile to principal + interest before we accept it.
       const sumP = res.schedule.reduce((s, r) => s + r.principalCentavos, 0);
@@ -141,7 +149,9 @@ export class BookingService {
       }
       loan = await m.save(LoanAccount, m.create(LoanAccount, {
         applicationId: app.id, coreReference: res.coreReference, principalCentavos: app.approvedAmountCentavos!, totalInterestCentavos: res.totalInterestCentavos,
-        rateBpMonthly: app.approvedRateBpMonthly!, tenorMonths: app.approvedTenorMonths!, bookingDate, bookedAt: new Date(),
+        // Exactly one rate is stored (DB check): the annual rate for an amortizing loan, else the monthly add-on rate.
+        rateBpMonthly: app.approvedAnnualRateBp != null ? null : app.approvedRateBpMonthly!, rateBpAnnual: app.approvedAnnualRateBp ?? null,
+        tenorMonths: app.approvedTenorMonths!, bookingDate, bookedAt: new Date(),
       }));
       await m.insert(ScheduleRowEntity, res.schedule.map((r) => ({ loanAccountId: loan!.id, ...r })));
       booking.status = 'BOOKED';
@@ -152,7 +162,7 @@ export class BookingService {
     }
 
     if (!(await m.findOneBy(Disbursement, { loanAccountId: loan.id }))) {
-      const destination = PAYOUT_DESTINATION;
+      const destination = await payoutDestination(m, app.id);
       const res = await this.payouts.disburse({ idempotencyKey: `DS-${booking.bookingKey}`, coreReference: loan.coreReference, amountCentavos: loan.principalCentavos, destination });
       await m.insert(Disbursement, { loanAccountId: loan.id, amountCentavos: loan.principalCentavos, externalReference: res.externalReference, destination, disbursedAt: new Date() });
       booking.status = 'DISBURSED';

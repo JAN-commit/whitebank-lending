@@ -1,4 +1,6 @@
 import { pesos } from '@whitebank/shared';
+import { SEED_HOME_LOAN } from '@whitebank/fixtures';
+import { HL_RS_1 } from './rule-set.hl-rs-1';
 import { ageOn, decide } from './engine';
 import { PL_RS_1 } from './rule-set.pl-rs-1';
 import { PL_RS_2 } from './rule-set.pl-rs-2';
@@ -167,5 +169,38 @@ describe('decision engine PL-RS-2', () => {
       expect(codes(r)).toEqual(['KO_AGE', 'KO_DTI']);
       expect(r.score).toBeNull();
     });
+  });
+});
+
+describe('secured home loan HL-RS-1 (engine-1.2.0, F5)', () => {
+  const HL = { code: SEED_HOME_LOAN.code, minAmountCentavos: SEED_HOME_LOAN.minAmountCentavos, autoApproveLimitCentavos: SEED_HOME_LOAN.autoApproveLimitCentavos, secured: true, pricing: { method: 'AMORTIZING' as const, annualRateBp: SEED_HOME_LOAN.annualRateBp } };
+
+  it('spec credit-decision "Secured product always refers (F5)": no knockout and score 700+ still refers with RF_SECURED_COMMITTEE', () => {
+    const r = decide(inputsFor('CUST-017', { product: HL }), HL_RS_1);
+    expect(r.score).toBeGreaterThanOrEqual(700);
+    expect(r.outcome).toBe('REFER');
+    expect(codes(r)).toContain('RF_SECURED_COMMITTEE');
+    // Carlo Mendoza (prototype): 701 (B); only the authority and committee triggers fire under amortizing affordability.
+    expect(r.score).toBe(701);
+    expect(r.grade).toBe('B');
+    expect(r.reasons.map((x) => x.code)).toEqual(['RF_ABOVE_AUTO_LIMIT', 'RF_SECURED_COMMITTEE']);
+    // Priced at the fixed annual rate, not by grade.
+    expect(r.rateBpMonthly).toBeNull();
+  });
+
+  it('spec credit-decision "Low score still declines a secured product": DC_LOW_SCORE, not a committee referral', () => {
+    // Score pushed below 600: thin file, two delinquencies, high utilisation, short employment.
+    const i = inputsFor('CUST-017', { product: HL, applicant: { employmentYears: 0 } });
+    i.bureau = { ...i.bureau!, fileDepth: 'THIN', tradeLines: 1, delinquencies24m: 2, utilizationPct: 80 };
+    const r = decide(i, HL_RS_1);
+    expect(r.score).toBeLessThan(600);
+    expect(r.outcome).toBe('DECLINE');
+    expect(codes(r)).toEqual(['DC_LOW_SCORE']);
+  });
+
+  it('uses the amortizing installment for debt-to-income on a secured product', () => {
+    const r = decide(inputsFor('CUST-017', { product: HL }), HL_RS_1);
+    // (PHP 42,000 obligations + PHP 43,004.35 installment) / PHP 296,000 verified = 28.7%
+    expect(r.dtiPct).toBe(28.7);
   });
 });

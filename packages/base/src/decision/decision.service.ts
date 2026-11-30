@@ -66,6 +66,9 @@ export class DecisionService {
         },
         product: {
           code: product.code, minAmountCentavos: product.minAmountCentavos, autoApproveLimitCentavos: product.autoApproveLimitCentavos,
+          // F5: only a secured product adds these (optional), so personal loan inputs stay as before.
+          ...(product.secured ? { secured: true } : {}),
+          ...(product.pricingMethod === 'AMORTIZING' && product.annualRateBp != null ? { pricing: { method: 'AMORTIZING' as const, annualRateBp: product.annualRateBp } } : {}),
         },
         applicant: {
           birthDate: applicant.birthDate,
