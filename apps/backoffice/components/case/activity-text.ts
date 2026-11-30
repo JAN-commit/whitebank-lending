@@ -21,6 +21,8 @@ export function activitySummary(a: Activity): string | null {
   if (a.action === 'INFO_REQUESTED' || a.action === 'DOCUMENTS_RECEIVED') return Array.isArray(d.documents) ? (d.documents as string[]).join(', ') : null;
   if (a.action === 'STATEMENTS_ANALYSED') return `average salary ${php(d.averageMonthlySalaryCentavos as number)}, obligations ${php(d.recurringObligationsCentavos as number)}`;
   if (a.action === 'BORROWER_NOTIFIED') return String(d.channel);
+  // F8: the kill switch or automation mode changed where the case went; the reason names the engine's recommendation.
+  if (typeof d.routing === 'string') return d.routing;
   if (Array.isArray(d.reasons) && d.reasons.length) return (d.reasons as { code: string; message?: string }[]).map((r) => r.message ?? r.code).join('; ') + (d.score != null ? ` - score ${d.score}` : '');
   if (d.score != null) return `score ${d.score}, grade ${d.grade}`;
   if (a.action === 'RECOMMENDED') return `${labelOf(RECOMMEND_ACTION_LABEL, d.action as string).toLowerCase()} ${d.amountCentavos ? php(d.amountCentavos as number) : ''}${d.isOverride ? ` - override (${labelOf(OVERRIDE_REASON_LABEL, d.overrideReasonCode as string)}): ${d.note}` : ''}`;
@@ -47,7 +49,8 @@ const words = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().rep
 export function activityLabel(action: string, details: Record<string, unknown> | null | undefined): string {
   const d = details ?? {};
   if (action === 'BORROWER_NOTIFIED') {
-    return d.kind === 'INFO_REQUEST' ? 'Sent the document request to the borrower (simulated)' : 'Sent a message to the borrower (simulated)';
+    if (d.kind === 'INFO_REQUEST') return 'Sent the document request to the borrower (simulated)';
+    return d.kind === 'DECLINE_NOTICE' ? 'Sent the decline notice to the borrower (simulated)' : 'Sent a message to the borrower (simulated)';
   }
   return LABEL[action] ?? words(action);
 }

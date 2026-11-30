@@ -17,6 +17,14 @@ const SLA: NavItemDef = { href: '/sla', label: 'SLA watch', icon: 'clock' };
 const ALL_APPS: NavItemDef = { href: '/applications', label: 'All applications', icon: 'doc' };
 const CAPTURE: NavGroupDef = { group: 'Applications', items: [ALL_APPS, { href: '/applications/new', label: 'New application', icon: 'plus' }] };
 
+/** F6: AML escalations and the audit log, for compliance only (spec compliance-escalation "Compliance screens"). */
+const COMPLIANCE_GROUP: NavGroupDef = { group: 'Compliance', items: [
+  { href: '/aml', label: 'AML escalations', icon: 'shield' },
+  { href: '/audit', label: 'Audit log', icon: 'list' },
+] };
+/** F8: rule sets, harness, automation and kill switch (design D6: an Administration group in the back office). */
+const ADMINISTRATION: NavGroupDef = { group: 'Administration', items: [{ href: '/decisioning', label: 'Decisioning', icon: 'sliders' }] };
+
 const LOAN_OPS_NAV: NavGroupDef[] = [
   { group: 'My work', items: [HOME, QUEUES, SLA] },
   { group: 'Closing and booking', items: [
@@ -32,9 +40,9 @@ const BASE: Record<Role, NavGroupDef[]> = {
   APPROVER: [{ group: 'My work', items: [HOME, QUEUES, SLA, { href: '/approvals', label: 'Approvals', icon: 'check', count: 'approvals' }] }, { group: 'Applications', items: [ALL_APPS] }],
   LOAN_OPS: LOAN_OPS_NAV,
   // Restored roles (restore-full-scope): Home only until their screens land (task 9.3 builds their sidebar).
-  COMPLIANCE: [{ group: 'My work', items: [HOME] }],
-  CREDIT_RISK: [{ group: 'My work', items: [HOME] }],
-  TENANT_ADMIN: [{ group: 'My work', items: [HOME] }],
+  COMPLIANCE: [{ group: 'My work', items: [HOME] }, COMPLIANCE_GROUP, ADMINISTRATION],
+  CREDIT_RISK: [{ group: 'My work', items: [HOME] }, ADMINISTRATION],
+  TENANT_ADMIN: [{ group: 'My work', items: [HOME] }, ADMINISTRATION],
   COLLECTIONS: [{ group: 'My work', items: [HOME] }],
 };
 

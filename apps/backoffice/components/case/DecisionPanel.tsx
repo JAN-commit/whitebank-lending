@@ -83,6 +83,7 @@ export function DecisionPanel({ detail, part = 'all', selected = null, onSelect 
             ['Decided', `${dateTime(d.createdAt)} (record #${d.sequence})`],
           ]} />
         </div>
+        {d.routing?.reason && <div className="mt-3"><Banner tone="info" title="Sent to a person.">{d.routing.reason}</Banner></div>}
         {replay && <div className="mt-3"><Banner tone={replay.matches ? 'ok' : 'bad'} title={replay.matches ? 'Reproduced.' : 'Mismatch.'}>{replay.matches ? `Re-running ${d.ruleSetVersion} on the stored inputs gives the identical result.` : 'The stored result does not match a re-run on the stored inputs.'}</Banner></div>}
         {error ? <div className="mt-3"><ErrorBanner error={error} /></div> : null}
       </Card>}
