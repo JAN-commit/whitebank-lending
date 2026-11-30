@@ -139,7 +139,9 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .wb-avd{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font:600 var(--fs-xs) var(--font);display:grid;place-items:center;flex:none}
 .wb-lo{display:grid;place-items:center;width:40px;height:40px;background:none;border:none;color:var(--muted);cursor:pointer;border-radius:var(--r-sm);transition:background-color .15s,color .15s}
 .wb-lo:hover{background:var(--hover);color:var(--text-strong)}
-.wb-sidefoot{padding:var(--sp-1) var(--sp-5) var(--sp-4);font-size:var(--fs-xs);color:var(--muted)}
+.wb-sidefoot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);padding:var(--sp-1) var(--sp-5) var(--sp-4);font-size:var(--fs-xs);line-height:1.45;color:var(--muted)}
+/* Product version pill (sidebar foot, sign-in, landing footer): one look everywhere. */
+.wb-ver{flex:none;display:inline-block;font:500 var(--fs-xs)/1 var(--mono);color:var(--text);background:var(--sunken);border:1px solid var(--border);border-radius:999px;padding:4px 8px}
 .wb-top{position:sticky;top:0;z-index:50;min-height:var(--top-h);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-6)}
 .wb-menu{display:none;place-items:center;width:40px;height:40px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text-strong);cursor:pointer;flex:none}
 .wb-bc{display:flex;align-items:center;gap:var(--sp-2);min-width:0;flex:1 1 auto;font-size:var(--fs-md);color:var(--muted);white-space:nowrap;overflow:hidden}
@@ -500,6 +502,7 @@ main.wb-content:has(.wizard){display:flex;flex-direction:column;padding-bottom:0
 .auth-form .auth-submit{min-height:46px;font-size:var(--fs-md)}
 .auth-notice{display:flex;gap:10px;align-items:flex-start;margin:var(--sp-6) 0 0;font-size:var(--fs-sm);line-height:1.5;color:var(--muted)}
 .auth-notice svg{flex:none;margin-top:2px;color:var(--accent-text)}
+.auth-ver{margin:var(--sp-4) 0 0}
 /* Demo accounts dialog (change restore-demo-shortcuts): one-click fill of the sign-in form. */
 .auth-form .demo-open{min-height:46px}
 .demo-accts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}

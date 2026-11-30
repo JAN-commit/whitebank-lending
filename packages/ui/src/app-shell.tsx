@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { APP_VERSION } from '@whitebank/shared';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { session } from './api';
 import { ROLE_LABEL, php } from './format';
@@ -88,7 +89,10 @@ export function AppShell({
           <div className="grow"><b>{user.name}</b><small>{ROLE_LABEL[user.role]}</small></div>
           <button type="button" className="wb-lo" title="Sign out" aria-label="Sign out" onClick={signOut}><Icon.logout /></button>
         </div>
-        <div className="wb-sidefoot">Demo: synthetic data, simulated services</div>
+        <div className="wb-sidefoot">
+          <span>Demo: synthetic data,<br />simulated services</span>
+          <span className="wb-ver" title={`Version ${APP_VERSION}`} aria-label={`Version ${APP_VERSION}`}>v{APP_VERSION}</span>
+        </div>
       </aside>
       <div className="wb-col">
         <header className="wb-top">

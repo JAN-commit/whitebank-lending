@@ -294,3 +294,19 @@ No OpenSpec change (docs, plus two seed display strings in a separate commit). B
 **Verification.** Grep for stale wording (`built and then`, `fourteen`, `remove-demo-shortcuts`, `0.2.0`) finds none; no em or en dashes in the changed files; `node docs/render-pdf.mjs` wrote the PDF, 6 pages by PDFKit page count, page text read back.
 
 **Not verified.** No tests or lint were run (Andrei runs them before commit). The seed strings are display text only, so no rule changed, but the screen was not walked. Specs were only skimmed for contradictions (6 of 17 read in full).
+
+---
+
+## E13 - Product version 0.1.0 (Mon 30 Nov 2026)
+
+No OpenSpec change (versioning only, ADR-003 R7). Branch `feat/product-version`, split from `fix/align-docs-and-versioning` on Andrei's request so it lands after the docs alignment (E12) in its own PR.
+
+**Task.** Andrei asked for versioning shown in the front end.
+
+**What the AI did.** Picked 0.1.0 under the CHANGELOG policy (pre-1.0 is demo and pilot; first release on `main`), set it in every `package.json`, added `APP_VERSION` in `packages/shared/src/version.ts` with `version.spec.ts` (fails if any `package.json` differs), returned it from `GET /api/health` (unit test updated), and showed it as a "v0.1.0" pill at the foot of the back office sidebar. On Andrei's follow-up the same pill went under the sign-in form and into the landing page footer. The CHANGELOG moved its lines under `[0.1.0] - 2026-11-30`, and the README states the version.
+
+**What Andrei decided.** Versioning shown in the front end; he kept the sign-in "Back to home" link, which the staff-sign-in spec requires; docs and versioning go in separate PRs, docs first. The `v0.1.0` tag is for Andrei after merge.
+
+**Verification.** None run by the AI for this split. `version.spec.ts` and the updated `health.controller.spec.ts` cover the constant and the health response.
+
+**Not verified.** No tests or lint run (Andrei runs them before commit). The pills have no automated test; they read the tested constant and were not walked on screen by the AI.

@@ -8,7 +8,7 @@ staff roles.
 **Every external service is simulated, and all data is synthetic.** No real provider is called. No real person,
 credential or account is used.
 
-- Version: unreleased; see [CHANGELOG.md](CHANGELOG.md)
+- Version: 0.1.0 (shown in the back office sidebar, on the sign-in screen, in the landing page footer and by `GET /api/health`); see [CHANGELOG.md](CHANGELOG.md)
 - Tenant bank: Kalinaw Bank (synthetic), named in the loan documents and borrower notices
 
 ## What it does
@@ -181,7 +181,7 @@ same ports (3000, 3001).
 | backoffice | Build argument `NEXT_PUBLIC_API_URL` (the API URL ending in `/api`). The browser reads it, so Next.js bakes it in at build time: a new API address needs a rebuild |
 
 On start the API runs pending migrations and upserts the seed reference data, so a fresh database is ready without a
-separate step. The health check is `GET /api/health` (it also checks the database).
+separate step. The health check is `GET /api/health` (it also checks the database and returns the product `version`).
 
 ### Deploy on Render (free plan)
 
