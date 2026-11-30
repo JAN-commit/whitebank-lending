@@ -18,8 +18,7 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
 
 ## [Unreleased]
 
-Everything on `main` since 0.2.0. Lines for flows removed by the scope cut (F3 to F8, Reports) were dropped from this
-section, since they no longer describe the product.
+Everything on `main` (PRs #1 to #6). No version has been released or tagged yet.
 
 ### Added
 - Loan operations supervisor as the booking checker (OpenSpec change `add-loan-ops-supervisor-checker`, PRD 4.1):
@@ -39,7 +38,7 @@ section, since they no longer describe the product.
   the API, and a failed submit scrolls to and focuses the first error. Raw `button`, `input`, `select` and `textarea`
   are blocked by lint in the apps.
 - CI for affected packages (`.github/workflows/ci.yml`).
-- Container images for the API, back office and admin console, `docker-compose.prod.yml` and a Render Blueprint
+- Container images for the API and back office, `docker-compose.prod.yml` and a Render Blueprint
   (`render.yaml`) as the fallback host until the challenge dev environment is provided.
 - Staff and customer UI revamp (OpenSpec change `revamp-ui`): public landing page (`apps/web`, :3003); Home per role;
   a search box (`GET /applications?q=`) and stage filter on every case list, kept in the address; the new application
@@ -57,14 +56,19 @@ section, since they no longer describe the product.
   through the real API).
 - Spec for the application API (`openspec/specs/loan-application`) with one e2e test per Scenario.
 - `/defense-prep` Claude skill for Demo Day practice. Tooling only; no app behavior changed.
+- Demo accounts dialog on sign-in that fills the email and the shared test password, and scenario hints in the new
+  application customer list (OpenSpec change `restore-demo-shortcuts`, PR #3). `GET /api/auth/demo-users` still
+  answers 404.
+- Back office waits for a sleeping API: "Please wait, connecting to the server..." with a health check every 3 s, then
+  "Cannot reach the server" with a retry after about 90 s; the landing page is not gated (OpenSpec change
+  `backoffice-api-wake-gate`, PR #6).
 
 ### Changed
 - Monorepo split into apps and packages (ADR-002, OpenSpec change `restructure-monorepo`): staff screens in
   `apps/backoffice` (:3000), simulator toggles in `apps/admin` (:3002), API code in `packages/base`, `decision`,
-  `shared`, `contracts`, `core`, `fixtures`, shared web code in `packages/ui`. The API accepts the three web origins
-  (`WEB_ORIGINS`).
-- Demo data aligned with the test workbook: approver Miguel Torres (PHP 150,000) replaces Jose Santos and Teodoro
-  Lim; applicants CUST-001 to CUST-016 with workbook amounts and purposes. Rule set PL-RS-2 stays active.
+  `shared`, `contracts`, `core`, `fixtures`, shared web code in `packages/ui`. The API accepts the web origins in
+  `WEB_ORIGINS`.
+- Demo data aligned with the test workbook: approver Miguel Torres (PHP 150,000); applicants CUST-001 to CUST-016 with workbook amounts and purposes. Rule set PL-RS-2 stays active.
 - Back office and admin components are built on shadcn/ui (Radix) behind the `@whitebank/ui` exports (ADR-003 R5).
 - The duplicate check controls are gone from the staff UI. The duplicate rule stays in the API (booking e2e tests)
   and is shown with a second confirm request in Postman.
@@ -72,24 +76,22 @@ section, since they no longer describe the product.
   rounding in one place). Same results; decision tests unchanged.
 - README rewritten for the required slice: flows, roles and demo users, run and test steps, simulated services.
 - Package versions in `package.json` and the version on the health endpoint are not set yet; setting them is open.
-- Specs synced with the code by direct edit (Andrei, 29 Nov 2026, no OpenSpec change): eight specs in
+- Specs synced with the code by direct edit (John, 29 Nov 2026, no OpenSpec change): eight specs in
   `openspec/specs/` no longer describe the admin console, the Demo users shortcut or demo outcomes in the customer
-  list. Three requirements have new names: "Every role lands on Home after sign-in", "Theme toggle on every screen and
+  list (the demo shortcuts came back as the Demo accounts dialog in PR #3, with spec deltas). Three requirements have new names: "Every role lands on Home after sign-in", "Theme toggle on every screen and
   on sign-in" and "Simulators screen says which services are not normal".
 
 ### Removed
 - Admin console (`apps/admin`, :3002): the simulator toggles are a back office screen at `/simulators` (PRD 5.1,
   ADR-002 amendment, 29 Nov 2026), still open to every role.
-- Demo shortcuts: the Demo users button and dialog on sign-in, the public `GET /api/auth/demo-users` endpoint (now
-  404), the `NEXT_PUBLIC_SHOW_DEMO_USERS` flag, demo outcome labels in the new application customer list, and the
-  prefilled loan request (amount, tenor and purpose start empty).
-- Scope narrowed to the required slice (OpenSpec change `narrow-to-required-slice`, John, 28 Nov 2026): flows F3 to F8,
-  Reports and the `COLLECTIONS`, `COMPLIANCE`, `CREDIT_RISK` and `TENANT_ADMIN` roles. Kept: F1, F2 and the failure
-  case with five roles. Engine inputs lose income basis and secured/amortizing pricing; the decision maps its outcome
-  straight to the case status. The admin console keeps the simulator toggles only. The fourteen migrations are replaced
-  by one `Init` migration, so an existing database must be recreated.
+- The public `GET /api/auth/demo-users` endpoint (now 404) and the `NEXT_PUBLIC_SHOW_DEMO_USERS` flag (PR #1). The
+  sign-in dialog, customer list outcome labels and prefilled request removed with them came back in PR #3.
+- Not built: flows F3 to F8 and Reports are deferred to keep the required slice (OpenSpec change
+  `narrow-to-required-slice`, John, 28 Nov 2026). The build has F1, F2 and the failure case with five roles, and one
+  `Init` migration as its starting schema.
 
 ### Fixed
+- Alt text for the lifecycle diagram in the design notes PDF (PR #4).
 - An information request message of only spaces is rejected by the API (trimmed first).
 - Case history labels borrower messages by kind, so an F2 document request no longer reads as a decline.
 - Raw codes on staff screens replaced with words: decision outcomes, override reasons, recommendation actions,
@@ -100,69 +102,4 @@ section, since they no longer describe the product.
 - The case header no longer flickers; form fields and preview cards line up; side-by-side cards on Home and the case
   tabs share one height.
 
-## [0.2.0] - 2026-11-28
-
-Prototype alignment and all eight PRD flows (F1 to F8) on simulated services.
-
-### Added
-- Branch officer role (Grace Lim): capture, email and file intake, submit; cannot review or approve.
-- Prototype staff shell: sidebar per role with count badges, Work queues, SLA watch, All applications, Approvals,
-  Credit committee, Booking, Disbursements, Booking exceptions; prototype stage names and stage tracker.
-- SLA timer per status (SLA-1), shown in queues, SLA watch and the case header.
-- F1: case document repository. Signed loan agreement, disclosure and promissory note are stored with a SHA-256
-  hash and the e-signature reference. Scans, intake files, borrower uploads and committee minutes are stored too.
-- F2: information requests (`INFO_REQUESTED`), simulated borrower upload, bank statement analysis.
-- F3: ID and payslip scan by OCR; the officer confirms the verified or declared income after a mismatch; loan
-  calculator with figures from core banking.
-- F4: email bundle intake and partner spreadsheet intake (one draft per row, row errors reported).
-- F5: home loan product (8.00% a year, declining balance, integer centavos), collateral and appraisal, LTV check
-  with an exception path, credit committee (quorum 3, majority, conditions, minutes), lien and insurance checks,
-  disbursement to the developer.
-- F6: compliance role (read-only), AML escalations with export to the bank's AML system, audit log, plain-language
-  borrower decline notice without scores or screening results.
-- F7: collections. Delinquency feed, collector queue, contact rules, promise to pay, restructuring, write-off and
-  recovery; collections role (Jun Ramos, Liza Mercado).
-- F8: credit risk and tenant admin roles; rule set drafts, test harness on past applications, four-eyes publishing,
-  shadow mode and kill switch.
-- Granular consent: three separate consents (credit check, data processing, terms), each with its own time.
-- Simulated services behind ports, each with an outage and timeout toggle: OCR, statement analysis, appraisal, AML
-  case system, delinquency feed, core servicing.
-- Rule sets PL-RS-2 (prototype persona scores) and HL-RS-1. PL-RS-1 is kept unchanged so its decisions still replay.
-- ADR-001 amendment R3a: annual rate in basis points for amortizing products.
-- Migrations: `PrototypeAlignment`, `IncomeConfirmation`, `Collections`, `AmlEscalations`, `RuleGovernance`,
-  `InfoRequests`, `CaseDocuments`, `HomeLoans`, `ReviewFixes`.
-
-### Changed
-- Seeded personas follow the prototype: names, CIFs, employers, incomes and requested amounts.
-- Product name "Personal loan", configuration version v6.
-- `GET /applications` returns an empty list for roles without case access.
-
-### Fixed
-- House code review findings for PR #1 (3 blocking, 11 should-fix). Highlights:
-  - Collections can no longer book both a restructure and a write-off on one loan.
-  - A decline recommendation in credit committee is no longer stuck or approved without terms.
-  - The collections demo clock is off in production and audited.
-  - Rule set publishing refuses a stale base.
-  - Recoveries are idempotent.
-  - Case documents cannot be deleted.
-
-## [0.1.0] - 2026-11-28
-
-First demo slice: a personal loan from application to booking.
-
-### Added
-- Monorepo with NestJS API, Next.js web, PostgreSQL via TypeORM, Docker Compose.
-- Roles: loan officer, approver, loan operations; demo sign-in.
-- Application capture with product limits, duplicate check and consent; rule set pinned at submission.
-- Pure, versioned decision engine (PL-RS-1): knockouts, scorecard, bands, referral triggers, suggestion; decision
-  records with stored inputs and replay.
-- Referral review with override reasons, approval within authority limits, maker-checker.
-- Idempotent booking and disbursement in a simulated core banking service, with a pre-booking checklist and an
-  offer disclosure; integer centavo money with add-on interest and a reconciling schedule.
-- Simulated credit bureau, core banking, disbursement and e-signature, each with outage and timeout modes.
-- Flows F1 (auto-approved, Maria Santos) and F2 (referred thin file with counter-offer, Joel Reyes).
-- Design notes, build plan and AI evidence log.
-
 [Unreleased]: https://github.com/JAN-commit/whitebank-lending/commits/main
-[0.2.0]: https://github.com/JAN-commit/whitebank-lending/pull/1
-[0.1.0]: https://github.com/JAN-commit/whitebank-lending/tree/a626c50

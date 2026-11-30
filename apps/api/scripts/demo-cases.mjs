@@ -17,7 +17,7 @@ const applicants = await call(officer, 'GET', '/catalog/applicants');
 const [product] = await call(officer, 'GET', '/catalog/products');
 const byRef = Object.fromEntries(applicants.map((a) => [a.ref, a]));
 
-// Request terms per customer (the API does not return the seeded demo hint).
+// Request terms per customer (terms are fixed here so the script does not depend on the demo hint).
 const TERMS = { 'CUST-002': [20_000_000, 36], 'CUST-008': [20_000_000, 24], 'CUST-004': [5_000_000, 12], 'CUST-005': [5_000_000, 12], 'CUST-007': [8_000_000, 12] };
 
 async function submit(ref, purpose = 'Home improvement') {
