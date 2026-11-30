@@ -4,7 +4,7 @@
  * maker-checker and the authority limit again on every call, in the same order (review.service; booking.service, merge-loan-ops-roles D3).
  * Pure: no React, no fetch, so it is unit tested in can.spec.ts.
  */
-import { REPORT_ROLES, SIMULATOR_CONTROL_ROLES } from '@whitebank/shared';
+import { REPORT_ROLES } from '@whitebank/shared';
 import type { Role, Status } from './types';
 
 /** Every action button a case screen can show. */
@@ -143,8 +143,8 @@ const SCREENS: Record<ScreenKey, Role[]> = {
   '/booking': LOAN_OPS,
   '/disbursements': LOAN_OPS,
   '/exceptions': LOAN_OPS,
-  // Spec simulator-control: only the tenant admin and the loan operations supervisor change a simulator.
-  '/simulators': [...SIMULATOR_CONTROL_ROLES],
+  // Every staff role may open the simulator toggles (demo control; the API lets any staff user change them, John 29 Nov).
+  '/simulators': EVERY,
   '/intake': OFFICERS, // spec partner-intake: branch and loan officers
   '/committee': ['APPROVER'], // spec home-loan-committee: any approver votes
   '/aml': ['COMPLIANCE'],

@@ -68,11 +68,11 @@ export const REPORTS: NavGroupDef = {
 /** Rule sets and automation (spec rule-governance, design D6): credit risk, tenant admin, compliance (read only). */
 const ADMINISTRATION: NavGroupDef = { group: 'Administration', items: [{ href: '/decisioning', label: 'Decisioning', icon: 'sliders' }] };
 
-/** The simulator toggles, a back office screen (PRD 5.1), for the roles that change simulators (spec simulator-control). */
+/** The simulator toggles, a back office screen (PRD 5.1), shown to every role at the end of the sidebar. */
 const INTEGRATIONS: NavGroupDef = { group: 'Integrations', items: [{ href: '/simulators', label: 'Simulated services', icon: 'plug' }] };
 
 /**
- * The full sidebar for a role: its work groups, then Reports, Administration and Integrations. Every link also passes
+ * The full sidebar for a role: its work groups, then Reports, Administration and, for every role, Integrations. Every link also passes
  * the shared screen rule (spec permission-aware-actions), so a group or link a role cannot use is never shown.
  */
 export function navFor(role: Role): NavGroupDef[] {

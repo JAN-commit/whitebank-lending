@@ -122,9 +122,8 @@ export class Harness {
     return this.catalog.productId;
   }
 
-  /** Ella (loan operations supervisor) toggles: only she and the tenant admin may (spec simulator-control). */
   async simulate(service: string, mode: 'normal' | 'outage' | 'timeout') {
-    await this.as('ella', 'put', `/simulators/${service}`, { mode }).expect(200);
+    await this.as('paolo', 'put', `/simulators/${service}`, { mode }).expect(200);
   }
 
   async count(table: string, where = 'TRUE', params: unknown[] = []) {

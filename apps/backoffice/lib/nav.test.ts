@@ -24,9 +24,13 @@ describe('back office navigation', () => {
     for (const h of ['/applications/new', '/booking', '/disbursements']) expect(local('APPROVER')).not.toContain(h);
   });
 
-  it('only the tenant admin gets the Simulated services link (spec simulator-control)', () => {
-    for (const role of ['TENANT_ADMIN'] as const) expect(local(role)).toContain('/simulators');
-    for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'COMPLIANCE', 'CREDIT_RISK', 'COLLECTIONS'] as const) expect(local(role)).not.toContain('/simulators');
+  it('Scenario "Simulated services link for every role": the sidebar ends with the back office simulators screen', () => {
+    for (const role of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'COMPLIANCE', 'CREDIT_RISK', 'TENANT_ADMIN', 'COLLECTIONS'] as const) {
+      const groups = navFor(role);
+      const last = groups[groups.length - 1];
+      expect(last.group).toBe('Integrations');
+      expect(last.items.map((i) => i.href)).toEqual(['/simulators']);
+    }
   });
 });
 
@@ -37,29 +41,15 @@ describe('spec permission-aware-actions', () => {
     for (const x of ['/applications/new', '/booking', '/disbursements']) expect(h).not.toContain(x);
   });
 
-  it('Scenario "Simulated services link for the roles that change simulators": Ella and Leo end with Integrations', () => {
-    for (const role of ['LOAN_OPS_SUPERVISOR', 'TENANT_ADMIN'] as const) {
-      const groups = navFor(role);
-      const last = groups[groups.length - 1];
-      expect(last.group).toBe('Integrations');
-      expect(last.items).toEqual([{ href: '/simulators', label: 'Simulated services', icon: 'plug' }]);
-    }
-  });
-
-  it('Scenario "No simulated services link for other roles": Paolo Tan has none', () => {
-    expect(navFor('LOAN_OFFICER').flatMap((g) => g.items).some((i) => i.label === 'Simulated services')).toBe(false);
-    expect(navFor('LOAN_OFFICER').some((g) => g.group === 'Integrations')).toBe(false);
-  });
-
   it('Scenario "Navigation for the restored roles": Diane, Celia and Jun see only their screens, no new application, approval or booking link', () => {
     for (const role of ['COMPLIANCE', 'CREDIT_RISK', 'COLLECTIONS'] as const) {
       const h = local(role);
-      for (const x of ['/applications/new', '/approvals', '/booking', '/disbursements', '/exceptions', '/simulators', '/queues']) expect(h).not.toContain(x);
+      for (const x of ['/applications/new', '/approvals', '/booking', '/disbursements', '/exceptions', '/queues']) expect(h).not.toContain(x);
       for (const x of h) expect(canOpen(role, x as ScreenKey)).toBe(true);
     }
-    expect(local('COMPLIANCE')).toEqual(['/home', '/applications', '/aml', '/audit', ...REPORT_HREFS, '/decisioning']);
-    expect(local('CREDIT_RISK')).toEqual(['/home', ...REPORT_HREFS, '/decisioning']);
-    expect(local('COLLECTIONS')).toEqual(['/home', '/collections', '/collections/queue', '/collections/restructuring', '/collections/write-off', ...REPORT_HREFS]);
+    expect(local('COMPLIANCE')).toEqual(['/home', '/applications', '/aml', '/audit', ...REPORT_HREFS, '/decisioning', '/simulators']);
+    expect(local('CREDIT_RISK')).toEqual(['/home', ...REPORT_HREFS, '/decisioning', '/simulators']);
+    expect(local('COLLECTIONS')).toEqual(['/home', '/collections', '/collections/queue', '/collections/restructuring', '/collections/write-off', ...REPORT_HREFS, '/simulators']);
   });
 
   it('spec compliance-escalation "Compliance sidebar": AML escalations and Audit log, no new application, approval or booking link', () => {
@@ -86,10 +76,10 @@ describe('spec reporting: Reports navigation', () => {
     }
   });
 
-  it('Scenario "Credit risk signs in": Home, the Reports group and Decisioning, no case work and no Simulated services link', () => {
+  it('Scenario "Credit risk signs in": Home, the Reports group, Decisioning and the Simulated services link, no case work', () => {
     expect(LANDING.CREDIT_RISK).toBe('/home');
-    expect(navFor('CREDIT_RISK').map((g) => g.group)).toEqual(['My work', 'Reports', 'Administration']);
-    expect(local('CREDIT_RISK')).not.toContain('/simulators');
+    expect(navFor('CREDIT_RISK').map((g) => g.group)).toEqual(['My work', 'Reports', 'Administration', 'Integrations']);
+    for (const x of ['/queues', '/applications', '/booking']) expect(local('CREDIT_RISK')).not.toContain(x);
   });
 
   it('Scenario "Branch officer has no Reports link" and "Loan ops is refused": no Reports group', () => {

@@ -22,9 +22,3 @@ export const isLoanOps = (role: Role | string): boolean => (LOAN_OPS_ROLES as re
  * back office sidebar, so they cannot drift apart. Branch officers and loan operations have no Reports access.
  */
 export const REPORT_ROLES: readonly Role[] = ['LOAN_OFFICER', 'APPROVER', 'COLLECTIONS', 'CREDIT_RISK', 'COMPLIANCE', 'TENANT_ADMIN'];
-
-/**
- * Spec simulator-control: only these roles change a simulated service mode (PUT /simulators/:service). Every staff user
- * may still read the modes. One list for the API (@Roles) and the back office "Simulated services" link.
- */
-export const SIMULATOR_CONTROL_ROLES: readonly Role[] = ['TENANT_ADMIN'];

@@ -116,9 +116,8 @@ describe('screensFor() - spec permission-aware-actions', () => {
     for (const x of ['/applications/new', '/booking', '/disbursements'] as const) expect(s).not.toContain(x);
   });
 
-  it('only the tenant admin opens the simulators (spec simulator-control)', () => {
-    for (const r of ['TENANT_ADMIN'] as const) expect(canOpen(r, '/simulators')).toBe(true);
-    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'COMPLIANCE', 'CREDIT_RISK', 'COLLECTIONS'] as const) expect(canOpen(r, '/simulators')).toBe(false);
+  it('every role opens the simulators', () => {
+    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'COMPLIANCE', 'CREDIT_RISK', 'TENANT_ADMIN', 'COLLECTIONS'] as const) expect(canOpen(r, '/simulators')).toBe(true);
   });
 
   it('Scenario "Navigation for the restored roles": no new application, approval or booking screen for Diane, Celia or Jun', () => {
