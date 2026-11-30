@@ -71,14 +71,17 @@ function Decisioning() {
   const watched = useWatch({ control: form.control });
 
   // The form starts from the active rule set on the first load only; later refreshes keep what the user typed.
+  // Depend on `reset`, which react-hook-form keeps stable, not on `form`: useZodForm returns a new object on every
+  // render, so `[form]` re-created `load` each render and the mount effect fetched /governance in an endless loop.
+  const { reset } = form;
   const load = useCallback((seedForm = false) => {
     setLoadError(null);
     api<Overview>('/governance').then((o) => {
       setOv(o);
       const a = o.ruleSets.find((r) => r.active);
-      if (a && seedForm) form.reset(toForm(a.config));
+      if (a && seedForm) reset(toForm(a.config));
     }).catch(setLoadError);
-  }, [form]);
+  }, [reset]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- first load on mount
   useEffect(() => load(true), [load]);
   const active = ov?.ruleSets.find((r) => r.active);
