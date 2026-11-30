@@ -41,16 +41,3 @@ describe('describeError (no raw codes in user-facing text)', () => {
     expect(describeError(new Error('Failed to fetch'))).toEqual({ title: 'Something went wrong', message: 'Failed to fetch', fieldErrors: [] });
   });
 });
-
-describe('spec loan-booking "Only a loan operations supervisor confirms": banner for CHECKER_NOT_SUPERVISOR', () => {
-  it('plain title and the server sentence, never the code', () => {
-    const e = new ApiError(403, 'CHECKER_NOT_SUPERVISOR', 'Only a loan operations supervisor can confirm a booking.', {
-      type: 'https://whitebank.example/problems/checker_not_supervisor', title: 'CHECKER_NOT_SUPERVISOR', status: 403, code: 'CHECKER_NOT_SUPERVISOR',
-      detail: 'Only a loan operations supervisor can confirm a booking.',
-    });
-    const d = describeError(e);
-    expect(d.title).toBe('Needs a loan operations supervisor');
-    expect(d.message).toBe('Only a loan operations supervisor can confirm a booking.');
-    expect(JSON.stringify(d)).not.toContain('CHECKER_NOT_SUPERVISOR');
-  });
-});

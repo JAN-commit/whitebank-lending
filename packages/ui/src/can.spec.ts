@@ -11,7 +11,7 @@ const paolo: PermissionUser = { id: 'u-paolo', role: 'LOAN_OFFICER', authorityLi
 const rina: PermissionUser = { id: 'u-rina', role: 'APPROVER', authorityLimitCentavos: pesos(1_000_000) };
 const miguel: PermissionUser = { id: 'u-miguel', role: 'APPROVER', authorityLimitCentavos: pesos(150_000) };
 const marco: PermissionUser = { id: 'u-marco', role: 'LOAN_OPS', authorityLimitCentavos: null };
-const ella: PermissionUser = { id: 'u-ella', role: 'LOAN_OPS_SUPERVISOR', authorityLimitCentavos: null };
+const ella: PermissionUser = { id: 'u-ella', role: 'LOAN_OPS', authorityLimitCentavos: null };
 
 const kase = (status: Status, over: Partial<PermissionCase> = {}): PermissionCase => ({
   application: { status },
@@ -37,12 +37,12 @@ describe('can() - spec permission-aware-actions', () => {
     for (const a of ['approve', 'decline', 'return'] as const) expect(can(paolo, a, c)).toEqual({ show: false, reason: 'role' });
   });
 
-  it('Scenario "Loan operations user who is not a supervisor" and loan-booking "Back office disables the action for loan ops": confirm and retry hidden, supervisor note shown', () => {
+  it('Scenario "Loan operations user on a booking another user prepared": Marco sees confirm and retry on Ella\'s booking, no note', () => {
     for (const status of ['BOOKING_PENDING_CHECK', 'BOOKING_FAILED'] as const) {
       const c = kase(status, { booking: { preparedById: ella.id } });
       const action = status === 'BOOKING_FAILED' ? 'retryBooking' : 'confirmBooking';
-      expect(can(marco, action, c)).toEqual({ show: false, reason: 'supervisor', note: 'Only a loan operations supervisor can confirm a booking' });
-      expect(can(marco, action, c).note).not.toMatch(/[A-Z]{2,}_[A-Z]/);
+      expect(can(marco, action, c)).toEqual({ show: true });
+      expect(noteFor(marco, ['confirmBooking', 'retryBooking'], c)).toBeNull();
     }
   });
 
@@ -63,18 +63,18 @@ describe('can() - spec permission-aware-actions', () => {
     for (const u of [paolo, rina, miguel, marco, ella]) expect(shown(u, kase('DECLINED'))).toEqual([]);
   });
 
-  it('Scenario "Supervisor prepared the booking": no confirm or retry, maker note shown', () => {
+  it('Scenario "Loan operations user prepared the booking": no confirm or retry, maker note shown', () => {
     for (const [status, action] of [['BOOKING_PENDING_CHECK', 'confirmBooking'], ['BOOKING_FAILED', 'retryBooking']] as const) {
       expect(can(ella, action, kase(status, { booking: { preparedById: ella.id } }))).toEqual({ show: false, reason: 'maker', note: NOTE.makerBooking });
     }
-    expect(NOTE.makerBooking).toBe('You prepared this booking. Another supervisor must confirm.');
+    expect(NOTE.makerBooking).toBe('You prepared this booking. Another loan operations user must confirm.');
   });
 
-  it('maker-checker comes before the supervisor rule, as in the API (booking.service D4)', () => {
+  it('maker-checker is the booking rule after status, as in the API', () => {
     expect(can(marco, 'confirmBooking', kase('BOOKING_PENDING_CHECK', { booking: { preparedById: marco.id } })).reason).toBe('maker');
   });
 
-  it('the supervisor on a booking someone else prepared can confirm it', () => {
+  it('Ella on a booking Marco prepared can confirm it', () => {
     expect(can(ella, 'confirmBooking', kase('BOOKING_PENDING_CHECK', { booking: { preparedById: marco.id } }))).toEqual({ show: true });
   });
 
@@ -117,6 +117,6 @@ describe('screensFor() - spec permission-aware-actions', () => {
   });
 
   it('every role opens the simulators', () => {
-    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'] as const) expect(canOpen(r, '/simulators')).toBe(true);
+    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'] as const) expect(canOpen(r, '/simulators')).toBe(true);
   });
 });

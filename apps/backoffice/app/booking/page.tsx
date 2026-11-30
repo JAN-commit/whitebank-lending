@@ -52,7 +52,7 @@ function Booking() {
           <CaseList rows={ready} columns={READY} label="Ready to book" noun="bookings" empty="Nothing ready to book" emptyHint="Loans appear here once the borrower signs the offer." {...state} />
         </section>
         <section className="card" aria-labelledby="pending-h">
-          <div className="hd"><h3 id="pending-h">Waiting for checker</h3><span className="tag">Supervisor confirms</span></div>
+          <div className="hd"><h3 id="pending-h">Waiting for checker</h3><span className="tag">Another loan ops user confirms</span></div>
           <CaseList rows={pending} columns={PENDING} label="Waiting for checker" noun="bookings" empty="No bookings waiting for a checker" {...state} />
         </section>
       </div>

@@ -191,7 +191,7 @@ describe('authority limits', () => {
 });
 
 describe('maker-checker', () => {
-  it('the user who prepared a booking cannot confirm it (checked before the supervisor rule, build plan F1 item 5)', async () => {
+  it('the user who prepared a booking cannot confirm it (build plan F1 item 5)', async () => {
     const id = await h.preparedBooking();
     const r = await h.as('marco', 'post', `/applications/${id}/booking/confirm`, undefined, { 'Idempotency-Key': key('mc') });
     expect(r.status).toBe(403);

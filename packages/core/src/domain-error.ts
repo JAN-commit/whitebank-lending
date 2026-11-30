@@ -14,7 +14,7 @@ export class DomainError extends Error {
 
 /** "BOOKING_PENDING_CHECK" -> "booking pending check", for messages users read. */
 export const humanize = (code: string) => code.toLowerCase().replace(/_/g, ' ');
-const ROLE_NAME: Record<string, string> = { BRANCH_OFFICER: 'a branch officer', LOAN_OFFICER: 'a loan officer', APPROVER: 'an approver', LOAN_OPS: 'loan operations', LOAN_OPS_SUPERVISOR: 'a loan operations supervisor' };
+const ROLE_NAME: Record<string, string> = { BRANCH_OFFICER: 'a branch officer', LOAN_OFFICER: 'a loan officer', APPROVER: 'an approver', LOAN_OPS: 'loan operations' };
 export const roleName = (r: string) => ROLE_NAME[r] ?? humanize(r);
 
 export const Errors = {
@@ -26,8 +26,6 @@ export const Errors = {
       currentStatus: current,
     }),
   makerChecker: (msg: string) => new DomainError(HttpStatus.FORBIDDEN, 'MAKER_CHECKER', msg),
-  /** PRD 4.1: only a loan operations supervisor approves a booking as checker. */
-  checkerNotSupervisor: () => new DomainError(HttpStatus.FORBIDDEN, 'CHECKER_NOT_SUPERVISOR', 'Only a loan operations supervisor can confirm a booking.'),
   validation: (errors: { field: string; message: string }[]) =>
     new DomainError(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED', 'The request has invalid or missing fields', {
       errors,

@@ -17,7 +17,7 @@ export type DemoStage =
   | 'RECOMMENDED' // referred, officer recommended, waiting for an approver
   | 'APPROVED' // approved, waiting for the borrower's acceptance and signature
   | 'READY_FOR_BOOKING' // accepted and signed, waiting for loan ops to prepare the booking
-  | 'BOOKING_PENDING_CHECK' // prepared, waiting for a supervisor to confirm (confirm books and disburses)
+  | 'BOOKING_PENDING_CHECK' // prepared, waiting for another loan ops user to confirm (confirm books and disburses)
   | 'BOOKING_FAILED' // confirm tried while core banking was down: a booking exception to retry
   | 'BOOKED' // booked, but the payout failed while the disbursement service was down: retry pays out
   | 'DISBURSED'; // booked and paid out
@@ -32,7 +32,7 @@ export interface DemoCase {
   recommend?: { action: 'APPROVE' | 'COUNTER_OFFER'; amountPesos?: number; tenorMonths?: number };
   /** Booking maker. Default: Marco Bautista. */
   maker?: DemoUser;
-  /** Booking checker (a supervisor, never the maker). Default: Ella Reyes. */
+  /** Booking checker (another loan ops user, never the maker). Default: Ella Reyes. */
   checker?: DemoUser;
   /** One line on what the case is there to show. */
   shows: string;
@@ -49,7 +49,7 @@ export const DEMO_CASES: DemoCase[] = [
 
   // Ready for the booking and disbursement step
   { ref: 'CUST-001', stage: 'BOOKING_PENDING_CHECK', maker: 'marco.bautista', shows: 'Prepared by Marco: Ella or Lorna confirms, which books and pays out' },
-  { ref: 'CUST-010', stage: 'BOOKING_PENDING_CHECK', maker: 'ella.reyes', shows: 'Prepared by Ella: only Lorna may confirm (maker-checker)' },
+  { ref: 'CUST-010', stage: 'BOOKING_PENDING_CHECK', maker: 'ella.reyes', shows: 'Prepared by Ella: Marco or Lorna confirms, never Ella (maker-checker)' },
   { ref: 'CUST-011', stage: 'READY_FOR_BOOKING', shows: 'Signed: loan ops prepares the booking' },
   { ref: 'CUST-013', stage: 'READY_FOR_BOOKING', shows: 'Signed: loan ops prepares the booking' },
   { ref: 'CUST-014', stage: 'BOOKED', shows: 'Booked, payout failed (disbursement down): retry pays out, no second loan' },

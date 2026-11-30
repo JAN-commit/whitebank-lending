@@ -43,11 +43,6 @@ function tiles(user: User, apps: QueueItem[], mine: QueueItem[]): HomeTile[] {
     case 'LOAN_OPS':
       return [
         { key: 'prepare', label: 'Bookings to prepare', value: count(apps, 'READY_FOR_BOOKING'), href: '/booking' },
-        { key: 'exceptions', label: 'Booking exceptions', value: count(apps, 'BOOKING_FAILED', 'BOOKED'), href: '/exceptions', tone: count(apps, 'BOOKING_FAILED', 'BOOKED') > 0 ? 'bad' : undefined },
-      ];
-    case 'LOAN_OPS_SUPERVISOR':
-      return [
-        { key: 'prepare', label: 'Bookings to prepare', value: count(apps, 'READY_FOR_BOOKING'), href: '/booking' },
         { key: 'check', label: 'Bookings to check', value: count(apps, 'BOOKING_PENDING_CHECK'), href: '/booking' },
         { key: 'exceptions', label: 'Booking exceptions', value: count(apps, 'BOOKING_FAILED', 'BOOKED'), href: '/exceptions', tone: count(apps, 'BOOKING_FAILED', 'BOOKED') > 0 ? 'bad' : undefined },
       ];
@@ -87,7 +82,6 @@ export function primaryActionFor(role: User['role']): Shortcut {
     case 'APPROVER':
       return { screen: '/approvals', label: 'Open approvals' };
     case 'LOAN_OPS':
-    case 'LOAN_OPS_SUPERVISOR':
       return { screen: '/booking', label: 'Open booking' };
   }
 }

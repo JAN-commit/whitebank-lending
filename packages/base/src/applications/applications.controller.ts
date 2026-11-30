@@ -132,8 +132,8 @@ export class ApplicationsController {
   }
 
   /**
-   * Requires header Idempotency-Key. Also used to retry a failed booking. Both loan ops roles pass the guard so that
-   * BookingService can refuse a non-supervisor with CHECKER_NOT_SUPERVISOR and record the refusal (PRD 4.1).
+   * Requires header Idempotency-Key. Also used to retry a failed booking. Any loan ops user who did not prepare the
+   * booking may confirm; BookingService refuses the maker with MAKER_CHECKER (PRD 4.1, one loan operations role).
    */
   @Post(':id/booking/confirm')
   @HttpCode(200)

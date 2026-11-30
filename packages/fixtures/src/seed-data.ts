@@ -11,16 +11,16 @@ export const DEMO_PASSWORD = 'demo1234'; // test-only credential for seeded demo
 /**
  * Workbook users (username = the part before @). Rowena Dizon (loan officer AND approver) is not seeded: a user has one
  * role. Grace Lim and Andrea Lim are kept from the prototype so the branch officer role and officer-to-officer case
- * visibility stay covered by tests. Lorna Pineda is a second loan operations supervisor, so a booking prepared by Ella
- * Reyes still has a supervisor who may confirm it (maker-checker: never the one who prepared it).
+ * visibility stay covered by tests. Marco, Ella and Lorna are all loan operations (PRD 4.1): any of them may confirm a
+ * booking another one prepared (maker-checker: never the one who prepared it).
  */
 export const SEED_USERS: { email: string; name: string; role: Role; authorityLimitCentavos: number | null }[] = [
   { email: 'paolo.tan@whitebank.test', name: 'Paolo Tan', role: 'LOAN_OFFICER', authorityLimitCentavos: null },
   { email: 'rina.aquino@whitebank.test', name: 'Rina Aquino', role: 'APPROVER', authorityLimitCentavos: pesos(1_000_000) }, // PRD F2: PHP 1,000,000 authority
   { email: 'miguel.torres@whitebank.test', name: 'Miguel Torres', role: 'APPROVER', authorityLimitCentavos: pesos(150_000) }, // below the PHP 500,000 product max, shows the limit block
-  { email: 'marco.bautista@whitebank.test', name: 'Marco Bautista', role: 'LOAN_OPS', authorityLimitCentavos: null }, // booking maker
-  { email: 'ella.reyes@whitebank.test', name: 'Ella Reyes', role: 'LOAN_OPS_SUPERVISOR', authorityLimitCentavos: null }, // PRD 4.1: booking checker
-  { email: 'lorna.pineda@whitebank.test', name: 'Lorna Pineda', role: 'LOAN_OPS_SUPERVISOR', authorityLimitCentavos: null }, // second checker: confirms a booking Ella prepared
+  { email: 'marco.bautista@whitebank.test', name: 'Marco Bautista', role: 'LOAN_OPS', authorityLimitCentavos: null },
+  { email: 'ella.reyes@whitebank.test', name: 'Ella Reyes', role: 'LOAN_OPS', authorityLimitCentavos: null },
+  { email: 'lorna.pineda@whitebank.test', name: 'Lorna Pineda', role: 'LOAN_OPS', authorityLimitCentavos: null },
   { email: 'grace.branch@whitebank.test', name: 'Grace Lim', role: 'BRANCH_OFFICER', authorityLimitCentavos: null }, // prototype: Quezon Avenue branch
   { email: 'andrea.officer@whitebank.test', name: 'Andrea Lim', role: 'LOAN_OFFICER', authorityLimitCentavos: null }, // second officer
 ];

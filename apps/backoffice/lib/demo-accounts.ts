@@ -13,8 +13,8 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { name: 'Rina Aquino', role: 'APPROVER', email: 'rina.aquino@whitebank.test', note: 'PHP 1,000,000 limit' },
   { name: 'Miguel Torres', role: 'APPROVER', email: 'miguel.torres@whitebank.test', note: 'PHP 150,000 limit' },
   { name: 'Marco Bautista', role: 'LOAN_OPS', email: 'marco.bautista@whitebank.test', note: 'booking maker' },
-  { name: 'Ella Reyes', role: 'LOAN_OPS_SUPERVISOR', email: 'ella.reyes@whitebank.test', note: 'booking checker' },
-  { name: 'Lorna Pineda', role: 'LOAN_OPS_SUPERVISOR', email: 'lorna.pineda@whitebank.test', note: 'second checker' },
+  { name: 'Ella Reyes', role: 'LOAN_OPS', email: 'ella.reyes@whitebank.test', note: 'booking checker' },
+  { name: 'Lorna Pineda', role: 'LOAN_OPS', email: 'lorna.pineda@whitebank.test', note: 'second checker' },
 ];
 
 /** The shared test-only password of every seeded user (`DEMO_PASSWORD` in `packages/fixtures`). */

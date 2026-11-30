@@ -4,7 +4,6 @@
  * maker-checker and the authority limit again on every call, in the same order (review.service, booking.service D4).
  * Pure: no React, no fetch, so it is unit tested in can.spec.ts.
  */
-import { BOOKING_CHECKER_ROLE } from '@whitebank/shared';
 import type { Role, Status } from './types';
 
 /** Every action button a case screen can show. */
@@ -13,8 +12,8 @@ export type CaseAction =
   | 'approve' | 'decline' | 'return'
   | 'prepareBooking' | 'confirmBooking' | 'retryBooking';
 
-/** Why an action is hidden. Only `maker`, `limit` and `supervisor` carry a note for the user. */
-export type HideReason = 'role' | 'status' | 'maker' | 'limit' | 'supervisor' | 'recommendation';
+/** Why an action is hidden. Only `maker` and `limit` carry a note for the user. */
+export type HideReason = 'role' | 'status' | 'maker' | 'limit' | 'recommendation';
 
 export interface Permission { show: boolean; reason?: HideReason; note?: string }
 
@@ -33,14 +32,13 @@ export type ScreenKey = '/home' | '/queues' | '/sla' | '/applications' | '/appli
 
 export const NOTE = {
   makerApproval: 'You prepared this case. Another approver must decide.',
-  makerBooking: 'You prepared this booking. Another supervisor must confirm.',
+  makerBooking: 'You prepared this booking. Another loan operations user must confirm.',
   limit: 'Above your approval limit. Needs a higher approver.',
-  supervisor: 'Only a loan operations supervisor can confirm a booking',
 } as const;
 
 const OFFICERS: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER'];
-const ALL: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR'];
-const LOAN_OPS: Role[] = ['LOAN_OPS', 'LOAN_OPS_SUPERVISOR'];
+const ALL: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'];
+const LOAN_OPS: Role[] = ['LOAN_OPS'];
 
 /** Who may ever use each action, and in which statuses the API accepts it. */
 const RULES: Record<CaseAction, { roles: Role[]; statuses: Status[] }> = {
@@ -64,8 +62,8 @@ const CHECKER: CaseAction[] = ['confirmBooking', 'retryBooking'];
 const hide = (reason: HideReason, note?: string): Permission => (note ? { show: false, reason, note } : { show: false, reason });
 
 /**
- * Order follows the API: role, then status, then maker-checker, then the authority limit (approval) or the supervisor
- * rule (booking, design D4 of add-loan-ops-supervisor-checker). Over the limit hides approve, decline and return
+ * Order follows the API: role, then status, then maker-checker, then the authority limit (approval). For booking the
+ * only rule after status is maker-checker (merge-loan-ops-roles). Over the limit hides approve, decline and return
  * (John's decision D3 of revamp-ui; stricter than the API, which refuses only approve).
  */
 export function can(user: PermissionUser, action: CaseAction, detail: PermissionCase): Permission {
@@ -83,7 +81,6 @@ export function can(user: PermissionUser, action: CaseAction, detail: Permission
 
   if (CHECKER.includes(action)) {
     if (detail.booking && detail.booking.preparedById === user.id) return hide('maker', NOTE.makerBooking);
-    if (user.role !== BOOKING_CHECKER_ROLE) return hide('supervisor', NOTE.supervisor);
   }
   return { show: true };
 }

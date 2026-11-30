@@ -16,7 +16,7 @@ type Props = { detail: CaseDetail; reload: (d?: CaseDetail) => void };
 
 /**
  * Shows only the actions this user can use on this case, all decided by `can()` (spec permission-aware-actions): no
- * disabled buttons, and a short note where maker-checker, the authority limit or the supervisor rule stops them.
+ * disabled buttons, and a short note where maker-checker or the authority limit stops them.
  * Cosmetic only: the API checks the same rules on every call.
  */
 export function ActionPanel({ detail, reload }: Props) {
@@ -38,7 +38,7 @@ export function ActionPanel({ detail, reload }: Props) {
   if (approvalNote) return <BlockedCard tag="Approval decision" note={approvalNote} detail={detail} />;
 
   if (show('prepareBooking')) return <SimpleAction detail={detail} reload={reload} action="prepareBooking" title="Prepare booking (maker)" path="booking/prepare" button="Prepare booking"
-    text={`Pre-booking check: approved terms ${php(app.approvedAmountCentavos)}, ${app.approvedTenorMonths} months, ${rateOf(app)}; borrower has signed. A loan operations supervisor who did not prepare it must confirm before the loan is booked and money is released.`} />;
+    text={`Pre-booking check: approved terms ${php(app.approvedAmountCentavos)}, ${app.approvedTenorMonths} months, ${rateOf(app)}; borrower has signed. Another loan operations user who did not prepare it must confirm before the loan is booked and money is released.`} />;
   const checker: CaseAction[] = ['confirmBooking', 'retryBooking'];
   const checkerAction = checker.find(show);
   if (checkerAction) return <ConfirmBooking detail={detail} reload={reload} action={checkerAction} />;
@@ -81,13 +81,13 @@ export function CaseActions({ detail, reload }: Props) {
       {show('recordAcceptance') && <AcceptanceAction compact detail={detail} reload={reload} />}
       {approval.some(show) && <Launch label="Review and decide" title="Your decision"><ApprovalForm detail={detail} reload={reload} user={user} allowed={approval.filter(show)} /></Launch>}
       {show('prepareBooking') && <SimpleAction compact detail={detail} reload={reload} action="prepareBooking" title="" path="booking/prepare" button="Prepare booking"
-        text={`Pre-booking check: approved terms ${php(app.approvedAmountCentavos)}, ${app.approvedTenorMonths} months, ${rateOf(app)}; borrower has signed. A loan operations supervisor who did not prepare it must confirm before the loan is booked.`} />}
+        text={`Pre-booking check: approved terms ${php(app.approvedAmountCentavos)}, ${app.approvedTenorMonths} months, ${rateOf(app)}; borrower has signed. Another loan operations user who did not prepare it must confirm before the loan is booked.`} />}
       {checkerAction && <ConfirmBooking compact detail={detail} reload={reload} action={checkerAction} />}
     </>
   );
 }
 
-/** Why this user has no action here (maker-checker, authority limit, supervisor rule), or null. Shown under the status. */
+/** Why this user has no action here (maker-checker, authority limit), or null. Shown under the status. */
 export function CaseActionNote({ detail }: { detail: CaseDetail }) {
   const { user } = useSession();
   if (!user) return null;
@@ -102,7 +102,7 @@ function BlockedCard({ tag, note, detail }: { tag: string; note: string; detail:
     <Card className="next-card" title="Next action" tag={tag}>
       <div className="stack gap-2">
         {detail.booking
-          ? <p className="m-0">Prepared by <b>{detail.booking.preparedByName}</b>. Waiting for a loan operations supervisor to confirm {php(detail.application.approvedAmountCentavos)}.</p>
+          ? <p className="m-0">Prepared by <b>{detail.booking.preparedByName}</b>. Waiting for another loan operations user to confirm {php(detail.application.approvedAmountCentavos)}.</p>
           : rec && <p className="m-0"><b>{rec.officerName}</b> recommends <b>{RECOMMEND_ACTION_LABEL[rec.action]?.toLowerCase() ?? 'a decision'}</b>{rec.amountCentavos ? ` ${php(rec.amountCentavos)} over ${rec.tenorMonths} months` : ''}.</p>}
         <Note>{note}</Note>
       </div>
@@ -390,7 +390,7 @@ function ApprovalForm({ detail, reload, user, allowed }: Props & { user: User; a
 }
 
 /**
- * Checker step, shown only to a supervisor who did not prepare the booking (`can()`). One Idempotency-Key per attempt
+ * Checker step, shown only to a loan ops user who did not prepare the booking (`can()`). One Idempotency-Key per attempt
  * series, kept until success, so a double-click or a retry after a timeout is recognised by the server.
  */
 function ConfirmBooking({ detail, reload, action, compact }: Props & { action: CaseAction; compact?: boolean }) {

@@ -73,7 +73,17 @@ export function dateTime(iso: string) {
   return new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
 }
 
-export const ROLE_LABEL: Record<Role, string> = { BRANCH_OFFICER: 'Branch officer', LOAN_OFFICER: 'Loan officer', APPROVER: 'Approver', LOAN_OPS: 'Loan operations', LOAN_OPS_SUPERVISOR: 'Loan operations supervisor' };
+export const ROLE_LABEL: Record<Role, string> = { BRANCH_OFFICER: 'Branch officer', LOAN_OFFICER: 'Loan officer', APPROVER: 'Approver', LOAN_OPS: 'Loan operations' };
+
+/**
+ * Label for any stored role, including history rows written before the loan operations supervisor role was removed
+ * (spec loan-booking "History written under the old supervisor role"). Never returns a raw code.
+ */
+export function roleLabel(role: string): string {
+  if (role in ROLE_LABEL) return ROLE_LABEL[role as Role];
+  if (role === 'LOAN_OPS_SUPERVISOR') return 'Loan operations';
+  return 'Staff';
+}
 
 /** Stage names and colours from the prototype (Draft, Checks, Review, Approval, Offer, Booking, ...). */
 export const STAGE: Record<Status, { label: string; tone: 'gray' | 'blue' | 'amber' | 'green' | 'red' }> = {
