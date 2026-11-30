@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CHANNEL_LABEL, DECISION_REASON_LABEL, overrideReasonLabel, RESTORED_ACTIVITY_LABEL, ROLE_LABEL, AML_STATUS_LABEL, AUTOMATION_MODE_LABEL,
+  COMMITTEE_VOTE_LABEL, INCOME_CHOICE_LABEL, RULE_SET_STATUS_LABEL, RESTRUCTURE_STATUS_LABEL, WRITE_OFF_STATUS_LABEL, COLLECTION_STATUS_LABEL,
+} from './format';
+
+/** No raw code in user-facing text (memory rule, spec reporting "Reports screens content"): every label is plain words. */
+const plain = (label: string) => !/[A-Z]{2,}_[A-Z]/.test(label) && !/_/.test(label);
+
+describe('labels for the restored roles, codes and actions (restore-full-scope task 1.5)', () => {
+  it('the four restored roles have plain role names', () => {
+    expect(ROLE_LABEL.COMPLIANCE).toBe('Compliance');
+    expect(ROLE_LABEL.CREDIT_RISK).toBe('Credit risk');
+    expect(ROLE_LABEL.TENANT_ADMIN).toBe('Tenant administrator');
+    expect(ROLE_LABEL.COLLECTIONS).toBe('Collections');
+    expect(Object.values(ROLE_LABEL).every(plain)).toBe(true);
+  });
+
+  it('the new channel and reason codes have fixed words', () => {
+    expect(CHANNEL_LABEL.EMAIL_INTAKE).toBe('Email intake');
+    expect(DECISION_REASON_LABEL.RF_DECLARED_INCOME_KEPT).toBe('Officer kept the higher declared income');
+    expect(DECISION_REASON_LABEL.RF_SECURED_COMMITTEE).toBe('Secured loan needs the credit committee');
+  });
+
+  it('an override without a reason code reads "No reason code"', () => {
+    expect(overrideReasonLabel('NONE')).toBe('No reason code');
+    expect(overrideReasonLabel('OVR_INCOME_VERIFIED')).toBe('Income verified from documents');
+  });
+
+  it('every restored status, choice and activity label is plain words', () => {
+    for (const map of [RESTORED_ACTIVITY_LABEL, AML_STATUS_LABEL, AUTOMATION_MODE_LABEL, COMMITTEE_VOTE_LABEL, INCOME_CHOICE_LABEL, RULE_SET_STATUS_LABEL, RESTRUCTURE_STATUS_LABEL, WRITE_OFF_STATUS_LABEL, COLLECTION_STATUS_LABEL]) {
+      for (const label of Object.values(map)) expect(plain(label)).toBe(true);
+    }
+    expect(RESTORED_ACTIVITY_LABEL.AML_ESCALATED).toBe('Opened an AML escalation');
+    expect(INCOME_CHOICE_LABEL).toEqual({ VERIFIED: 'Use payslip income', DECLARED: 'Keep declared income' });
+  });
+});

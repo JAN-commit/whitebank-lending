@@ -12,7 +12,7 @@ describe('F1: auto-approved personal loan (Maria Santos, PHP 150,000 / 24 months
   it('goes from application to disbursement with consistent records and history', async () => {
     const { id, detail } = await h.submitted('CUST-001', 150_000, 24);
     expect(detail.application.status).toBe('APPROVED');
-    expect(detail.latestDecision).toMatchObject({ outcome: 'APPROVE', score: 742, grade: 'A', ruleSetVersion: 'PL-RS-2', engineVersion: 'engine-1.1.0' });
+    expect(detail.latestDecision).toMatchObject({ outcome: 'APPROVE', score: 742, grade: 'A', ruleSetVersion: 'PL-RS-2', engineVersion: 'engine-1.2.0' });
     expect(detail.application).toMatchObject({ approvedAmountCentavos: pesos(150_000), approvedTenorMonths: 24, approvedRateBpMonthly: 120 });
 
     const replay = await h.as('paolo', 'get', `/decisions/${detail.latestDecision.id}/replay`);

@@ -241,7 +241,7 @@ function InfoCard({ app }: { app: CaseDetail['application'] }) {
   );
 }
 
-const SOURCE_LABEL = { GENERATED: 'Generated and signed', BORROWER_UPLOAD: 'Borrower upload' } as const;
+const SOURCE_LABEL = { GENERATED: 'Generated and signed', BORROWER_UPLOAD: 'Borrower upload', OCR_SCAN: 'Scanned at the branch (simulated OCR)', EMAIL_INTAKE: 'Partner intake file' } as const;
 
 /** PRD F1: the case document repository. Each document is stored once with its SHA-256; viewing re-checks it. */
 function DocumentsCard({ detail }: { detail: CaseDetail }) {

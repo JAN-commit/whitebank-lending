@@ -83,5 +83,8 @@ export function primaryActionFor(role: User['role']): Shortcut {
       return { screen: '/approvals', label: 'Open approvals' };
     case 'LOAN_OPS':
       return { screen: '/booking', label: 'Open booking' };
+    default:
+      // Restored roles (restore-full-scope): Home until their screens land; task 9.3 sets their primary action.
+      return { screen: '/home', label: 'Home' };
   }
 }

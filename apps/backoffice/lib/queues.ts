@@ -51,6 +51,10 @@ export const DESC: Record<Role, string> = {
   LOAN_OFFICER: 'Referred cases and offers waiting for the borrower. Open a case to review, recommend a decision or record acceptance.',
   APPROVER: 'Recommendations waiting for you.',
   LOAN_OPS: 'Approved and signed loans to book and disburse: prepare bookings, confirm bookings another user prepared and retry failed ones.',
+  COMPLIANCE: 'Cases to read for compliance review. Compliance does not change a case.',
+  CREDIT_RISK: 'Credit risk works on rule sets and automation, not on cases.',
+  TENANT_ADMIN: 'The tenant administrator works on configuration, not on cases.',
+  COLLECTIONS: 'Collections works delinquent loans, not applications.',
 };
 
 /** Badge counts for the sidebar. */
@@ -64,4 +68,7 @@ export function navCounts(user: User, apps: QueueItem[]) {
 }
 
 /** Where each role lands after sign-in: Home, which shows that role's own work (spec staff-sign-in, revamp-ui D10). */
-export const LANDING: Record<Role, string> = { BRANCH_OFFICER: '/home', LOAN_OFFICER: '/home', APPROVER: '/home', LOAN_OPS: '/home' };
+export const LANDING: Record<Role, string> = {
+  BRANCH_OFFICER: '/home', LOAN_OFFICER: '/home', APPROVER: '/home', LOAN_OPS: '/home',
+  COMPLIANCE: '/home', CREDIT_RISK: '/home', TENANT_ADMIN: '/home', COLLECTIONS: '/home',
+};

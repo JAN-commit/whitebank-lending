@@ -73,7 +73,10 @@ export function dateTime(iso: string) {
   return new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
 }
 
-export const ROLE_LABEL: Record<Role, string> = { BRANCH_OFFICER: 'Branch officer', LOAN_OFFICER: 'Loan officer', APPROVER: 'Approver', LOAN_OPS: 'Loan operations' };
+export const ROLE_LABEL: Record<Role, string> = {
+  BRANCH_OFFICER: 'Branch officer', LOAN_OFFICER: 'Loan officer', APPROVER: 'Approver', LOAN_OPS: 'Loan operations',
+  COMPLIANCE: 'Compliance', CREDIT_RISK: 'Credit risk', TENANT_ADMIN: 'Tenant administrator', COLLECTIONS: 'Collections',
+};
 
 /**
  * Label for any stored role, including history rows written before the loan operations supervisor role was removed
@@ -103,7 +106,7 @@ export const STAGE: Record<Status, { label: string; tone: 'gray' | 'blue' | 'amb
 };
 export const CLOSED: Status[] = ['DISBURSED', 'DECLINED'];
 
-export const CHANNEL_LABEL: Record<Channel, string> = { BRANCH: 'Branch' };
+export const CHANNEL_LABEL: Record<Channel, string> = { BRANCH: 'Branch', EMAIL_INTAKE: 'Email intake' };
 
 // Labels for codes the API returns, so screens never show a raw code (review rule: no raw codes in user-facing text).
 /** Bureau file depth in staff words. Engine strings keep the code (so decision replay matches); screens translate. */
@@ -132,14 +135,51 @@ export const DECISION_REASON_LABEL: Record<string, string> = {
   RF_ABOVE_AUTO_LIMIT: 'Above the automatic approval limit',
   RF_DTI: 'Debt-to-income above the referral level',
   RF_INCOME_MISMATCH: 'Declared and verified income differ',
+  RF_DECLARED_INCOME_KEPT: 'Officer kept the higher declared income',
+  RF_SECURED_COMMITTEE: 'Secured loan needs the credit committee',
 };
+/** Reports group overrides without a reason code as `NONE` (spec reporting "Override without a reason code"). */
+export const overrideReasonLabel = (code: string) => (code === 'NONE' ? 'No reason code' : labelOf(OVERRIDE_REASON_LABEL, code));
 export const RECOMMEND_ACTION_LABEL: Record<string, string> = { APPROVE: 'Approve', COUNTER_OFFER: 'Counter-offer', DECLINE: 'Decline' };
 export const CONSENT_LABEL: Record<string, string> = { CREDIT_CHECK: 'credit check', DATA_PROCESSING: 'data processing', TERMS: 'terms' };
 /** Booking row status in plain words (packages/base/src/booking/booking.entity.ts). */
 export const BOOKING_STATUS_LABEL: Record<'PENDING_CHECK' | 'FAILED' | 'BOOKED' | 'DISBURSED', string> = {
   PENDING_CHECK: 'Awaiting checker', FAILED: 'Failed, can be retried', BOOKED: 'Booked', DISBURSED: 'Disbursed',
 };
-export const CONSENT_CHANNEL_LABEL: Record<string, string> = { BRANCH_ASSISTED: 'branch-assisted' };
+export const CONSENT_CHANNEL_LABEL: Record<string, string> = { BRANCH_ASSISTED: 'branch-assisted', EMAIL_INTAKE: 'email intake' };
+
+// Restored flows F3 to F8 and Reports (change restore-full-scope). Plain words for every code the screens show.
+export const SCAN_DOCUMENT_LABEL: Record<string, string> = { GOVERNMENT_ID: 'Government ID', PAYSLIP: 'Payslip' };
+export const INCOME_CHOICE_LABEL: Record<string, string> = { VERIFIED: 'Use payslip income', DECLARED: 'Keep declared income' };
+export const INCOME_SOURCE_LABEL: Record<string, string> = { PAYSLIP_SCAN: 'Payslip scan', APPLICANT_RECORD: 'Customer record' };
+export const AML_STATUS_LABEL: Record<string, string> = { OPEN: 'Open', EXPORTED: 'Reviewed and exported' };
+export const RULE_SET_STATUS_LABEL: Record<string, string> = { DRAFT: 'Draft', IN_REVIEW: 'In review', PUBLISHED: 'Published', REJECTED: 'Rejected', SUPERSEDED: 'Superseded' };
+export const AUTOMATION_MODE_LABEL: Record<string, string> = { LIVE: 'Live', SHADOW: 'Shadow mode', OFF: 'Off' };
+export const COMMITTEE_VOTE_LABEL: Record<string, string> = { APPROVE: 'Approve', APPROVE_WITH_CONDITIONS: 'Approve with conditions', DECLINE: 'Decline' };
+export const PRICING_METHOD_LABEL: Record<string, string> = { ADD_ON: 'Add-on (monthly rate)', AMORTIZING: 'Amortizing (annual rate)' };
+export const COLLECTION_STATUS_LABEL: Record<string, string> = { DELINQUENT: 'Delinquent', RESTRUCTURED: 'Restructured', WRITTEN_OFF: 'Written off' };
+export const RESTRUCTURE_STATUS_LABEL: Record<string, string> = { REQUESTED: 'Requested by the borrower', PROPOSED: 'Proposed', BOOKED: 'Approved and booked', REJECTED: 'Rejected' };
+export const WRITE_OFF_STATUS_LABEL: Record<string, string> = { RECOMMENDED: 'Recommended', WRITTEN_OFF: 'Written off', REJECTED: 'Rejected' };
+export const CONTACT_CHANNEL_LABEL: Record<string, string> = { SMS: 'SMS', EMAIL: 'Email', CALL: 'Call', FIELD_VISIT: 'Field visit' };
+export const DPD_BUCKET_LABEL: Record<string, string> = { Current: 'Current', '1-30': '1 to 30 days', '31-60': '31 to 60 days', '61-90': '61 to 90 days', '90+': 'Over 90 days' };
+/** Case and collections activity codes of the restored flows, for history lists. */
+export const RESTORED_ACTIVITY_LABEL: Record<string, string> = {
+  DOCUMENT_SCANNED: 'Scanned a document (simulated OCR)', INCOME_CONFIRMED: 'Confirmed which income to use',
+  INTAKE_EXTRACTED: 'Created a draft from partner intake (simulated OCR)',
+  AML_ESCALATED: 'Opened an AML escalation', AML_REVIEWED_EXPORTED: 'Reviewed and exported the AML escalation', BORROWER_NOTIFIED: 'Sent the decline notice to the borrower (simulated)',
+  COLLATERAL_REGISTERED: 'Registered collateral', APPRAISAL_RECEIVED: 'Received the property appraisal', COMMITTEE_VOTE: 'Voted in the credit committee',
+  COMMITTEE_APPROVED: 'Approved by the credit committee', COMMITTEE_DECLINED: 'Declined by the credit committee',
+  LIEN_REGISTERED: 'Recorded the lien registration', INSURANCE_ASSIGNED: 'Recorded the fire and MRI insurance', COMMITTEE_CONDITIONS_MET: 'Marked the committee conditions met',
+  FEED_PLACED: 'Placed from the delinquency feed', FEED_UPDATED: 'Updated from the delinquency feed', CALL_LOGGED: 'Logged a call', CALL_BLOCKED: 'Call blocked by the fair collection rules',
+  PROMISE_RECORDED: 'Recorded a promise to pay', RESTRUCTURE_REQUESTED: 'Borrower asked to restructure', RESTRUCTURE_PROPOSED: 'Proposed a restructure',
+  RESTRUCTURE_APPROVED: 'Approved the restructure', RESTRUCTURE_BOOKED: 'Booked the restructure in core banking', RESTRUCTURE_REJECTED: 'Rejected the restructure',
+  RESTRUCTURE_APPROVAL_BLOCKED_AUTHORITY: 'Restructure approval blocked: above authority limit', RESTRUCTURE_BOOKING_FAILED: 'Restructure booking failed',
+  WRITE_OFF_RECOMMENDED: 'Recommended a write-off', WRITE_OFF_APPROVED: 'Approved the write-off', WRITE_OFF_BOOKED: 'Booked the write-off in core banking',
+  WRITE_OFF_REJECTED: 'Rejected the write-off', WRITE_OFF_APPROVAL_BLOCKED_AUTHORITY: 'Write-off approval blocked: above authority limit',
+  WRITE_OFF_BOOKING_FAILED: 'Write-off booking failed', RECOVERY_RECORDED: 'Recorded a recovery', DEMO_CLOCK_SET: 'Set the demo clock', DEMO_CLOCK_CLEARED: 'Cleared the demo clock',
+  RULE_SET_DRAFTED: 'Drafted a rule set', RULE_SET_EDITED: 'Edited a rule set draft', RULE_SET_SUBMITTED: 'Submitted a rule set for review', RULE_SET_PUBLISHED: 'Published a rule set',
+  RULE_SET_REJECTED: 'Rejected a rule set', AUTOMATION_MODE_CHANGED: 'Changed the automation mode', KILL_SWITCH_ON: 'Turned the kill switch on', KILL_SWITCH_OFF: 'Turned the kill switch off',
+};
 /** Falls back to the code only if a new one is added without a label, so nothing disappears. */
 export const labelOf = (map: Record<string, string>, code: string | null | undefined) => (code == null ? '' : map[code] ?? code);
 

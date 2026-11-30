@@ -1,10 +1,11 @@
-import { labelOf, CONSENT_CHANNEL_LABEL, CONSENT_LABEL, OVERRIDE_REASON_LABEL, php, RECOMMEND_ACTION_LABEL } from '@whitebank/ui/format';
+import { labelOf, CONSENT_CHANNEL_LABEL, CONSENT_LABEL, OVERRIDE_REASON_LABEL, php, RECOMMEND_ACTION_LABEL, RESTORED_ACTIVITY_LABEL } from '@whitebank/ui/format';
 import type { Activity } from '@whitebank/ui/types';
 
 /**
  * Plain-language text for case activity rows in the case history, so the screen never shows a raw action code.
  */
 const LABEL: Record<string, string> = {
+  ...RESTORED_ACTIVITY_LABEL,
   APPLICATION_CREATED: 'Created application', INFO_REQUESTED: 'Requested documents from the borrower', DOCUMENTS_RECEIVED: 'Received the borrower documents (simulated upload)', STATEMENTS_ANALYSED: 'Analysed the bank statements (simulated)', RETURNED_TO_REVIEW: 'Returned the case to review', CONSENT_RECORDED: 'Recorded borrower consent', CONSENT_WITHDRAWN: 'Withdrew borrower consent', DRAFT_UPDATED: 'Edited draft', APPLICATION_SUBMITTED: 'Submitted application',
   DECISION_APPROVE: 'auto-approved the application', DECISION_REFER: 'referred to human review', DECISION_DECLINE: 'auto-declined the application',
   DECISION_PENDING_MANUAL_REVIEW: 'Routed to manual review: a service was unavailable', RECOMMENDED: 'Recommended', APPROVED: 'Approved',

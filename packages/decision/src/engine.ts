@@ -1,8 +1,12 @@
 import { dtiPermille as dtiPermilleOf, incomeGapPermille, maxInstallment, roundDownToStep } from '@whitebank/shared';
 import { DecisionInputs, DecisionResult, Reason, RuleResult, RuleSetConfig, Suggestion } from './types';
 
-/** 1.1.0: sanctions come from the KYC and AML screening, which can be unavailable; identity not verified refers. */
-export const ENGINE_VERSION = 'engine-1.1.0';
+/**
+ * 1.1.0: sanctions come from the KYC and AML screening, which can be unavailable; identity not verified refers.
+ * 1.2.0: optional income basis, verified income source, secured trigger and amortizing pricing (design D3); routing is
+ * stored with the record. engine-1.1.0 records replay unchanged because the new inputs are optional.
+ */
+export const ENGINE_VERSION = 'engine-1.2.0';
 
 export function ageOn(birthDate: string, asOf: string): number {
   const [by, bm, bd] = birthDate.split('-').map(Number);

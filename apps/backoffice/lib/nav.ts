@@ -31,6 +31,11 @@ const BASE: Record<Role, NavGroupDef[]> = {
   LOAN_OFFICER: [{ group: 'My work', items: [HOME, QUEUES, SLA] }, CAPTURE],
   APPROVER: [{ group: 'My work', items: [HOME, QUEUES, SLA, { href: '/approvals', label: 'Approvals', icon: 'check', count: 'approvals' }] }, { group: 'Applications', items: [ALL_APPS] }],
   LOAN_OPS: LOAN_OPS_NAV,
+  // Restored roles (restore-full-scope): Home only until their screens land (task 9.3 builds their sidebar).
+  COMPLIANCE: [{ group: 'My work', items: [HOME] }],
+  CREDIT_RISK: [{ group: 'My work', items: [HOME] }],
+  TENANT_ADMIN: [{ group: 'My work', items: [HOME] }],
+  COLLECTIONS: [{ group: 'My work', items: [HOME] }],
 };
 
 /** The simulator toggles, a back office screen (PRD 5.1), shown to every role at the end of the sidebar. */
