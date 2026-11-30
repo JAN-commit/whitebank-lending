@@ -134,7 +134,7 @@ export class Harness {
     return id;
   }
 
-  /** Prepared booking; the maker is Marco (loan ops) unless a test needs Ella (supervisor) as maker. */
+  /** Prepared booking; the maker is Marco (loan ops) unless a test needs Ella (also loan ops) as maker. */
   async preparedBooking(ref?: string, maker: Who = 'marco') {
     const id = await this.readyForBooking(ref);
     const r = await this.as(maker, 'post', `/applications/${id}/booking/prepare`);

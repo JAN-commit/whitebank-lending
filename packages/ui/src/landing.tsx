@@ -18,7 +18,7 @@ export const STEPS: { title: string; body: string }[] = [
   { title: 'Apply', body: 'Branch staff capture the application with the borrower, including consent for the credit check.' },
   { title: 'Decision', body: 'Identity screening, the credit bureau and a versioned rule set give an outcome right away, with the reasons.' },
   { title: 'Review', body: 'Referred cases go to a loan officer, who recommends, and an approver, who decides within an authority limit.' },
-  { title: 'Booking', body: 'Loan operations prepare the booking and a supervisor confirms it. The loan account and payout are created once.' },
+  { title: 'Booking', body: 'One loan operations user prepares the booking and another confirms it. The loan account and payout are created once.' },
 ];
 
 export const BENEFITS: { title: string; body: string }[] = [

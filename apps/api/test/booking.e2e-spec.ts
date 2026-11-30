@@ -54,10 +54,11 @@ describe('duplicate booking protection', () => {
     expect(r.body.code).toBe('IDEMPOTENCY_KEY_REUSED');
   });
 
-  it('requires an Idempotency-Key header', async () => {
+  it('Scenario "Missing key": requires an Idempotency-Key header (400 VALIDATION_FAILED)', async () => {
     const id = await h.preparedBooking();
     const r = await h.as('ella', 'post', `/applications/${id}/booking/confirm`);
     expect(r.status).toBe(400);
+    expect(r.body.code).toBe('VALIDATION_FAILED');
   });
 
   it('cannot prepare a second booking for the same application', async () => {
@@ -120,27 +121,21 @@ describe('safe retry after core banking failures', () => {
   });
 });
 
-/** PRD 4.1 and spec loan-booking "Only a loan operations supervisor confirms" (design D4: maker-checker, then supervisor). */
-describe('only a loan operations supervisor confirms', () => {
-  const actions = async (id: string) => ((await h.as('ella', 'get', `/applications/${id}`)).body.activities as { action: string; actorName: string; toStatus: string | null }[]);
-
-  it('loan ops confirming a booking someone else prepared: 403 CHECKER_NOT_SUPERVISOR, nothing booked, refusal recorded', async () => {
+/** PRD 4.1 (one loan operations role) and spec loan-booking "Checker is another loan operations user" (merge-loan-ops-roles). */
+describe('checker is another loan operations user', () => {
+  it('Scenarios "Any other loan ops user confirms" and "Another loan ops user prepares": Ella prepares, Marco confirms and the loan is booked once', async () => {
     const id = await h.preparedBooking('CUST-001', 'ella');
-    const r = await confirm(id, key('ns'), 'marco');
-    expect(r.status).toBe(403);
-    expect(r.headers['content-type']).toContain('application/problem+json');
-    expect(r.body).toMatchObject({ code: 'CHECKER_NOT_SUPERVISOR', status: 403, detail: 'Only a loan operations supervisor can confirm a booking.' });
-    expect(await h.count('loan_accounts')).toBe(0);
-    expect(await h.count('disbursements')).toBe(0);
-    expect(await h.count('sim_core_loans')).toBe(0);
-    expect(await h.count('idempotency_keys')).toBe(0);
-    expect((await h.as('ella', 'get', `/applications/${id}`)).body.application.status).toBe('BOOKING_PENDING_CHECK');
-    const refused = (await actions(id)).filter((a) => a.action === 'BOOKING_CONFIRM_REFUSED');
-    expect(refused).toHaveLength(1);
-    expect(refused[0]).toMatchObject({ actorName: 'Marco Bautista', toStatus: null });
+    const r = await confirm(id, key('other'), 'marco');
+    expect(r.status).toBe(200);
+    expect(r.body.status).toBe('DISBURSED');
+    expect(await h.count('loan_accounts')).toBe(1);
+    expect(await h.count('disbursements')).toBe(1);
+    const d = (await h.as('ella', 'get', `/applications/${id}`)).body;
+    expect(d.booking).toMatchObject({ preparedByName: 'Ella Reyes', checkedByName: 'Marco Bautista' });
+    expect(d.activities.map((a: { action: string }) => a.action)).not.toContain('BOOKING_CONFIRM_REFUSED');
   });
 
-  it('spec permission-aware-actions "API still refuses the maker when called directly": the supervisor prepares (allowed) but cannot confirm her own booking: 403 MAKER_CHECKER', async () => {
+  it('Scenario "API still refuses the maker when called directly": Ella prepares (allowed) but cannot confirm her own booking: 403 MAKER_CHECKER', async () => {
     const id = await h.preparedBooking('CUST-001', 'ella');
     const r = await confirm(id, key('own'), 'ella');
     expect(r.status).toBe(403);
@@ -148,22 +143,19 @@ describe('only a loan operations supervisor confirms', () => {
     expect(await h.count('loan_accounts')).toBe(0);
   });
 
-  it('loan ops retrying a failed booking: 403 CHECKER_NOT_SUPERVISOR, still BOOKING_FAILED, nothing booked', async () => {
-    const id = await h.preparedBooking('CUST-001', 'ella');
-    await h.simulate('core_banking', 'timeout');
-    // Ella prepared, so the first confirm must come from another supervisor; there is none in the seed, so promote Marco for one call.
-    await h.ds.query(`UPDATE users SET role = 'LOAN_OPS_SUPERVISOR' WHERE email = 'marco.bautista@whitebank.test'`);
-    expect((await confirm(id, key('f1'), 'marco')).status).toBe(502);
-    await h.ds.query(`UPDATE users SET role = 'LOAN_OPS' WHERE email = 'marco.bautista@whitebank.test'`);
+  it('Scenario "Maker retries own failed booking": Marco retries his own failed booking: 403 MAKER_CHECKER, still BOOKING_FAILED', async () => {
+    const id = await h.preparedBooking();
+    await h.simulate('core_banking', 'outage');
+    expect((await confirm(id, key('f1'))).status).toBe(502); // Ella's first attempt fails
     await h.simulate('core_banking', 'normal');
     const r = await confirm(id, key('f2'), 'marco');
     expect(r.status).toBe(403);
-    expect(r.body.code).toBe('CHECKER_NOT_SUPERVISOR');
+    expect(r.body.code).toBe('MAKER_CHECKER');
     expect((await h.as('ella', 'get', `/applications/${id}`)).body.application.status).toBe('BOOKING_FAILED');
     expect(await h.count('loan_accounts')).toBe(0);
   });
 
-  it('supervisor retry of a failed booking Marco prepared uses the same booking key: one core loan, one account', async () => {
+  it('Scenario "Core timeout then retry": the retry of a failed booking Marco prepared uses the same booking key: one core loan, one account', async () => {
     const id = await h.preparedBooking();
     await h.simulate('core_banking', 'timeout');
     expect((await confirm(id, key('r1'))).status).toBe(502);
@@ -176,7 +168,7 @@ describe('only a loan operations supervisor confirms', () => {
     expect(await h.count('loan_accounts')).toBe(1);
   });
 
-  it('the maker reusing the supervisor key gets MAKER_CHECKER, never the stored response', async () => {
+  it('Scenarios "Maker reuses the key" and "Refusal before replay": the maker reusing the checker key gets MAKER_CHECKER, never the stored response', async () => {
     const id = await h.preparedBooking();
     const k = key('steal');
     await confirm(id, k).expect(200);
@@ -186,10 +178,27 @@ describe('only a loan operations supervisor confirms', () => {
     expect(r.body.loanAccount).toBeUndefined();
   });
 
-  it('loan ops on a case it cannot view (not approved): 404 and no activity row', async () => {
+  it('Scenario "Loan ops on a case it cannot view": 404 and no activity row', async () => {
     const { id } = await h.submitted('CUST-002', 200_000, 36); // REFERRED, not approved
+    const before = await h.count('case_activities', `application_id = $1`, [id]);
     const r = await confirm(id, key('hidden'), 'marco');
     expect(r.status).toBe(404);
-    expect(await h.count('case_activities', `application_id = $1 AND action = 'BOOKING_CONFIRM_REFUSED'`, [id])).toBe(0);
+    expect(await h.count('case_activities', `application_id = $1`, [id])).toBe(before);
+  });
+
+  it('Scenario "Other role confirms": a loan officer confirming gets 403 FORBIDDEN_ROLE', async () => {
+    const id = await h.preparedBooking();
+    const r = await h.as('paolo', 'post', `/applications/${id}/booking/confirm`, undefined, { 'Idempotency-Key': key('lo') });
+    expect(r.status).toBe(403);
+    expect(r.body.code).toBe('FORBIDDEN_ROLE');
+  });
+
+  it('Scenario "Wrong role prepares": an approver preparing a READY_FOR_BOOKING case gets 403 and nothing is prepared', async () => {
+    const id = await h.readyForBooking();
+    const p = await h.as('rina', 'post', `/applications/${id}/booking/prepare`);
+    expect(p.status).toBe(403);
+    expect(p.body.code).toBe('FORBIDDEN_ROLE');
+    expect(await h.count('bookings')).toBe(0);
+    expect((await h.as('marco', 'get', `/applications/${id}`)).body.application.status).toBe('READY_FOR_BOOKING');
   });
 });

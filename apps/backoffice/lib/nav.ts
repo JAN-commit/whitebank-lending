@@ -31,7 +31,6 @@ const BASE: Record<Role, NavGroupDef[]> = {
   LOAN_OFFICER: [{ group: 'My work', items: [HOME, QUEUES, SLA] }, CAPTURE],
   APPROVER: [{ group: 'My work', items: [HOME, QUEUES, SLA, { href: '/approvals', label: 'Approvals', icon: 'check', count: 'approvals' }] }, { group: 'Applications', items: [ALL_APPS] }],
   LOAN_OPS: LOAN_OPS_NAV,
-  LOAN_OPS_SUPERVISOR: LOAN_OPS_NAV, // same screens as loan ops; only the supervisor can confirm (checked in the API)
 };
 
 /** The simulator toggles, a back office screen (PRD 5.1), shown to every role at the end of the sidebar. */

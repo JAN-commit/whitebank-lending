@@ -11,6 +11,7 @@ const LABEL: Record<string, string> = {
   APPROVAL_BLOCKED_AUTHORITY: 'Approval blocked: above authority limit', DECLINED_BY_APPROVER: 'Declined by approver', RETURNED_TO_OFFICER: 'Returned to officer',
   BORROWER_ACCEPTED_AND_SIGNED: 'Borrower accepted and e-signed (simulated)', BOOKING_PREPARED: 'Prepared booking (maker)',
   LOAN_BOOKED: 'Booked loan in core banking (checker)', LOAN_DISBURSED: 'Disbursed', BOOKING_FAILED: 'Booking failed', DISBURSEMENT_FAILED: 'Disbursement failed',
+  // No longer written (merge-loan-ops-roles); kept so history rows from before that change still read plainly.
   BOOKING_CONFIRM_REFUSED: 'Tried to confirm the booking: refused',
 };
 
@@ -22,7 +23,7 @@ export function activitySummary(a: Activity): string | null {
   if (Array.isArray(d.reasons) && d.reasons.length) return (d.reasons as { code: string; message?: string }[]).map((r) => r.message ?? r.code).join('; ') + (d.score != null ? ` - score ${d.score}` : '');
   if (d.score != null) return `score ${d.score}, grade ${d.grade}`;
   if (a.action === 'RECOMMENDED') return `${labelOf(RECOMMEND_ACTION_LABEL, d.action as string).toLowerCase()} ${d.amountCentavos ? php(d.amountCentavos as number) : ''}${d.isOverride ? ` - override (${labelOf(OVERRIDE_REASON_LABEL, d.overrideReasonCode as string)}): ${d.note}` : ''}`;
-  if (a.action === 'BOOKING_CONFIRM_REFUSED') return 'only a loan operations supervisor can confirm a booking';
+  if (a.action === 'BOOKING_CONFIRM_REFUSED') return 'only a loan operations supervisor could confirm at the time';
   if (a.action === 'APPROVAL_BLOCKED_AUTHORITY') return `${php(d.amountCentavos as number)} > limit ${php(d.limitCentavos as number)}`;
   if (d.error) return String(d.error);
   if (d.coreReference) return `${d.coreReference}${d.recoveredExistingCoreLoan ? ' (recovered existing core loan on retry, no duplicate)' : ''}`;

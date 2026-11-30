@@ -1,4 +1,4 @@
-/** One role list for the API and the web apps (design D2 of add-loan-ops-supervisor-checker). */
+/** One role list for the API and the web apps (@whitebank/shared, PRD 4.1 roles in scope). */
 import type { Role } from '@whitebank/shared';
 export type { Role };
 import type { RuleSetParams } from './decision-math';

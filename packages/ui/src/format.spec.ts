@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byLastName, demoRequest, listName, matchesCustomer, pickerLabel, BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, fileDepthText, groupPesosInput, labelOf, longDate, pesosToCentavos } from './format';
+import { byLastName, demoRequest, listName, matchesCustomer, pickerLabel, BOOKING_STATUS_LABEL, caretAfterGrouping, caretSkippingComma, centavosToPesosInput, DECISION_REASON_LABEL, fileDepthText, groupPesosInput, labelOf, longDate, pesosToCentavos, roleLabel } from './format';
 
 describe('longDate', () => {
   it('spells out a calendar date with the month name', () => {
@@ -195,5 +195,14 @@ describe('demo shortcuts in the customer picker (restore-demo-shortcuts)', () =>
   it('a customer with no demo hint fills nothing', () => {
     expect(demoRequest(plain)).toBeNull();
     expect(demoRequest({})).toBeNull();
+  });
+});
+
+describe('spec loan-booking "History written under the old supervisor role": roleLabel', () => {
+  it('reads the removed supervisor role as Loan operations, an unknown role as Staff, never a raw code', () => {
+    expect(roleLabel('LOAN_OPS_SUPERVISOR')).toBe('Loan operations');
+    expect(roleLabel('LOAN_OPS')).toBe('Loan operations');
+    expect(roleLabel('APPROVER')).toBe('Approver');
+    expect(roleLabel('SOMETHING_ELSE')).toBe('Staff');
   });
 });

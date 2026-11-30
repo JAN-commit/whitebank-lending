@@ -65,12 +65,13 @@ A wrong email or password always shows "Email or password is incorrect"; too man
 | Branch officer | Grace Lim | Capture and submit |
 | Loan officer | Paolo Tan, Andrea Lim | Capture, review referrals, request documents, recommend, record borrower acceptance, retry a decision after an outage |
 | Approver | Rina Aquino (PHP 1,000,000), Miguel Torres (PHP 150,000) | Approve, decline or return within authority |
-| Loan operations | Marco Bautista | Prepare a booking (maker), follow up booking exceptions. Cannot confirm a booking |
-| Loan operations supervisor | Ella Reyes, Lorna Pineda | Everything loan operations does, plus confirm a booking (checker) and retry a failed one, never one they prepared (PRD 4.1) |
+| Loan operations | Marco Bautista, Ella Reyes, Lorna Pineda | Prepare a booking (maker), confirm or retry a booking another loan ops user prepared (checker), follow up booking exceptions. Never confirm your own booking |
+
+These are the PRD 4.1 roles the slice uses. Collections, credit risk manager, compliance/audit and tenant administrator are deferred; the platform operator is phase 2 in the PRD.
 
 Workbook users sign in as `<username>@whitebank.test`: `paolo.tan`, `rina.aquino`, `miguel.torres`, `marco.bautista`,
 `ella.reyes`. Grace Lim (`grace.branch`) and Andrea Lim (`andrea.officer`) are kept from the prototype. Lorna Pineda
-(`lorna.pineda`) is a second supervisor, to confirm a booking Ella prepared. Rowena Dizon (loan officer and approver) from the test workbook is not seeded: a user has one role.
+(`lorna.pineda`) is a third loan ops user. Demo: Marco prepares, Ella confirms. Rowena Dizon (loan officer and approver) from the test workbook is not seeded: a user has one role.
 `pnpm --filter @whitebank/api seed -- --reset` wipes case data and removes users and applicants no longer in the seed. Roles, maker-checker and authority limits are enforced by the API; the UI only hides what a user cannot do (one
 shared rule, `packages/ui/src/can.ts`): actions for the wrong role or status are not shown, the maker sees a note
 instead of the checker step, and an approver sees "Above your approval limit. Needs a higher approver." instead of
@@ -153,7 +154,7 @@ The schema is one `Init` migration plus `ApplicantNameParts` (last, first and mi
 
   | Stage | Customers |
   |---|---|
-  | Pending checker (confirm books and pays out) | Maria Santos (prepared by Marco), Bea Ramirez (prepared by Ella, so only Lorna may confirm) |
+  | Pending checker (confirm books and pays out) | Maria Santos (prepared by Marco), Bea Ramirez (prepared by Ella, so Marco or Lorna confirms) |
   | Ready for booking | Paulo Esguerra, Mark Dela Cruz |
   | Booking exceptions | Joel Reyes (booking failed while core banking was down), Kristine Uy (booked, payout failed while disbursement was down) |
   | Approved, waiting for acceptance | Rafael Gomez (PHP 500,000, approved by Rina) |

@@ -11,13 +11,13 @@ Repository: https://github.com/JAN-commit/whitebank-lending
 
 **Intended users (bank staff, in one back office app; the simulator toggles are a screen in it, PRD 5.1, ADR-002).**
 
-| Role | Seeded users | Job in this slice |
+| PRD 4.1 role | Seeded users | Job in this slice |
 |---|---|---|
 | Branch officer | Grace Lim | Captures walk-in applications and submits them; cannot review or approve |
 | Loan officer | Paolo Tan, Andrea Lim | Captures the application, reviews referrals, recommends, records borrower acceptance |
-| Approver | Rina Aquino (PHP 1,000,000 authority, as in the PRD), Miguel Torres (PHP 150,000) | Approves, declines or returns recommended cases within authority |
-| Loan operations | Marco Bautista | Prepares a booking (maker); follows up booking exceptions; cannot confirm a booking |
-| Loan operations supervisor | Ella Reyes, Lorna Pineda | Everything loan operations does, plus confirms a booking as checker (never one they prepared), PRD 4.1. Two are seeded so a booking Ella prepares can still be confirmed |
+| Approver | Rina Aquino (PHP 1,000,000, as in the PRD), Miguel Torres (PHP 150,000) | Approves, declines or returns recommended cases within authority |
+| Loan operations | Marco Bautista, Ella Reyes, Lorna Pineda | Prepares a booking (maker) or confirms one another user prepared (checker) |
+| Collections, credit risk, compliance, tenant admin; platform operator | - | Deferred with their flows; platform operator is PRD phase 2 |
 
 Borrowers are not users of WhiteBank Lending (PRD section 4). The challenge allows staff-assisted capture, so the borrower's consent, acceptance and signature are recorded by the officer as simulated steps.
 
@@ -42,7 +42,7 @@ Borrowers are not users of WhiteBank Lending (PRD section 4). The challenge allo
 
 **Explicit deferrals against the PRD.** Flows F3 (OCR scan and income confirmation), F4 (email and spreadsheet intake), F5 (home loan, collateral, credit committee), F6 (AML escalation, borrower decline notice), F7 (collections), F8 (rule set governance, automation mode, kill switch) and Reports (RPT-001 to 007), with the collections, compliance, credit risk and tenant admin roles. Also: borrower apps and self-service (borrower actions are simulated buttons); borrower rejection of a counter-offer; salary loans; real document upload; credit memo; case assignment, SLA escalation and notifications; second approver for large overrides and approval limits by grade; fraud checks, PEP and adverse media screening, ongoing KYC monitoring; model registry, drift and fairness monitoring; reconciliation report against core; repayments and accruals; split disbursements; multi-tenancy and a tenant id on every record; SSO/MFA; raw external call logs; PD output; real integrations of any kind.
 
-**Why the scope is the required slice (28 Nov 2026).** The PRD covers eight flows, but most of them are beyond what the challenge asks and beyond what one person can defend line by line in a live review. John chose depth over breadth: five roles, one product, one Init migration (plus `ApplicantNameParts` later), and every rule on the F1 and F2 path tested and explainable. The option not taken was to build every flow and study only the core; it was rejected because unexplained code in the repo is a risk in review and in the consistency check.
+**Why the scope is the required slice (28 Nov 2026).** The PRD covers eight flows, but most of them are beyond what the challenge asks and beyond what one person can defend line by line in a live review. John chose depth over breadth: four roles, one product, one Init migration (plus `ApplicantNameParts` later), and every rule on the F1 and F2 path tested and explainable. The option not taken was to build every flow and study only the core; it was rejected because unexplained code in the repo is a risk in review and in the consistency check.
 
 ---
 
@@ -64,7 +64,7 @@ flowchart TB
   subgraph B["Acceptance and booking"]
     direction LR
     S7["Paolo<br/>records acceptance<br/>and e-signature"] --> S8["Marco, loan ops<br/>prepares booking<br/>(maker)"]
-    S8 --> S9["Ella, ops supervisor<br/>confirms: loan + payout<br/>(checker)"]
+    S8 --> S9["Ella, loan ops<br/>confirms: loan + payout<br/>(checker)"]
   end
   R --> B
   classDef check fill:#fff3cd,stroke:#b8860b
@@ -81,7 +81,7 @@ Highlighted steps are the two independent approvals. Amounts are PHP.
 | AC4 | When Paolo (a loan officer) calls approve, then 403; when Miguel (PHP 150,000) approves a PHP 400,000 case, then 403 AUTHORITY_LIMIT_EXCEEDED, the attempt is in history, and Rina can approve | `security.e2e-spec.ts` |
 | AC5 | When Rina approves, then APPROVED with PHP 120,000 / 36 / 1.60% frozen on the application; when she returns it with a note, then it is back in REFERRED | `flows.e2e-spec.ts` |
 | AC6 | Before acceptance, the officer sees a disclosure from core (amount financed, total interest PHP 69,120.00, total payable, installment); it is stored with the signature event | `flows.e2e-spec.ts` (PHP 69,120.00), `prd-alignment.e2e-spec.ts` (Maria's disclosure) |
-| AC7 | When Marco prepares, the server checks the pre-booking checklist; when Marco tries to confirm his own booking, then 403 MAKER_CHECKER; when Ella (loan ops supervisor) confirms, then one loan account for PHP 120,000 with a 36-row schedule that reconciles, and one disbursement | `booking.e2e-spec.ts`, `flows.e2e-spec.ts` |
+| AC7 | When Marco prepares, the server checks the pre-booking checklist; when Marco tries to confirm his own booking, then 403 MAKER_CHECKER; when Ella (another loan ops user) confirms, then one loan account for PHP 120,000 with a 36-row schedule that reconciles, and one disbursement | `booking.e2e-spec.ts`, `flows.e2e-spec.ts` |
 | AC8 | Every step is in case history with actor, role, time and status change | `flows.e2e-spec.ts` |
 
 ---
@@ -143,11 +143,10 @@ Each transition is one transaction: row lock on the application, state check (`4
 | Control | Rule | Where enforced | Proof |
 |---|---|---|---|
 | Authentication | Every route needs a valid JWT except login and the health check | Global `AuthGuard` | 401 test |
-| Role permissions | Create/edit/submit: branch officer or loan officer. Recommend, request documents, retry decision, record acceptance: loan officer. Approve/decline/return: approver. Prepare booking: loan ops or loan ops supervisor. Confirm or retry booking: loan ops supervisor only. Customer catalog and capture quote (`/catalog/applicants`, `/catalog/quote`): branch and loan officers only, since customer records carry income and obligations | `@Roles()` on each route, checked by the guard after reloading the user from the DB (the token's claims are not trusted for role) | `security.e2e-spec.ts` (officer cannot approve, approver cannot book, ops cannot recommend, only officers read the customer catalog) |
+| Role permissions | Create/edit/submit: branch officer or loan officer. Recommend, request documents, retry decision, record acceptance: loan officer. Approve/decline/return: approver. Prepare, confirm or retry booking: loan ops (never confirm your own). Customer catalog and capture quote (`/catalog/applicants`, `/catalog/quote`): branch and loan officers only, since customer records carry income and obligations | `@Roles()` on each route, checked by the guard after reloading the user from the DB (the token's claims are not trusted for role) | `security.e2e-spec.ts` (officer cannot approve, approver cannot book, ops cannot recommend, only officers read the customer catalog) |
 | Visibility | Approvers see a case only after it is recommended; loan ops only after it is approved. The list search (`?q=`, revamp-ui D13) repeats these conditions on every search branch, so it can only narrow what a role already sees | `canView()` in list and detail queries; `searchWhere()` in the list query | 403 and empty-list tests; `case-list-search.e2e-spec.ts` "Search never widens what a role sees" |
 | Maker-checker: override | The officer recommends; a different user with the approver role decides; the service also rejects approver = recommender | `ReviewService.decideApproval` | role + service checks |
-| Maker-checker: booking | The user who prepared a booking cannot confirm it, supervisor or not; checked first | `BookingService.confirm` and a DB check constraint `checked_by_id <> prepared_by_id` | API test and a direct SQL test |
-| Booking checker is a supervisor | PRD 4.1: only `LOAN_OPS_SUPERVISOR` confirms or retries a booking. Loan ops gets `403 CHECKER_NOT_SUPERVISOR` and a `BOOKING_CONFIRM_REFUSED` case activity row. Both refusals run before the idempotency replay, so a refused user never gets an earlier stored response. The back office hides the button and shows the reason (revamp-ui); the API is the check | Route admits both loan ops roles so `BookingService.confirm` can audit the refusal; other roles stop at `@Roles` | `booking.e2e-spec.ts` "only a loan operations supervisor confirms" |
+| Maker-checker: booking | The preparer cannot confirm or retry; any other loan ops user can (one PRD 4.1 role). Checked before the idempotency replay | `BookingService.confirm` and a DB check constraint `checked_by_id <> prepared_by_id` | API test and a direct SQL test |
 | Authority limit | Approval amount must be at or below the approver's limit; the blocked attempt is audited in its own transaction | `ReviewService.decideApproval` | at-limit and above-limit tests |
 | Override reason | A recommendation that differs from the engine suggestion needs a reason code and a note of 10+ characters | `ReviewService.recommend` | 400 test |
 | Input validation | Amounts and tenors within product limits, integer centavos only, unknown fields rejected | DTO validation pipe + service checks against the product | 400 tests |
@@ -157,7 +156,7 @@ Each transition is one transaction: row lock on the application, state check (`4
 
 **Code boundaries (ADR-004).** `pnpm lint` fails on any package import the ADR-002 R2 matrix does not allow, and the decision engine and `shared` may not read the clock, use randomness or import NestJS/TypeORM, which backs "same inputs, same decision". These are lint checks, not a runtime sandbox.
 
-**What the screens hide (cosmetic).** One shared rule, `can(user, action, case)` in `packages/ui/src/can.ts`, decides every button in the API's order (role, status, maker-checker, limit or supervisor rule); where a rule stops the user, a short note replaces the button. One deliberate difference: above the approver's limit the screen hides approve, decline **and** return, while the API refuses only approve (`AUTHORITY_LIMIT_EXCEEDED`). John's decision: an over-limit case is read-only for that approver, so the whole decision goes to a higher approver. The option not taken was hiding approve only, which would match the API exactly. The refusals are shown by e2e tests and a direct API call.
+**What the screens hide (cosmetic).** One shared rule, `can(user, action, case)` in `packages/ui/src/can.ts`, decides every button in the API's order (role, status, maker-checker, limit); where a rule stops the user, a short note replaces the button. One deliberate difference: above the approver's limit the screen hides approve, decline **and** return, while the API refuses only approve (`AUTHORITY_LIMIT_EXCEEDED`). John's decision: an over-limit case is read-only for that approver, so the whole decision goes to a higher approver. The option not taken was hiding approve only, which would match the API exactly. The refusals are shown by e2e tests and a direct API call.
 
 Demo sign-in is an email and password form over seeded users with a shared test password ("equivalent controlled demo access"). A "Demo accounts" dialog fills the email and password without submitting (John's decision for Demo Day, shown in every build). Anyone with the link can sign in as any demo user; production would use the bank's SSO with MFA (LND-PLT-001).
 
@@ -194,6 +193,7 @@ The slice is fit for a demo on synthetic data, not for real borrowers: sign-in i
 | Sign-in token | 8-hour bearer token in the browser's session storage, no server-side revocation; sign-out only clears it locally. Demo sign-in over seeded users | The API refuses to start with `NODE_ENV=production` and no `JWT_SECRET`. Production would use the bank's SSO with MFA (section 5) |
 | Simulated services | KYC and AML, bureau and statement analysis answers are canned per persona; fraud, PEP and adverse media checks are not built | Each sits behind its own port; a real provider replaces one binding (section 3) |
 | Simulator toggles | Any signed-in staff user can switch a service to outage or timeout | Demo control only; with real providers this switch would not exist |
+| Booking checker | Any second loan ops user can confirm; the PRD's supervisor checker is not modelled | Maker-checker in API and DB. Next: a supervisor flag |
 | Booking calls | Core and disbursement are called inside the transaction, with no automatic retry or circuit breaker | Layered duplicate protection (D2). Next: an outbox with retries and backoff |
 | Outages and SLA | SLA timers are shown but never escalate; no notifications. A long outage stalls cases in manual review | The officer sees the case and can retry. Next: escalate to referral after the SLA, and notify team leads |
 | Own loans in DTI | Debt-to-income uses the obligations on the applicant record; loans booked at WhiteBank are not added, so a customer with a disbursed loan can be approved for a second one | Synthetic demo data only. Next: add the installments of the customer's active loan accounts, read from core, to the obligations |

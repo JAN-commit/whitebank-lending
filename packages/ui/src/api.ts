@@ -1,4 +1,4 @@
-import type { User } from './types';
+import type { Role, User } from './types';
 import { signInRedirect } from './sign-in';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -16,6 +16,22 @@ export class ApiError extends Error {
   }
 }
 
+/** Roles the back office can render. A stored user with any other role (for example one saved before a role was removed) is dropped. */
+const KNOWN_ROLES: readonly Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'];
+
+/**
+ * The signed-in user from session storage, or null when it is missing, unreadable or holds a role this build does not know.
+ * A tab signed in as a loan operations supervisor before that role was removed (merge-loan-ops-roles) would otherwise
+ * crash the shell; returning null sends it back to sign-in. The API still re-loads the role from the database.
+ */
+export function parseStoredUser(raw: string | null): User | null {
+  if (!raw) return null;
+  try {
+    const u = JSON.parse(raw) as User;
+    return u && (KNOWN_ROLES as readonly string[]).includes(u.role) ? u : null;
+  } catch { return null; }
+}
+
 function read(key: string) {
   try { return window.sessionStorage.getItem(key); } catch { return null; }
 }
@@ -23,8 +39,9 @@ function read(key: string) {
 export const session = {
   token: () => read(TOKEN_KEY),
   user: (): User | null => {
-    const raw = read(USER_KEY);
-    return raw ? (JSON.parse(raw) as User) : null;
+    const user = parseStoredUser(read(USER_KEY));
+    if (!user && read(USER_KEY)) session.clear(); // stale or unknown role: forget the session so sign-in starts clean
+    return user;
   },
   save(token: string, user: User) {
     try { sessionStorage.setItem(TOKEN_KEY, token); sessionStorage.setItem(USER_KEY, JSON.stringify(user)); } catch { /* private mode */ }

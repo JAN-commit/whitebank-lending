@@ -1,11 +1,6 @@
 # Spec Delta
 
-## RENAMED Requirements
-
-- FROM: `### Requirement: Confirmation opens over the action panel`
-- TO: `### Requirement: Confirmation replaces the action panel while open`
-
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: Confirmation replaces the action panel while open
 When an action's form is open in a panel dialog, its confirmation SHALL open as a separate modal, and while it is open the panel and its backdrop SHALL be hidden and take no clicks, so the two dialogs never overlap. The panel SHALL stay mounted, so what was entered is kept. Cancel or Escape SHALL close only the confirmation, show the panel again and send nothing. A confirmed request that succeeds SHALL close both dialogs; a refused one SHALL close only the confirmation and show the panel again.
@@ -34,3 +29,9 @@ When an action's form is open in a panel dialog, its confirmation SHALL open as 
 - **GIVEN** a confirmation is open in place of an action panel
 - **WHEN** the user confirms and the API refuses the request
 - **THEN** the confirmation closes, the panel shows again with the plain-language error banner, and the case is unchanged
+
+## REMOVED Requirements
+
+### Requirement: Confirmation opens over the action panel
+**Reason**: PR #10 hides the action panel while its confirmation is open; the panel no longer stays visible behind it, and two Scenario names described the old overlap ("on top", "over the decision panel").
+**Migration**: Replaced by "Confirmation replaces the action panel while open", which keeps Escape, confirmed and refused behavior and renames the two opening Scenarios.

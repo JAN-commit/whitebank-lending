@@ -30,7 +30,7 @@ Other corrections: the API refuses to start in production with a public JWT secr
 | Wrote most code, tests, specs and docs | Scope and deferrals (E1) |
 | Proposed options | Rule values; approver limits PHP 1,000,000 and PHP 150,000 (E1) |
 | Drafted the ADRs | TypeORM, centavos, package layout, lint rules (E1) |
-| Built booking and maker-checker | Supervisor as booking checker; one checker action books and disburses (E1, E3) |
+| Built booking and maker-checker | Any other loan ops user is the booking checker, one role as in PRD 4.1 (E3, E16); one checker action books and disburses (E1) |
 | Ran tests and reviews | Remove demo shortcuts (E4), later restore them (E9) |
 | Fixed findings | Which findings to fix (E5, E6, E7, E14) |
 | Split the work into commits | Nine merged PRs; I review and merge every PR (E4, E6, E9, E11) |

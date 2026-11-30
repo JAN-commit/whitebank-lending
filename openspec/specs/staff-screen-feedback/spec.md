@@ -28,13 +28,13 @@ Recommend, approve, decline, return, request documents, record acceptance, prepa
 After a confirmed case action succeeds, the result modal SHALL report it and no success toast SHALL show. A failure SHALL show a toast with the plain-language title and keep the details in the dialog's or form's banner. Success on a screen that is not a case action (saving a draft, submitting an application, switching a simulator) SHALL show a toast naming the outcome. Raw error codes MUST NOT appear.
 
 #### Scenario: Booking succeeds
-- **GIVEN** a supervisor confirms a booking
+- **GIVEN** a loan operations user who did not prepare the booking confirms it
 - **WHEN** the API books and disburses the loan
 - **THEN** the result modal says the loan was booked and disbursed with its core reference, and no success toast shows
 
 #### Scenario: Booking fails while core banking is down
 - **GIVEN** the core banking simulator is in outage
-- **WHEN** a supervisor confirms a booking
+- **WHEN** a loan operations user who did not prepare the booking confirms it
 - **THEN** a toast says "Booking failed", the banner explains it, and `BOOKING_FAILED` is not shown
 
 ### Requirement: Loading, empty and error states on lists and case detail
@@ -71,34 +71,6 @@ Every control SHALL be reachable and usable by keyboard with a visible focus rin
 - **WHEN** the user presses Tab repeatedly, then Done
 - **THEN** focus stays inside the modal and moves to the case heading after it closes
 
-### Requirement: Confirmation opens over the action panel
-When an action's form is open in a panel dialog, its confirmation SHALL open as a separate modal on top of the panel, with the panel and what was entered still open behind it. Cancel or Escape SHALL close only the confirmation and send nothing. A confirmed request that succeeds SHALL close both dialogs; a refused one SHALL close only the confirmation.
-
-#### Scenario: Request documents opens a confirmation on top
-- **GIVEN** Paolo Tan has the Request documents panel open on APP-1022 with documents ticked
-- **WHEN** he presses Request documents
-- **THEN** a second dialog with the applicant, application and documents opens over the panel, the panel stays open behind it, and no request has been sent
-
-#### Scenario: Escape closes only the confirmation
-- **GIVEN** that confirmation is open
-- **WHEN** Paolo presses Escape
-- **THEN** the confirmation closes, the panel is still open with what he entered, focus is on its Request documents button, and nothing was sent
-
-#### Scenario: Approve opens a confirmation over the decision panel
-- **GIVEN** Rina Aquino has the decision panel open on a case recommended within her authority
-- **WHEN** she presses Approve
-- **THEN** a confirmation with the applicant's name, the amount in PHP and the tenor opens over the panel, and no request has been sent
-
-#### Scenario: Confirmed action closes both
-- **GIVEN** the approve confirmation is open over the decision panel
-- **WHEN** Rina confirms and the API accepts it
-- **THEN** both dialogs close and the result modal shows
-
-#### Scenario: Refused action keeps the panel
-- **GIVEN** a confirmation is open over an action panel
-- **WHEN** the user confirms and the API refuses the request
-- **THEN** the confirmation closes, the panel stays open with the plain-language error banner, and the case is unchanged
-
 ### Requirement: Result modal after a confirmed case action
 After recommend, approve, decline, return, request documents, record acceptance, prepare booking, confirm booking, retry booking, retry decision or simulate upload succeeds, a result modal SHALL open with the outcome, the applicant's name, the application reference, the case's new stage as a human label, and a Done button. Done, Escape or a click outside SHALL close it, and closing it SHALL send nothing. Focus SHALL move into it while open and, on close, to the case page heading.
 
@@ -111,7 +83,7 @@ After recommend, approve, decline, return, request documents, record acceptance,
 For an approval the result modal SHALL also show the approved amount in PHP and the tenor. For a booking it SHALL also show the loan account reference, the disbursement reference, the amount released in PHP and the number of schedule rows.
 
 #### Scenario: Disbursement shows the result
-- **GIVEN** a loan operations supervisor who did not prepare the booking has its confirmation open
+- **GIVEN** a loan operations user who did not prepare the booking has its confirmation open
 - **WHEN** she confirms and the API books and disburses the loan
 - **THEN** the confirmation closes and a result modal shows "Loan booked and disbursed", the applicant, the application reference, the stage "Booked and disbursed", the loan account reference, the disbursement reference, the amount released in PHP and the schedule rows, and no success toast shows
 
@@ -127,7 +99,7 @@ For an approval the result modal SHALL also show the approved amount in PHP and 
 
 #### Scenario: Failure has no result modal
 - **GIVEN** the core banking simulator is in outage
-- **WHEN** a supervisor confirms a booking
+- **WHEN** a loan operations user who did not prepare the booking confirms it
 - **THEN** no result modal opens; the failure toast and the banner show instead
 
 ### Requirement: Wait for the server when the back office opens
@@ -167,3 +139,31 @@ Before showing any back office screen except the root address, including sign-in
 - **GIVEN** a visitor who is not signed in and the API is asleep
 - **WHEN** they open the back office root address and then press Sign in
 - **THEN** the landing page shows at once with no "Please wait" message, and after Sign in "Please wait, connecting to the server..." shows until the API answers, then the sign-in form
+
+### Requirement: Confirmation replaces the action panel while open
+When an action's form is open in a panel dialog, its confirmation SHALL open as a separate modal, and while it is open the panel and its backdrop SHALL be hidden and take no clicks, so the two dialogs never overlap. The panel SHALL stay mounted, so what was entered is kept. Cancel or Escape SHALL close only the confirmation, show the panel again and send nothing. A confirmed request that succeeds SHALL close both dialogs; a refused one SHALL close only the confirmation and show the panel again.
+
+#### Scenario: Request documents opens a confirmation in place of the panel
+- **GIVEN** Paolo Tan has the Request documents panel open on APP-1022 with documents ticked
+- **WHEN** he presses Request documents
+- **THEN** a dialog with the applicant, application and documents opens, the panel is hidden behind it, and no request has been sent
+
+#### Scenario: Escape closes only the confirmation
+- **GIVEN** that confirmation is open
+- **WHEN** Paolo presses Escape
+- **THEN** the confirmation closes, the panel shows again with what he entered, focus is on its Request documents button, and nothing was sent
+
+#### Scenario: Approve opens a confirmation in place of the decision panel
+- **GIVEN** Rina Aquino has the decision panel open on a case recommended within her authority
+- **WHEN** she presses Approve
+- **THEN** a confirmation with the applicant's name, the amount in PHP and the tenor opens, the decision panel is hidden behind it, and no request has been sent
+
+#### Scenario: Confirmed action closes both
+- **GIVEN** the approve confirmation is open in place of the decision panel
+- **WHEN** Rina confirms and the API accepts it
+- **THEN** both dialogs close and the result modal shows
+
+#### Scenario: Refused action keeps the panel
+- **GIVEN** a confirmation is open in place of an action panel
+- **WHEN** the user confirms and the API refuses the request
+- **THEN** the confirmation closes, the panel shows again with the plain-language error banner, and the case is unchanged

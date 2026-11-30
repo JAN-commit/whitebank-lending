@@ -18,6 +18,16 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Staff roles now match the PRD 4.1 rows in scope: the separate loan operations supervisor role is removed. Marco
+  Bautista, Ella Reyes and Lorna Pineda are all loan operations; any of them confirms or retries a booking another one
+  prepared, and the maker still gets `403 MAKER_CHECKER` (API and database). `403 CHECKER_NOT_SUPERVISOR` is gone.
+  Old history rows with the removed role read "Loan operations". OpenSpec change `merge-loan-ops-roles`.
+
+### Fixed
+- A browser tab still signed in under the removed supervisor role goes back to sign-in instead of crashing the back
+  office (the stored session is checked against the known roles).
+
 ## [0.1.0] - 2026-11-30
 
 First versioned release and the version submitted for the challenge (deadline 1 Dec 2026, 12:00 noon): everything on

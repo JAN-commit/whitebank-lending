@@ -20,14 +20,8 @@ describe('demo accounts on the sign-in screen (restore-demo-shortcuts)', () => {
     expect(new Set(accounts.map((a) => a.email)).size).toBe(accounts.length);
     expect([...accounts].sort((a, b) => a.email.localeCompare(b.email))).toEqual([...seeded].sort((a, b) => a.email.localeCompare(b.email)));
   });
-  it('an authority limit in a note matches the seeded limit', () => {
-    const limits = Object.fromEntries([...usersBlock.matchAll(/email: '([^']+)'[^\n]*authorityLimitCentavos: pesos\(([\d_]+)\)/g)].map(([, email, n]) => [email, Number(n.replace(/_/g, ''))]));
-    expect(Object.keys(limits).length).toBeGreaterThan(0);
-    for (const a of DEMO_ACCOUNTS) {
-      const shown = a.note?.match(/PHP ([\d,]+) limit/)?.[1];
-      if (limits[a.email] !== undefined) expect(shown?.replace(/,/g, '')).toBe(String(limits[a.email]));
-      else expect(shown).toBeUndefined();
-    }
+  it('shows only the name and role: no account carries a label such as maker, checker or a limit (Andrei, 30 Nov 2026)', () => {
+    for (const a of DEMO_ACCOUNTS) expect(Object.keys(a).sort()).toEqual(['email', 'name', 'role']);
   });
   it('uses the seeded test password', () => {
     expect(seed).toContain(`DEMO_PASSWORD = '${DEMO_PASSWORD}'`);

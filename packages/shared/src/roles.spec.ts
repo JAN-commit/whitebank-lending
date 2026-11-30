@@ -1,15 +1,10 @@
-import { BOOKING_CHECKER_ROLE, isLoanOps, LOAN_OPS_ROLES } from './roles';
+import { isLoanOps, LOAN_OPS_ROLES } from './roles';
 
-/** Spec loan-booking "Only a loan operations supervisor confirms": one list for both loan ops roles. */
+/** Spec loan-booking "Checker is another loan operations user": one loan ops role, as in PRD 4.1. */
 describe('loan ops roles', () => {
-  it('both loan ops roles count as loan ops, nobody else does', () => {
-    expect([...LOAN_OPS_ROLES]).toEqual(['LOAN_OPS', 'LOAN_OPS_SUPERVISOR']);
+  it('only LOAN_OPS counts as loan ops; the old supervisor value and other roles do not', () => {
+    expect([...LOAN_OPS_ROLES]).toEqual(['LOAN_OPS']);
     expect(isLoanOps('LOAN_OPS')).toBe(true);
-    expect(isLoanOps('LOAN_OPS_SUPERVISOR')).toBe(true);
-    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER']) expect(isLoanOps(r)).toBe(false);
-  });
-
-  it('only the supervisor is the booking checker', () => {
-    expect(BOOKING_CHECKER_ROLE).toBe('LOAN_OPS_SUPERVISOR');
+    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS_SUPERVISOR']) expect(isLoanOps(r)).toBe(false);
   });
 });

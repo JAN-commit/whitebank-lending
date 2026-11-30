@@ -125,6 +125,6 @@ Paging MUST NOT change which cases a role may see or the counts shown above a li
 - **THEN** only recommended cases are listed, and the counts above the list are the same as on page 1
 
 #### Scenario: Two lists page on their own
-- **GIVEN** Ella Reyes, loan operations supervisor, on Booking with more than 10 cases ready to book
+- **GIVEN** Ella Reyes, loan operations, on Booking with more than 10 cases ready to book
 - **WHEN** she presses Next under "Ready to book"
 - **THEN** only that list moves to page 2, "Waiting for checker" stays on its first page, and the address does not change

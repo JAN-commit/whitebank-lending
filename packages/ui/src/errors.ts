@@ -7,7 +7,6 @@ const TITLES: Record<string, string> = {
   ALREADY_BOOKED: 'Already booked',
   AUTHORITY_LIMIT_EXCEEDED: 'Above your approval authority',
   MAKER_CHECKER: 'Needs a second person',
-  CHECKER_NOT_SUPERVISOR: 'Needs a loan operations supervisor',
   OVERRIDE_REASON_REQUIRED: 'Override reason required',
   RECOMMENDATION_IS_DECLINE: 'Recommendation is to decline',
   DUPLICATE_APPLICATION: 'Application already open',

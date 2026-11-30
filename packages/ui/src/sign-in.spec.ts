@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from './api';
+import { ApiError, parseStoredUser } from './api';
 import { signInSchema } from './schemas/sign-in';
 import { BAD_CREDENTIALS, reasonMessage, signInMessage, signInRedirect } from './sign-in';
 
@@ -67,5 +67,18 @@ describe('where a refused call sends the user', () => {
   it('Scenario "Expired session still explained": a stored session the API refused gets the note', () => {
     expect(signInRedirect(true)).toBe('/login?reason=expired');
     expect(reasonMessage('expired')).toBe('Your session has ended. Please sign in again.');
+  });
+});
+
+describe('parseStoredUser (code review on PR #18): a stored session with a removed role goes back to sign-in', () => {
+  const u = (role: string) => JSON.stringify({ id: 'u', email: 'ella.reyes@whitebank.test', name: 'Ella Reyes', role, authorityLimitCentavos: null });
+  it('keeps a stored user whose role the back office knows', () => {
+    expect(parseStoredUser(u('LOAN_OPS'))?.role).toBe('LOAN_OPS');
+  });
+  it('drops a user saved under the removed loan operations supervisor role, an unknown role, or unreadable data', () => {
+    expect(parseStoredUser(u('LOAN_OPS_SUPERVISOR'))).toBeNull();
+    expect(parseStoredUser(u('SOMETHING'))).toBeNull();
+    expect(parseStoredUser('{not json')).toBeNull();
+    expect(parseStoredUser(null)).toBeNull();
   });
 });

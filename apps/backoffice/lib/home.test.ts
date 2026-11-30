@@ -21,9 +21,9 @@ describe('homeModel', () => {
     expect(m.limitCentavos).toBe(pesos(1_000_000));
   });
 
-  it('Scenario "Loan operations Home": bookings to prepare and exceptions, no approval count', () => {
-    const m = homeModel(marco, [item('a', 'READY_FOR_BOOKING'), item('b', 'BOOKING_FAILED'), item('c', 'RECOMMENDED')]);
-    expect(m.tiles.map((t) => [t.label, t.value])).toEqual([['Bookings to prepare', 1], ['Booking exceptions', 1]]);
+  it('Scenario "Loan operations Home": bookings to prepare, to check and exceptions, no approval count', () => {
+    const m = homeModel(marco, [item('a', 'READY_FOR_BOOKING'), item('b', 'BOOKING_FAILED'), item('c', 'RECOMMENDED'), item('d', 'BOOKING_PENDING_CHECK')]);
+    expect(m.tiles.map((t) => [t.label, t.value])).toEqual([['Bookings to prepare', 1], ['Bookings to check', 1], ['Booking exceptions', 1]]);
     expect(m.tiles.some((t) => /approval/i.test(t.label))).toBe(false);
     expect(m.limitCentavos).toBeNull();
   });
@@ -64,8 +64,7 @@ describe('Home primary action', () => {
   it('Scenario "Approver Home action": opens Approvals, never New application', () => {
     expect(primaryActionFor(rina.role).screen).toBe('/approvals');
   });
-  it('Scenario "Loan operations Home action": opens Booking for loan ops and the supervisor', () => {
+  it('Scenario "Loan operations Home action": opens Booking for loan ops', () => {
     expect(primaryActionFor(marco.role).screen).toBe('/booking');
-    expect(primaryActionFor('LOAN_OPS_SUPERVISOR').screen).toBe('/booking');
   });
 });

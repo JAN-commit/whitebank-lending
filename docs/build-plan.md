@@ -1,6 +1,6 @@
 # WhiteBank Lending MVP - Build Plan
 
-Status: approved by John (28 Nov 2026). Confirmed: TypeORM; prototype-derived numbers (7.2); officer records borrower acceptance (7.3); two approvers, Rina PHP 1M as in the PRD and Miguel Torres PHP 150k as a junior approver for the limit demo (section 1; Jose Santos PHP 250k and Teodoro Lim PHP 5M were replaced on 28 Nov 2026 to match the test workbook); booking checker is a loan operations supervisor as in PRD 4.1 (7.5, changed 28 Nov 2026 by John: it was any second loan ops user). No separate challenge dev environment was provided; the MVP is deployed on Render (section 10). Deadline: Tue 1 Dec 2026, 12:00 noon. Scope narrowed on 28 Nov 2026 by John to the required slice and its five roles (section 10, "Scope narrowed").
+Status: approved by John (28 Nov 2026). Confirmed: TypeORM; prototype-derived numbers (7.2); officer records borrower acceptance (7.3); two approvers, Rina PHP 1M as in the PRD and Miguel Torres PHP 150k as a junior approver for the limit demo (section 1; Jose Santos PHP 250k and Teodoro Lim PHP 5M were replaced on 28 Nov 2026 to match the test workbook); booking checker is any loan operations user who did not prepare the booking (7.5; on 28 Nov 2026 John made it a separate supervisor role, and on 30 Nov 2026 he went back to one loan operations role so the roles match the PRD 4.1 table). No separate challenge dev environment was provided; the MVP is deployed on Render (section 10). Deadline: Tue 1 Dec 2026, 12:00 noon. Scope narrowed on 28 Nov 2026 by John to the required slice (section 10, "Scope narrowed"); four roles since 30 Nov 2026 (section 1).
 
 Scope in one line: a staff web app that takes a **personal loan** from application, through an automated credit decision, through referral review and approval within authority limits, to idempotent booking and disbursement in a simulated core banking service. Flows F1 (auto-approve) and F2 (referred, counter-offer) from the PRD, plus one failure case (bureau outage) and one safe-retry case (core banking timeout during booking).
 
@@ -15,10 +15,9 @@ Sources: challenge mechanics (official rules), PRD excerpt v0.1, participant gui
 | `BRANCH_OFFICER` | Grace Lim | Create/edit draft, submit, view all applications | Review, recommend, retry decision, record acceptance, approve, book |
 | `LOAN_OFFICER` | Paolo Tan, Andrea Lim | Create/edit draft, submit, view all applications, review referrals, recommend approve/decline/counter-offer, record borrower acceptance (simulated e-sign), retry decision after outage | Approve, book, disburse |
 | `APPROVER` | Rina Aquino (limit PHP 1,000,000, PRD F2), Miguel Torres (limit PHP 150,000) | View recommended cases, approve or decline within own authority limit, return to officer | Create applications, recommend, change the recommended terms, book |
-| `LOAN_OPS` | Marco Bautista | View approved cases, prepare booking (maker), follow up booking exceptions | Confirm or retry a booking (`403 CHECKER_NOT_SUPERVISOR`), create, recommend, approve |
-| `LOAN_OPS_SUPERVISOR` | Ella Reyes, Lorna Pineda | Everything `LOAN_OPS` can, plus confirm a booking as checker and retry a failed booking (PRD 4.1: "a loan operations supervisor approves each booking as checker") | Confirm a booking they prepared (`403 MAKER_CHECKER`), create, recommend, approve |
+| `LOAN_OPS` | Marco Bautista, Ella Reyes, Lorna Pineda | View approved cases, prepare a booking (maker), confirm or retry a booking another loan ops user prepared (checker), follow up booking exceptions | Confirm or retry a booking they prepared (`403 MAKER_CHECKER`), create, recommend, approve |
 
-These five roles are the ones the required slice (F1, F2, failure case) uses, and the only roles in the app. The other PRD 4.1 role templates (collections, credit risk, tenant admin, compliance) are deferred (section 8).
+These four roles are the PRD 4.1 rows the required slice (F1, F2, failure case) uses, and the only roles in the app (change `merge-loan-ops-roles`, 30 Nov 2026). The other PRD 4.1 roles (collections, credit risk manager, compliance/audit, tenant administrator) are deferred (section 8); the platform operator is phase 2 in the PRD.
 
 The PRD's platform operator (Kim Navarro) is phase 2 and not seeded.
 
@@ -62,7 +61,7 @@ Sign-in: email + shared demo password (documented in README, seed only), API iss
                | loan ops prepares booking (maker) -> creates booking request + idempotency key
                v
         [BOOKING_PENDING_CHECK]
-               | loan ops supervisor, not the maker, confirms (checker) -> core.createLoan + disbursement.disburse
+               | another loan ops user, not the maker, confirms (checker) -> core.createLoan + disbursement.disburse
                v                                  \ core/disbursement failure
            [BOOKED] -> [DISBURSED]               [BOOKING_FAILED] -- retry (same key) --> back to confirm path
 ```
@@ -133,8 +132,8 @@ Simulated core banking keeps its own tables (`sim_core_loans`, keyed by our idem
 1. GIVEN officer Paolo signed in, WHEN he creates and submits Maria's application within product limits, THEN status becomes `APPROVED` (automatically) with a decision record (score in approve band, grade, rule set `PL-RS-2` pinned at submission, all rule results, no triggers).
 2. GIVEN the stored decision record, WHEN replay is called, THEN the recomputed result equals the stored one.
 3. WHEN Paolo records borrower acceptance and e-sign (simulated), THEN status `READY_FOR_BOOKING`.
-4. WHEN Marco (loan ops) prepares booking and Ella (loan ops supervisor) confirms, THEN one loan account, 24 schedule rows summing exactly to principal + interest, and one disbursement exist; status `DISBURSED`.
-5. WHEN Marco tries to confirm his own booking, THEN `403 MAKER_CHECKER` (maker-checker is checked before the supervisor rule). WHEN a loan ops user who is not a supervisor confirms a booking someone else prepared, THEN `403 CHECKER_NOT_SUPERVISOR`, nothing is booked and the refusal is in the case history.
+4. WHEN Marco (loan ops) prepares booking and Ella (loan ops) confirms, THEN one loan account, 24 schedule rows summing exactly to principal + interest, and one disbursement exist; status `DISBURSED`.
+5. WHEN Marco tries to confirm or retry his own booking, THEN `403 MAKER_CHECKER` and nothing is booked. WHEN Ella prepares and Marco confirms, THEN the loan is booked once with Ella as preparer and Marco as checker.
 6. Case history lists every step with actor and time.
 
 ### F2 - referred thin-file applicant with counter-offer (Joel Reyes, PHP 200,000 / 36 months)
@@ -149,7 +148,7 @@ Simulated core banking keeps its own tables (`sim_core_loans`, keyed by our idem
 - Officer calling approve, approver calling book, ops calling recommend -> `403`.
 - Approver above limit (Miguel, PHP 150,000, on a PHP 400,000 case) -> `403 AUTHORITY_LIMIT_EXCEEDED`; Rina can approve it.
 - Same user as recommender and approver, or preparer and checker -> `403 MAKER_CHECKER`.
-- Booking confirm or retry by loan ops who is not a supervisor -> `403 CHECKER_NOT_SUPERVISOR`, audited; never the stored response of an earlier confirm.
+- Booking confirm by the maker with the key of an earlier confirm -> `403 MAKER_CHECKER`, never the stored response.
 - Booking confirm sent twice (same key, or two concurrent requests) -> exactly one loan account and one disbursement; the second call returns the first result.
 - Bureau outage on -> new submission goes to `PENDING_MANUAL_REVIEW` (not declined); after restore, retry produces a second decision record and a normal outcome.
 - Core banking `timeout` mode (account created in core, response lost) -> booking `FAILED`; retry with the same key finds the existing core account, no duplicate.
@@ -164,7 +163,7 @@ Simulated core banking keeps its own tables (`sim_core_loans`, keyed by our idem
 2. Product limits, auto-approve limit, bands, scorecard, rates and approver limits are not in the PRD; values above are mine (shaped by the prototype) and live in seeded, versioned config.
 3. Staff capture the application (branch/officer-assisted). There is no borrower app: borrower actions (consent, uploading requested documents, accepting and e-signing the offer) are recorded by staff as simulated steps. Bank statement analysis and e-signature are simulated services behind ports.
 4. KYC and AML screening is a simulated service behind its own port (`KycAmlPort`, toggle `kyc_aml`), with canned results per applicant (added 28 Nov 2026, change `add-kyc-aml-screening`). The existing-default flag stays on the applicant (credit history), and fraud checks are deferred. The services called live, each with an outage/timeout toggle, are KYC and AML screening, the bureau, core banking, disbursement, e-signature and statement analysis. John's policy (28 Nov 2026): identity not verified refers to a loan officer (never a decline on its own); while screening is unavailable the case waits in manual review and can only be retried, so no loan is approved without a completed screening.
-5. Booking maker-checker: loan ops (or a supervisor) prepares, and a loan operations supervisor who did not prepare it confirms, as PRD 4.1 says. Modelled as a separate role `LOAN_OPS_SUPERVISOR` (John chose it over a supervisor flag on the user, 28 Nov 2026). This reverses the earlier assumption that any second loan ops user is the checker. Two supervisors are seeded (Ella Reyes, Lorna Pineda), so a booking one of them prepares can be confirmed by the other.
+5. Booking maker-checker: one loan ops user prepares and another loan ops user who did not prepare it confirms. PRD 4.1 lists one "Loan operations" role and adds that "a loan operations supervisor approves each booking as checker". John's reading (30 Nov 2026, change `merge-loan-ops-roles`): the supervisor capacity is not modelled, any second loan ops user is the checker, and maker-checker holds in the API and the database. This reverses the 28 Nov 2026 separate `LOAN_OPS_SUPERVISOR` role; a supervisor flag on the user was also considered and not taken (the mechanics only require that the preparer cannot approve). Limitation: any second loan ops user can release a loan; a supervisor-only checker is a next step.
 6. Booking and first disbursement happen in the same checker action; disbursement is a single full amount to the borrower's account.
 7. One loan officer can work any case, and the branch officer sees all applications (no branch scoping or assignment queues).
 8. All amounts in PHP; dates in Asia/Manila.
@@ -263,7 +262,7 @@ F3 to F8, Reports and the four extra roles are deferred and not built (OpenSpec 
 
 | Area | Now |
 |---|---|
-| Roles | `BRANCH_OFFICER`, `LOAN_OFFICER`, `APPROVER`, `LOAN_OPS`, `LOAN_OPS_SUPERVISOR` |
+| Roles | `BRANCH_OFFICER`, `LOAN_OFFICER`, `APPROVER`, `LOAN_OPS` (the separate supervisor role was removed on 30 Nov 2026) |
 | Decision | Engine inputs without income basis, secured or amortizing pricing; outcome maps straight to status (no automation mode or kill switch); a sanctions decline is logged, with no AML escalation |
 | Money | Add-on interest only (ADR-001 R3a removed) |
 | Simulated services | KYC and AML screening (added after the cut), credit bureau, core banking, disbursement, e-signature, statement analysis |

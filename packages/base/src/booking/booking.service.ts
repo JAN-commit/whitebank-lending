@@ -7,7 +7,6 @@ import { canView, CaseService, manilaToday } from '../applications/case.service'
 import { User } from '../auth/user.entity';
 import { Applicant } from '../catalog/applicant.entity';
 import { DomainError, Errors } from '@whitebank/core';
-import { BOOKING_CHECKER_ROLE } from '@whitebank/shared';
 import { CORE_BANKING, CoreBankingPort, DISBURSEMENT, DisbursementPort, ExternalServiceError } from '@whitebank/contracts';
 import { Booking } from './booking.entity';
 import { Disbursement } from './disbursement.entity';
@@ -21,7 +20,7 @@ const SCOPE = 'booking.confirm';
 const PAYOUT_DESTINATION = 'Borrower settlement account (simulated)';
 
 /**
- * Booking with maker-checker, a supervisor checker (PRD 4.1) and duplicate protection. Layers:
+ * Booking with maker-checker (any other loan ops user is the checker, PRD 4.1) and duplicate protection. Layers:
  * 1. Row lock on the application: concurrent confirms run one at a time.
  * 2. Idempotency-Key: a repeated request with the same key replays the stored response.
  * 3. State check: an already booked/disbursed case cannot be booked again.
@@ -59,8 +58,8 @@ export class BookingService {
   }
 
   /**
-   * Checker: a loan operations supervisor who did not prepare the booking confirms; this books in core and disburses.
-   * Also the retry path. Order (design D4): header, lock, maker-checker, supervisor, then replay, already booked, state.
+   * Checker: a loan ops user who did not prepare the booking confirms; this books in core and disburses. Also the retry
+   * path. Order (merge-loan-ops-roles D3): header, lock, maker-checker, case visibility, then replay, already booked, state.
    * Both refusals come before the replay, so a refused caller never gets a stored booking response.
    */
   async confirm(id: string, checker: User, idempotencyKey: string | undefined) {
@@ -72,7 +71,7 @@ export class BookingService {
     const outcome = await this.ds.transaction(async (m) => {
       const app = await this.cases.lock(m, id);
       const booking = await m.findOneBy(Booking, { applicationId: id });
-      if (await this.refuseChecker(m, app, booking, checker)) return { kind: 'refused' as const };
+      this.refuseChecker(app, booking, checker);
       const prior = await m.findOneBy(IdempotencyKey, { key: idempotencyKey });
       if (prior) {
         if (prior.scope !== SCOPE || prior.requestHash !== requestHash) {
@@ -106,7 +105,6 @@ export class BookingService {
       }
     });
 
-    if (outcome.kind === 'refused') throw Errors.checkerNotSupervisor();
     if (outcome.kind === 'failed') {
       throw new DomainError(HttpStatus.BAD_GATEWAY, 'BOOKING_FAILED',
         `${outcome.error.message} Nothing was duplicated, and it is safe to retry: the retry reuses booking key ${outcome.bookingKey}, so no second loan or payout can be created.`,
@@ -116,18 +114,14 @@ export class BookingService {
   }
 
   /**
-   * Design D4 steps 3 and 4, in this order: maker-checker (throws 403 MAKER_CHECKER), then the supervisor rule. A
-   * non-supervisor gets 404 if loan ops cannot view the case; otherwise the refusal is logged and `true` is returned, so
-   * the caller returns (not throws) and the row commits before the 403 CHECKER_NOT_SUPERVISOR is raised.
+   * Design D3 of merge-loan-ops-roles, in this order: maker-checker (403 MAKER_CHECKER), then case visibility (404 when
+   * loan ops cannot see the case). Neither writes a case activity row: nothing changed.
    */
-  private async refuseChecker(m: EntityManager, app: Application, booking: Booking | null, checker: User): Promise<boolean> {
+  private refuseChecker(app: Application, booking: Booking | null, checker: User): void {
     if (booking && booking.preparedById === checker.id) {
-      throw Errors.makerChecker('You prepared this booking, so a loan operations supervisor who did not prepare it must confirm it');
+      throw Errors.makerChecker('You prepared this booking, so another loan operations user must confirm it');
     }
-    if (checker.role === BOOKING_CHECKER_ROLE) return false;
     if (!canView(checker, app)) throw Errors.notFound('Application');
-    await this.cases.log(m, app.id, checker, 'BOOKING_CONFIRM_REFUSED', { reason: 'CHECKER_NOT_SUPERVISOR', status: app.status });
-    return true;
   }
 
   private async bookAndDisburse(m: EntityManager, app: Application, booking: Booking, checker: User) {

@@ -53,7 +53,7 @@ export function confirmSummary(action: CaseAction, d: CaseDetail, p: Pending = {
         consequence: 'The borrower accepted the offer and signed. The case moves to booking.' };
     case 'prepareBooking':
       return { title: 'Prepare the booking?', confirmLabel: 'Prepare booking', rows: [...who(d), ['Amount', php(app.approvedAmountCentavos)], ['Tenor', months(app.approvedTenorMonths)], ['Rate', rateOf(app)]],
-        consequence: 'A loan operations supervisor who did not prepare it must confirm it before the loan is booked.' };
+        consequence: 'Another loan operations user who did not prepare it must confirm it before the loan is booked.' };
     case 'confirmBooking':
     case 'retryBooking':
       return { title: action === 'retryBooking' ? 'Retry booking and disbursement?' : 'Book and disburse this loan?', confirmLabel: action === 'retryBooking' ? 'Retry' : 'Book and disburse',
@@ -77,7 +77,7 @@ const OUTCOME: Partial<Record<CaseAction, Omit<Outcome, 'rows'>>> = {
   recommend: { title: 'Recommendation sent', description: 'An approver with enough authority decides next.' },
   requestInfo: { title: 'Document request sent', description: 'The case waits for the borrower and its SLA timer pauses.' },
   recordAcceptance: { title: 'Acceptance recorded', description: 'The case is ready for booking.' },
-  prepareBooking: { title: 'Booking prepared', description: 'A loan operations supervisor who did not prepare it must confirm it.' },
+  prepareBooking: { title: 'Booking prepared', description: 'Another loan operations user who did not prepare it must confirm it.' },
   confirmBooking: { title: 'Loan booked and disbursed', description: 'The loan account, repayment schedule and disbursement were created.' },
   retryBooking: { title: 'Loan booked and disbursed', description: 'The loan account, repayment schedule and disbursement were created.' },
   retryDecision: { title: 'Decision run again', description: 'The decision used the latest screening and bureau results.' },
