@@ -38,4 +38,5 @@ export * from './documents/documents';
 export * from './governance/config-activity.entity';
 export * from './health/health.controller';
 export * from './intake/intake.entity';
+export * from './intake/intake.service';
 export * from './database/migrations';

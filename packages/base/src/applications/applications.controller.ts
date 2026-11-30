@@ -6,7 +6,7 @@ import { BookingService } from '../booking/booking.service';
 import { DecisionService } from '../decision/decision.service';
 import { APPLICATION_STATUSES, ApplicationStatus } from './application.entity';
 import { ApplicationsService } from './applications.service';
-import { ApprovalDto, CreateApplicationDto, InfoRequestDto, RecommendDto, UpdateApplicationDto } from './dto';
+import { ApprovalDto, CreateApplicationDto, InfoRequestDto, RecommendDto, ScanDto, UpdateApplicationDto } from './dto';
 import { InfoRequestService } from './info-request.service';
 import { ReviewService } from './review.service';
 
@@ -54,6 +54,15 @@ export class ApplicationsController {
   @Roles('BRANCH_OFFICER', 'LOAN_OFFICER')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateApplicationDto, @CurrentUser() user: User) {
     return this.apps.update(id, dto, user);
+  }
+
+  /** F3: scan the customer's government ID or payslip with OCR (simulated) on a draft. Returns the case detail. */
+  @Post(':id/scan')
+  @HttpCode(200)
+  @Roles('BRANCH_OFFICER', 'LOAN_OFFICER')
+  async scan(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ScanDto, @CurrentUser() user: User) {
+    await this.apps.scan(id, dto.document, user);
+    return this.apps.detail(id, user);
   }
 
   /** Submit, then run the automated decision immediately. */

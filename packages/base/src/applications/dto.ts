@@ -13,7 +13,14 @@ export class CreateApplicationDto {
   @IsOptional() @IsBoolean() consentTerms?: boolean;
 }
 
+/** F3: the document to scan with OCR (simulated) on a draft. */
+export class ScanDto {
+  @IsIn(['GOVERNMENT_ID', 'PAYSLIP']) document: 'GOVERNMENT_ID' | 'PAYSLIP';
+}
+
 export class UpdateApplicationDto {
+  /** F3: which income to use after a payslip mismatch. */
+  @IsOptional() @IsIn(['VERIFIED', 'DECLARED']) incomeChoice?: 'VERIFIED' | 'DECLARED';
   @IsOptional() @IsInt() @Min(1) @Max(1_000_000_000_00) requestedAmountCentavos?: number;
   @IsOptional() @IsInt() @Min(1) @Max(600) requestedTenorMonths?: number;
   @IsOptional() @IsString() @MaxLength(200) purpose?: string;

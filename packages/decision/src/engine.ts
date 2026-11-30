@@ -14,8 +14,9 @@ export function ageOn(birthDate: string, asOf: string): number {
   return ay - by - (am < bm || (am === bm && ad < bd) ? 1 : 0);
 }
 
-/** Income used for affordability: verified if we have it, else declared. */
+/** Income used for affordability: verified if we have it, else declared; declared when the officer chose to keep it (F3). */
 function incomeFor(i: DecisionInputs) {
+  if (i.application.incomeBasis === 'DECLARED') return i.applicant.declaredMonthlyIncomeCentavos;
   return i.applicant.verifiedMonthlyIncomeCentavos ?? i.applicant.declaredMonthlyIncomeCentavos;
 }
 
@@ -143,6 +144,12 @@ export function decide(inputs: DecisionInputs, rs: RuleSetConfig): DecisionResul
   const mismatch = gapPermille > rs.referral.incomeMismatchPct * 10;
   rules.push({ id: 'RF_INCOME_MISMATCH', name: `Declared vs verified income within ${rs.referral.incomeMismatchPct}%`, status: mismatch ? 'REFER' : 'PASS', value: verified === null ? 'not verified' : `${pct(gapPermille)}% gap` });
   if (mismatch) triggers.push({ code: 'RF_INCOME_MISMATCH', message: `Declared and verified income differ by ${pct(gapPermille)}%` });
+
+  // F3: the officer kept a declared income above the verified figure; a person reviews it whatever the tolerance.
+  if (app.incomeBasis === 'DECLARED' && verified !== null && a.declaredMonthlyIncomeCentavos > verified) {
+    rules.push({ id: 'RF_DECLARED_INCOME_KEPT', name: 'Verified income used for affordability', status: 'REFER', value: 'declared kept' });
+    triggers.push({ code: 'RF_DECLARED_INCOME_KEPT', message: 'Officer kept the declared income, which is higher than the verified income' });
+  }
 
   if (triggers.length === 0) {
     return { ...base, ...scored, outcome: 'APPROVE', ruleResults: rules, reasons: [], suggestion: { action: 'APPROVE', amountCentavos: app.requestedAmountCentavos, tenorMonths: app.requestedTenorMonths } };
