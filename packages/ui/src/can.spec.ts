@@ -116,7 +116,21 @@ describe('screensFor() - spec permission-aware-actions', () => {
     for (const x of ['/applications/new', '/booking', '/disbursements'] as const) expect(s).not.toContain(x);
   });
 
-  it('every role opens the simulators', () => {
-    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'] as const) expect(canOpen(r, '/simulators')).toBe(true);
+  it('only the tenant admin opens the simulators (spec simulator-control)', () => {
+    for (const r of ['TENANT_ADMIN'] as const) expect(canOpen(r, '/simulators')).toBe(true);
+    for (const r of ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'COMPLIANCE', 'CREDIT_RISK', 'COLLECTIONS'] as const) expect(canOpen(r, '/simulators')).toBe(false);
+  });
+
+  it('Scenario "Navigation for the restored roles": no new application, approval or booking screen for Diane, Celia or Jun', () => {
+    for (const r of ['COMPLIANCE', 'CREDIT_RISK', 'COLLECTIONS'] as const) {
+      const s = screensFor(r);
+      expect(s).toContain('/home');
+      for (const x of ['/applications/new', '/approvals', '/booking', '/disbursements', '/exceptions', '/queues'] as const) expect(s).not.toContain(x);
+    }
+  });
+
+  it('the report screens follow the API report roles (spec reporting "Report access by role")', () => {
+    for (const r of ['LOAN_OFFICER', 'APPROVER', 'COLLECTIONS', 'CREDIT_RISK', 'COMPLIANCE', 'TENANT_ADMIN'] as const) expect(canOpen(r, '/reports/funnel')).toBe(true);
+    for (const r of ['BRANCH_OFFICER', 'LOAN_OPS'] as const) expect(canOpen(r, '/reports/funnel')).toBe(false);
   });
 });
