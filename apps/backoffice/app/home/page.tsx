@@ -1,10 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
-import { homeModel, primaryActionFor, screenLabel } from '@/lib/home';
+import { RestoredHomeCard } from '@/components/RestoredHome';
+import { homeModel, nextListState, primaryActionFor, screenLabel } from '@/lib/home';
 import { useApps } from '@/lib/use-apps';
 import { ROLE_LABEL, php, pesos0 } from '@whitebank/ui/format';
 import { useSession } from '@whitebank/ui/session';
+import type { User } from '@whitebank/ui/types';
 import { cx, ListState, Money, PageHeader, Skeleton, SlaCell, StagePill } from '@whitebank/ui/ui';
 
 /** Home: where every back office user lands after sign-in (spec staff-home, revamp-ui D10). */
@@ -14,16 +16,41 @@ export default function HomePage() {
 
 function Home() {
   const { user } = useSession();
-  const { apps, error, reload } = useApps();
   if (!user) return null;
-  const m = homeModel(user, apps ?? []);
-  const first = user.name.split(' ')[0];
-  // The one primary action for the role (spec staff-home): New application, Approvals or Booking.
+  // The one primary action for the role (spec staff-home): New application, Approvals, Booking, AML escalations,
+  // Decisioning or the collector queue.
   const primary = primaryActionFor(user.role);
+  const header = (limit: number | null) => (
+    <PageHeader title={`Good day, ${user.name.split(' ')[0]}`} desc={<>{ROLE_LABEL[user.role]}{limit !== null && <> · approval limit <Money c={limit} /></>}. Here is your work right now.</>}
+      actions={<Link href={primary.screen} className="btn acc">{primary.label}</Link>} />
+  );
+  // Compliance, credit risk, the tenant admin and collections do no case work: their Home shows their own work
+  // (spec staff-home "Home for the restored roles") and never loads the case list.
+  if (!homeModel(user, []).caseWork) return <>{header(null)}<RestoredHomeCard user={user} /><GoTo user={user} /></>;
+  return <CaseHome user={user} header={header} />;
+}
+
+function GoTo({ user }: { user: User }) {
+  const m = homeModel(user, []);
+  return (
+    <section className="card home-go" aria-labelledby="go-h">
+      <div className="hd"><h3 id="go-h">Go to</h3></div>
+      <div className="bd">
+        <ul className="home-links">
+          {m.shortcuts.map((s) => <li key={s.screen}><Link href={s.screen}>{s.label}<span aria-hidden="true">→</span></Link></li>)}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function CaseHome({ user, header }: { user: User; header: (limit: number | null) => React.ReactNode }) {
+  const { apps, error, reload } = useApps();
+  const m = homeModel(user, apps ?? []);
+  const list = nextListState(apps, error, m.next);
   return (
     <>
-      <PageHeader title={`Good day, ${first}`} desc={<>{ROLE_LABEL[user.role]}{m.limitCentavos !== null && <> · approval limit <Money c={m.limitCentavos} /></>}. Here is your work right now.</>}
-        actions={<Link href={primary.screen} className="btn acc">{primary.label}</Link>} />
+      {header(m.limitCentavos)}
       <div className={cx('kpis', m.tiles.length === 3 && 'k3', m.tiles.length === 2 && 'k2')}>
         {m.tiles.map((t) => (
           <Link key={t.key} href={t.href} className={cx('card kpi home-tile', t.tone)}>
@@ -37,7 +64,7 @@ function Home() {
         <section className="card" aria-labelledby="next-h">
           <div className="hd"><h3 id="next-h">Next to act on</h3>{m.more > 0 && <Link href="/queues" className="tag">+{m.more} more in your queue</Link>}</div>
           <div className="bd np">
-            <ListState loading={!apps && !error} error={error} onRetry={reload} empty={!m.next.length && 'Nothing waiting for you'} emptyHint="New cases show up here as soon as they reach you.">
+            <ListState loading={list.loading} error={list.error} onRetry={reload} empty={list.empty} emptyHint="New cases show up here as soon as they reach you.">
               <ul className="home-list">
                 {m.next.map((a) => (
                   <li key={a.id}>
