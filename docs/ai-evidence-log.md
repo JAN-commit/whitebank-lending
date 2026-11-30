@@ -277,7 +277,7 @@ OpenSpec change `backoffice-api-wake-gate` (specs staff-screen-feedback, staff-h
 
 ## E12 - Docs checked against the code and git history (Mon 30 Nov 2026)
 
-No OpenSpec change (docs, plus two seed display strings in a separate commit). Branch `fix/align-docs-and-versioning`, created by the AI on Andrei's request.
+No OpenSpec change (docs, two seed display strings, and product versioning). Branch `fix/align-docs-and-versioning`, created by the AI on Andrei's request.
 
 **Task.** Andrei asked whether every document agrees with the code and with the others, and to align them if not.
 
@@ -286,6 +286,8 @@ No OpenSpec change (docs, plus two seed display strings in a separate commit). B
 **What Andrei decided.** README version reads "unreleased" (no package bump). Docs follow `main` only: F3 to F8 read as deferred and not built, and the CHANGELOG 0.1.0 and 0.2.0 sections are removed. The build plan is aligned to the code (scope and acceptance criteria unchanged). The seed string fix goes in this change. Then "fix everything": the minor items too.
 
 **Minor items, second pass.** Migration dates dropped from the README and design notes (the class-name timestamps read 27 and 30 Nov, the docs said 28 and 29); ADR-004's three warning numbers labelled (44 functions over complexity alone, 58 warnings over all four rules at adoption, no fixed later count); "Andrei" changed to "John" in the project docs (README, CHANGELOG, build plan, design notes, ADR-002) so one name is used; this log keeps both, explained in its header. Local `archive/*` and `backup/*` tags and branches were left alone: they are not pushed, and git history is Andrei's call.
+
+**Versioning (Andrei's request, no OpenSpec change).** Andrei asked for versioning shown in the front end. The AI picked 0.1.0 under the CHANGELOG policy (pre-1.0 is demo and pilot; first release on `main`), set it in every `package.json`, added `APP_VERSION` in `packages/shared/src/version.ts` with `version.spec.ts` (fails if any `package.json` differs), returned it from `GET /api/health` (unit test updated), and showed it as a "v0.1.0" pill at the foot of the back office sidebar; on Andrei's follow-up the same pill went under the sign-in form and into the landing page footer (Andrei kept the sign-in "Back to home" link, which the staff-sign-in spec requires). The pills have no automated test; they read the tested constant. The CHANGELOG moved its lines under `[0.1.0] - 2026-11-30`; the `v0.1.0` tag is for Andrei after merge.
 
 **Corrections to the AI.** Fixing the summary first pushed it to 524 words; the AI trimmed it back to 494 (hyphenated words counted separately). The first PDF render ran to 7 pages; the AI shortened the limitations and references to get back to 6.
 

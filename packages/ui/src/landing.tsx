@@ -1,3 +1,4 @@
+import { APP_VERSION } from '@whitebank/shared';
 import { Icon, Mark } from './icons';
 
 /**
@@ -135,7 +136,7 @@ export function Landing({ signInHref }: { signInHref: string }) {
 
       <footer className="lp-foot">
         <div className="lp-wrap lp-foot-grid">
-          <span className="lp-brand"><span className="mk" aria-hidden="true"><Mark /></span>WhiteBank</span>
+          <span className="lp-brand"><span className="mk" aria-hidden="true"><Mark /></span>WhiteBank<span className="wb-ver" title={`Version ${APP_VERSION}`} aria-label={`Version ${APP_VERSION}`}>v{APP_VERSION}</span></span>
           <p>{FOOTER}</p>
         </div>
       </footer>

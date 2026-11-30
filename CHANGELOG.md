@@ -18,9 +18,17 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
 
 ## [Unreleased]
 
-Everything on `main` (PRs #1 to #6). No version has been released or tagged yet.
+Nothing yet.
+
+## [0.1.0] - 2026-11-30
+
+First versioned release: everything on `main` from PRs #1 to #6 plus the docs alignment in PR #7. Tag `v0.1.0`
+on `main` after merge.
 
 ### Added
+- Product version 0.1.0 in every `package.json`, one constant `APP_VERSION` in `packages/shared/src/version.ts`
+  (a unit test keeps it equal to every `package.json`), shown by `GET /api/health` (`version`) and as a pill at the
+  foot of the back office sidebar, under the sign-in form and in the landing page footer.
 - Loan operations supervisor as the booking checker (OpenSpec change `add-loan-ops-supervisor-checker`, PRD 4.1):
   only `LOAN_OPS_SUPERVISOR` confirms or retries a booking (`403 CHECKER_NOT_SUPERVISOR`, audited); maker-checker is
   checked first. A second supervisor, Lorna Pineda, confirms a booking Ella Reyes prepared.
@@ -75,7 +83,6 @@ Everything on `main` (PRs #1 to #6). No version has been released or tagged yet.
 - The engine's suggested amount is rounded down through `roundDownToStep` in `money.ts` (ADR-001 R4: all money
   rounding in one place). Same results; decision tests unchanged.
 - README rewritten for the required slice: flows, roles and demo users, run and test steps, simulated services.
-- Package versions in `package.json` and the version on the health endpoint are not set yet; setting them is open.
 - Specs synced with the code by direct edit (John, 29 Nov 2026, no OpenSpec change): eight specs in
   `openspec/specs/` no longer describe the admin console, the Demo users shortcut or demo outcomes in the customer
   list (the demo shortcuts came back as the Demo accounts dialog in PR #3, with spec deltas). Three requirements have new names: "Every role lands on Home after sign-in", "Theme toggle on every screen and
@@ -102,4 +109,5 @@ Everything on `main` (PRs #1 to #6). No version has been released or tagged yet.
 - The case header no longer flickers; form fields and preview cards line up; side-by-side cards on Home and the case
   tabs share one height.
 
-[Unreleased]: https://github.com/JAN-commit/whitebank-lending/commits/main
+[Unreleased]: https://github.com/JAN-commit/whitebank-lending/compare/v0.1.0...main
+[0.1.0]: https://github.com/JAN-commit/whitebank-lending/releases/tag/v0.1.0

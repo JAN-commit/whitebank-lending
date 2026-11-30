@@ -2,6 +2,7 @@
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { APP_VERSION } from '@whitebank/shared';
 import { BankScene } from './bank-scene';
 import { useZodForm } from './form';
 import { Mark } from './icons';
@@ -128,6 +129,7 @@ export function LoginScreen({ brand, landing, demoAccounts, demoPassword }: {
             </form>
             <DemoAccounts accounts={demoAccounts} password={demoPassword} onPick={fillDemo} />
             <p className="auth-notice"><LockKeyhole aria-hidden="true" className="size-4" />WhiteBank will never ask for your password by email, text or phone call.</p>
+            <p className="auth-ver"><span className="wb-ver" title={`Version ${APP_VERSION}`} aria-label={`Version ${APP_VERSION}`}>v{APP_VERSION}</span></p>
           </div>
         </section>
         <aside className="auth-side" aria-hidden="true">

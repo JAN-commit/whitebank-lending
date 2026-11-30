@@ -1,6 +1,6 @@
 {
   "name": "@whitebank/fixtures",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Synthetic seed data (users, applicants, products, bureau profiles). Test and seed use only.",
   "main": "dist/index.js",
