@@ -13,8 +13,8 @@ import { reasonMessage, signInMessage } from './sign-in';
 import type { Role } from './types';
 import { Button, Field, Input, ThemeToggle, ViewDialog } from './ui';
 
-/** A seeded staff user offered as a one-click fill on the sign-in screen. `note` says what the account is there to show. */
-export interface DemoAccount { name: string; role: Role; email: string; note?: string }
+/** A seeded staff user offered as a one-click fill on the sign-in screen: name only, grouped under the role. */
+export interface DemoAccount { name: string; role: Role; email: string }
 
 /** Demo accounts are grouped under their role, in the order a loan moves through the roles. */
 const DEMO_ROLE_ORDER: Role[] = ['BRANCH_OFFICER', 'LOAN_OFFICER', 'APPROVER', 'LOAN_OPS'];
@@ -40,7 +40,6 @@ function DemoAccounts({ accounts = [], password, onPick }: { accounts?: DemoAcco
               {accounts.filter((a) => a.role === r).map((a) => (
                 <Button key={a.email} variant="secondary" size="sm" className="demo-acct h-auto flex-col items-start justify-center text-left whitespace-normal" aria-label={`Fill sign-in as ${a.name}, ${ROLE_LABEL[a.role]}`} onClick={() => pick(a)}>
                   <b>{a.name}</b>
-                  {a.note && <small>{a.note}</small>}
                 </Button>
               ))}
             </div>
