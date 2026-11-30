@@ -147,8 +147,9 @@ export class CollateralService {
           'Synthetic document for the WhiteBank Lending demo.',
         ].join('\n'),
       });
-      rec.active = false;
-      await m.save(Recommendation, rec);
+      // The recommendation stays active after the committee decides, as after a single approver's approve or decline
+      // (review.service.ts): only a return to the officer retires it. Reports count overrides over active
+      // recommendations, so retiring it here dropped every committee case from the decision mix.
       if (result.outcome === 'APPROVED') {
         // Price at the rate frozen in the decision the recommendation was based on, not the live product row.
         const decision = await m.findOneByOrFail(DecisionRecord, { id: rec.decisionRecordId });

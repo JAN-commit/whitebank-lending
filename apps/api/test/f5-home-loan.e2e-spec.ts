@@ -182,6 +182,9 @@ describe('home-loan-committee: credit committee decides secured loans', () => {
     expect(actions(d).filter((a: string) => a === 'COMMITTEE_VOTE')).toHaveLength(3);
     expect(d.activities.find((a: { action: string }) => a.action === 'COMMITTEE_APPROVED')).toMatchObject({ fromStatus: 'RECOMMENDED', toStatus: 'APPROVED', actorName: 'Miguel Torres' });
     expect(d.committee.votes.map((v: { approverName: string }) => v.approverName)).toEqual(['Rina Aquino', 'Ben Castro', 'Miguel Torres']);
+    // Found in the video dry run: the decided case keeps its recommendation, so the decision mix counts its override.
+    const [rec] = await h.ds.query(`SELECT active, is_override AS "isOverride" FROM recommendations WHERE application_id = $1`, [id]);
+    expect(rec).toMatchObject({ active: true, isOverride: true });
   });
 
   it('spec home-loan-committee "Committee declines": DECLINED and BORROWER_NOTIFIED is logged', async () => {
