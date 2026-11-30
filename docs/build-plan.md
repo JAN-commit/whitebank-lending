@@ -170,6 +170,7 @@ Simulated core banking keeps its own tables (`sim_core_loans`, keyed by our idem
 8. All amounts in PHP; dates in Asia/Manila.
 9. An approver above their authority limit is blocked (`403 AUTHORITY_LIMIT_EXCEEDED`, audited); the case stays in the shared approver queue for an approver with a higher limit. There is no automatic escalation routing.
 10. The borrower can only accept an approved offer or counter-offer; rejecting it in the app is not modelled.
+11. A bureau or screening outage goes to `PENDING_MANUAL_REVIEW`, where the loan officer can only retry the decision. This is John's reading of LND-NFR-005 and LND-IH-003 ("degrade to referral", "refer to human") and the mechanics' "manual review instead of declining it": a person handles the case and it is never declined, but no one approves without a bureau report and score. Limitation: a long outage stalls the case; escalation to referral after the SLA is a next step, not built.
 
 ## 8. Explicit deferrals (vs PRD)
 

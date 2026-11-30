@@ -277,7 +277,7 @@ OpenSpec change `backoffice-api-wake-gate` (specs staff-screen-feedback, staff-h
 
 ## E12 - Docs checked against the code and git history (Mon 30 Nov 2026)
 
-No OpenSpec change (docs, plus two seed display strings in a separate commit). Branch `fix/align-docs-and-versioning`, created by the AI on Andrei's request.
+No OpenSpec change (docs, plus two seed display strings in a separate commit). Branch `docs/align-docs-with-code`; the work started on `fix/align-docs-and-versioning` (PR #7, closed) and was split on Andrei's request so the docs and the versioning (E13) go in separate PRs.
 
 **Task.** Andrei asked whether every document agrees with the code and with the others, and to align them if not.
 
@@ -286,6 +286,8 @@ No OpenSpec change (docs, plus two seed display strings in a separate commit). B
 **What Andrei decided.** README version reads "unreleased" (no package bump). Docs follow `main` only: F3 to F8 read as deferred and not built, and the CHANGELOG 0.1.0 and 0.2.0 sections are removed. The build plan is aligned to the code (scope and acceptance criteria unchanged). The seed string fix goes in this change. Then "fix everything": the minor items too.
 
 **Minor items, second pass.** Migration dates dropped from the README and design notes (the class-name timestamps read 27 and 30 Nov, the docs said 28 and 29); ADR-004's three warning numbers labelled (44 functions over complexity alone, 58 warnings over all four rules at adoption, no fixed later count); "Andrei" changed to "John" in the project docs (README, CHANGELOG, build plan, design notes, ADR-002) so one name is used; this log keeps both, explained in its header. Local `archive/*` and `backup/*` tags and branches were left alone: they are not pushed, and git history is Andrei's call.
+
+**Outage versus the PRD (third pass).** Andrei asked whether the outage flow matches the mechanics and the PRD. The AI read the PRD again and found that it says outages "degrade to referral, not rejection" (LND-NFR-005) and "refer to human if the bureau is unavailable" (LND-IH-003), while the code sends the case to manual review, where the officer can only retry. Both sources share the core rule (never decline, a person handles it), so the code was not changed. But the design notes cited LND-NFR-005 for manual review with no explanation. The AI also corrected its own earlier explanation, which said only that the mechanics require manual review and left out the PRD's wording, and which suggested wrongly that the officer cannot see the case (they see everything except the bureau data; only Retry decision is allowed, `can.ts`). Andrei chose to keep the rule and record it: an assumption in design notes section 1 and build plan section 7 (item 11), the D3 note pointing to it, and a limitation (a long outage stalls the case; escalation to referral after the 4-hour SLA is a next step, not built). The old KYC line on manual review was folded into the new assumption. The first PDF render ran to 7 pages; the AI shortened the new lines until it was back to 6 (PDFKit page count, last page read back). No code, spec or test changed.
 
 **Corrections to the AI.** Fixing the summary first pushed it to 524 words; the AI trimmed it back to 494 (hyphenated words counted separately). The first PDF render ran to 7 pages; the AI shortened the limitations and references to get back to 6.
 
