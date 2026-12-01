@@ -6,18 +6,18 @@ How the back office looks in light and dark: which theme a user sees, how they c
 
 ## Requirements
 
-### Requirement: Theme follows the system until the user chooses
-The back office SHALL show the dark theme when the device asks for a dark color scheme and the light theme otherwise, until the user picks a theme with the toggle. A stored choice SHALL win over the device setting. A stored value that is not "light" or "dark" SHALL be ignored.
+### Requirement: Light by default until the user chooses
+The back office SHALL show the light theme until the user picks a theme with the toggle, whatever color scheme the device asks for. A stored choice SHALL be used. A stored value that is not "light" or "dark" SHALL be ignored.
 
-#### Scenario: Device in dark mode
+#### Scenario: Light by default
 - **GIVEN** a user who never used the toggle, on a device set to dark mode
 - **WHEN** they open the back office sign-in screen
-- **THEN** the screen uses the dark theme
+- **THEN** the screen uses the light theme
 
 #### Scenario: Stored choice wins
-- **GIVEN** a user who chose Light earlier, on a device set to dark mode
+- **GIVEN** a user who chose Dark earlier, on a device set to light mode
 - **WHEN** they open any back office screen
-- **THEN** the screen uses the light theme
+- **THEN** the screen uses the dark theme
 
 #### Scenario: Unknown stored value
 - **GIVEN** the stored theme value is "purple"

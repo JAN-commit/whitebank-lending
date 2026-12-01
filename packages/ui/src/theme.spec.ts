@@ -9,16 +9,16 @@ const memory = () => {
 const blocked = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('SecurityError'); } };
 
 describe('which theme a screen uses', () => {
-  it('Scenario "Device in dark mode": no stored choice follows the device', () => {
-    expect(resolveTheme(null, true)).toBe('dark');
-    expect(resolveTheme(null, false)).toBe('light');
+  it('Scenario "Light by default": no stored choice is light, whatever the device asks', () => {
+    expect(resolveTheme(null)).toBe('light');
+    expect(resolveTheme(undefined)).toBe('light');
   });
-  it('Scenario "Stored choice wins": a stored Light beats a dark device', () => {
-    expect(resolveTheme('light', true)).toBe('light');
-    expect(resolveTheme('dark', false)).toBe('dark');
+  it('Scenario "Stored choice wins": a stored Dark is used', () => {
+    expect(resolveTheme('dark')).toBe('dark');
+    expect(resolveTheme('light')).toBe('light');
   });
-  it('Scenario "Unknown stored value": "purple" is ignored and the device decides', () => {
-    expect(resolveTheme('purple', false)).toBe('light');
+  it('Scenario "Unknown stored value": "purple" is ignored and the page is light', () => {
+    expect(resolveTheme('purple')).toBe('light');
     const s = memory(); s.m.set(THEME_KEY, 'purple');
     expect(readStoredTheme(() => s)).toBeNull();
   });

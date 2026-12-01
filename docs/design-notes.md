@@ -209,7 +209,7 @@ Recorded in other sections: debt-to-income includes the new installment (section
 
 **Deployment.** The API and back office ship as container images, so any host only sets environment values; the dev deployment is Render (`render.yaml`). A serverless API (Vercel) was not chosen: it would run migrations on every cold start and split the in-memory state.
 
-**Staff UI.** Every irreversible action asks for confirmation in its own modal, and every case action ends in a result modal showing what was created; light and dark themes are contrast-tested at 4.5:1. Details are in the `openspec/specs/` staff-screen specs.
+**Staff UI.** Every irreversible action asks for confirmation in its own modal, and every case action ends in a result modal showing what was created; light and dark themes are contrast-tested at 4.5:1, and light is the default whatever the device asks (dark only by the toggle), so every demo screen looks the same. Details are in the `openspec/specs/` staff-screen specs.
 
 **Next most valuable improvements.**
 1. Outbox-based booking with retries, backoff and a reconciliation report against core (removes the D2 risk and covers LND-BKG-005).
