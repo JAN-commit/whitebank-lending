@@ -374,3 +374,22 @@ Reviews: `/spec-review` (separate agent) found two case-header Scenarios with no
 The `/code-review` re-run on PR #18 found one should-fix: a tab still holding a session saved under the removed role would crash the back office shell (`navFor` had no entry for it), and Sign out sits inside that shell. Fixed: `parseStoredUser()` in `packages/ui/src/api.ts` drops a stored user with an unknown role, which sends the tab to sign-in; two unit tests, and a browser check that a planted supervisor session lands on sign-in with no page error.
 
 **Not verified.** The case-header layout and the paging have no automated test; they rest on the browser walks above. The Render database picks up the new roles only after the next deploy (the seed upsert runs at boot). The video still shows the old supervisor wording.
+
+---
+
+## E17 - Light theme by default (Tue 1 Dec 2026)
+
+No OpenSpec change (Andrei called it a quick fix); the `ui-theme` spec was edited directly so spec and code agree.
+
+**Task.** Andrei saw the back office open in dark and said it should be light.
+
+**What the AI did.** Found the cause: Andrei's Mac is set to Dark and the `ui-theme` spec said the back office follows the device until the user chooses, so dark was the specified behavior, not a bug. It flagged that the change would contradict the spec and asked before changing anything. Then: `resolveTheme()` and `currentTheme()` in `packages/ui/src/theme.ts` no longer read the device setting (no stored choice means light); the two `prefers-color-scheme: dark` copies of the dark tokens and the sun icon and sign-in art rules in `wb.css` were removed; `theme.spec.ts` and `tokens.spec.ts` now test "Light by default" (the stylesheet has no device media query); the spec requirement became "Light by default until the user chooses"; README, design notes and CHANGELOG updated.
+
+**What Andrei decided.** Light is the default; dark only by the toggle. He chose to skip the OpenSpec change for this one. The option not taken was keeping "follow the device", which respects the OS setting but makes the demo look different on each laptop.
+
+**Verification.** Local back office (:3000 with the API) in the built-in browser, device emulated as dark, nothing stored: sign-in page `--page` is `#fafafa` (light), no `data-theme`, and the toggle says "Switch to dark theme". Pressing it: dark (`#0b0d12`), stored `dark`; after a reload it stays dark. At Andrei's request, `pnpm --filter @whitebank/ui test`: 13 files, 194 tests passed, 0 failed (including `theme.spec.ts` 5 and `tokens.spec.ts` 69).
+
+Review: `/code-review` (separate agent) found no blocking or should-fix issue and 3 nits: the spec was edited without an OpenSpec change (Andrei's call, kept), the "Light by default" test only checked `wb.css` as text (now every app stylesheet, `wb.css` and both `globals.css`, is checked for a `prefers-color-scheme` media query), and a README line was too long (rewrapped). After the fixes, `pnpm --filter @whitebank/ui test`: 197 passed, 0 failed.
+
+**Not verified.** Lint, typecheck and the other packages' tests not run. Not checked on the deployed back office.
+

@@ -1,6 +1,6 @@
 /**
  * Light and dark theme (spec ui-theme, polish-ui-production D5). Pure helpers, unit tested in theme.spec.ts.
- * The theme is `data-theme` on <html>; without a stored choice the CSS follows `prefers-color-scheme`.
+ * The theme is `data-theme` on <html>; without a stored choice the page is light, whatever the device asks.
  * Storage can be blocked (private windows, strict settings), so every read and write is wrapped and never throws.
  */
 export type Theme = 'light' | 'dark';
@@ -10,9 +10,9 @@ export const THEME_KEY = 'wb-theme';
 
 const isTheme = (v: unknown): v is Theme => v === 'light' || v === 'dark';
 
-/** The theme to show: a valid stored choice wins, otherwise the device setting. Any other stored value is ignored. */
-export function resolveTheme(stored: unknown, prefersDark: boolean): Theme {
-  return isTheme(stored) ? stored : prefersDark ? 'dark' : 'light';
+/** The theme to show: a valid stored choice wins, otherwise light (the device setting is not used). Any other stored value is ignored. */
+export function resolveTheme(stored: unknown): Theme {
+  return isTheme(stored) ? stored : 'light';
 }
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
@@ -45,16 +45,14 @@ export function applyTheme(theme: Theme) {
   if (typeof document !== 'undefined') document.documentElement.dataset.theme = theme;
 }
 
-/** The theme the page shows right now (attribute first, then the device setting). */
+/** The theme the page shows right now: the `data-theme` attribute, or light when it is not set. */
 export function currentTheme(): Theme {
   if (typeof document === 'undefined') return 'light';
-  const attr = document.documentElement.dataset.theme;
-  if (isTheme(attr)) return attr;
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return resolveTheme(document.documentElement.dataset.theme);
 }
 
 /**
  * Inline script for <head>: sets `data-theme` from a stored choice before the first paint, so a reload never flashes
- * the other theme. With no stored choice it does nothing and the CSS media query decides.
+ * the other theme. With no stored choice it does nothing and the page stays light.
  */
 export const THEME_HEAD_SCRIPT = `try{var t=localStorage.getItem('${THEME_KEY}');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;

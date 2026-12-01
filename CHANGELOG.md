@@ -23,6 +23,8 @@ All notable changes to WhiteBank Lending are recorded here. The format follows
   Bautista, Ella Reyes and Lorna Pineda are all loan operations; any of them confirms or retries a booking another one
   prepared, and the maker still gets `403 MAKER_CHECKER` (API and database). `403 CHECKER_NOT_SUPERVISOR` is gone.
   Old history rows with the removed role read "Loan operations". OpenSpec change `merge-loan-ops-roles`.
+- The back office is light by default; dark is shown only after the user picks it with the theme toggle. It no longer
+  follows the device's dark mode. No OpenSpec change (spec `ui-theme` updated directly).
 
 ### Fixed
 - A browser tab still signed in under the removed supervisor role goes back to sign-in instead of crashing the back

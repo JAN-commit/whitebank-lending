@@ -17,12 +17,15 @@ function block(selector: RegExp): Record<string, string> {
 }
 const light = block(/:root\s*\{/);
 const dark = block(/:root\[data-theme=["']?dark["']?\][^{]*\{/);
-/** The copy used when the device asks for dark and the user has not chosen (spec "Device in dark mode"). */
-const darkBySystem = block(/prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme=["']?light["']?\]\)\s*\{/);
 
-it('the device-dark copy of the dark tokens matches the chosen-dark block', () => {
-  expect(Object.keys(dark).length).toBeGreaterThan(10);
-  expect(darkBySystem).toEqual(dark);
+/** Every stylesheet the apps load: the shared one and each app's entry (they import wb.css). */
+const STYLESHEETS = ['wb.css', '../../../apps/backoffice/app/globals.css', '../../../apps/web/app/globals.css'];
+
+describe('Scenario "Light by default": no stylesheet turns dark from the device setting', () => {
+  it('the dark tokens exist for the toggle', () => expect(Object.keys(dark).length).toBeGreaterThan(10));
+  it.each(STYLESHEETS)('%s has no prefers-color-scheme media query', (rel) => {
+    expect(readFileSync(join(__dirname, rel), 'utf8')).not.toMatch(/@media[^{]*prefers-color-scheme/);
+  });
 });
 
 const lum = (hex: string) => {
