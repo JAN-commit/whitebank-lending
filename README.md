@@ -129,9 +129,9 @@ Screens (one design system in both apps: neutral grays, one indigo accent, Inter
 | Back office :3000 | Landing (signed out), Sign-in, Home, Work queues, SLA watch, All applications, New application (steps: Customer, Loan request, Preview; Submit opens the consent confirmation), Approvals, Booking, Disbursements, Booking exceptions, Simulated services (a summary says which services are not normal, with "Set all to normal"), Case detail (tabs Overview, Decision, Documents, Booking, History; `?tab=` in the address; the case actions sit in the header, which stays in view in compact form on wide screens) |
 
 Light and dark themes: the back office is light by default, even on a device set to dark mode, until you press the
-sun or moon button in the top bar (also on sign-in), which switches at once and remembers the choice in this browser (`wb-theme` in local storage,
-nothing personal). The customer landing page stays light. Before and after screenshots were taken locally for
-the walkthrough and are not kept in the repo.
+sun or moon button in the top bar (also on sign-in), which switches at once and remembers the choice in this browser
+(`wb-theme` in local storage, nothing personal). The customer landing page stays light. Before and after screenshots
+were taken locally for the walkthrough and are not kept in the repo.
 
 Every confirm or irreversible action opens a dialog with the applicant, amount and outcome before anything is sent;
 outcomes show as toasts; lists and the case screen have loading, empty and error states with a retry.

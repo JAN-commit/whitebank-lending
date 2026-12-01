@@ -389,5 +389,7 @@ No OpenSpec change (Andrei called it a quick fix); the `ui-theme` spec was edite
 
 **Verification.** Local back office (:3000 with the API) in the built-in browser, device emulated as dark, nothing stored: sign-in page `--page` is `#fafafa` (light), no `data-theme`, and the toggle says "Switch to dark theme". Pressing it: dark (`#0b0d12`), stored `dark`; after a reload it stays dark. At Andrei's request, `pnpm --filter @whitebank/ui test`: 13 files, 194 tests passed, 0 failed (including `theme.spec.ts` 5 and `tokens.spec.ts` 69).
 
+Review: `/code-review` (separate agent) found no blocking or should-fix issue and 3 nits: the spec was edited without an OpenSpec change (Andrei's call, kept), the "Light by default" test only checked `wb.css` as text (now every app stylesheet, `wb.css` and both `globals.css`, is checked for a `prefers-color-scheme` media query), and a README line was too long (rewrapped). After the fixes, `pnpm --filter @whitebank/ui test`: 197 passed, 0 failed.
+
 **Not verified.** Lint, typecheck and the other packages' tests not run. Not checked on the deployed back office.
 
